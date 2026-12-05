@@ -36,38 +36,25 @@ jobs:
           const [curr_major, curr_minor] = curr_tag.split('.');
           return (prev_major === curr_major) && (prev_minor === curr_minor);
         result-encoding: string
-    - name: Delete current release
+    # A patch MOVES the current release to its tag; it never deletes it. The release used to be
+    # deleted here and re-created empty, so every binary on it was gone before anything had been
+    # built - and a platform whose build then failed had no download at all until the next
+    # release that built. v6.3.13 lost all three that way, and a manual rebuild of v6.3.14 wiped
+    # the Windows and Linux binaries its first run had uploaded. Moving the release keeps its
+    # binaries, name and text; each build job below replaces its own platform's files only once
+    # their replacements are uploaded. Rebuilding the tag the release is already on moves nothing.
+    - name: Move current release to this tag, keeping its binaries
       if: ${{ steps.is_patch.outputs.result == 'true' }}
-      uses: liudonghua123/delete-release-action@v1
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        release_id: ${{ steps.latest_release.outputs.id }}
-    - name: Format current release body (hack)
-      if: ${{ steps.is_patch.outputs.result == 'true' }}
-      id: body_format
-      uses: actions/github-script@v7
-      env:
-        body: ${{ steps.latest_release.outputs.body }}
-      with:
-        script: |
-          let body = process.env.body;
-          console.log("Received Release Text:")
-          console.log(body)
-          body = body.slice(1,-1);
-          body = body.replaceAll("\\r", "\r");
-          body = body.replaceAll("\\n", "\n");
-          console.log("Output Release Text:")
-          console.log(body)
-          return body;
-        result-encoding: string
-    - name: Re-create current release with new tag
-      if: ${{ steps.is_patch.outputs.result == 'true' }}
-      uses: softprops/action-gh-release@v2
-      with:
-        tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
-        name: ${{ steps.latest_release.outputs.name }}
-        body: ${{ steps.body_format.outputs.result }}
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        prev_tag: ${{ steps.latest_release.outputs.tag_name }}
+        curr_tag: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+      run: |
+        if [ "$prev_tag" != "$curr_tag" ]; then
+          gh release edit "$prev_tag" --repo "$GITHUB_REPOSITORY" --tag "$curr_tag"
+        else
+          echo "The release is already on $curr_tag: rebuilding in place"
+        fi
     - name: Create draft release for new major/minor version
       if: ${{ steps.is_patch.outputs.result == 'false'}}
       uses: softprops/action-gh-release@v2
@@ -116,6 +103,22 @@ jobs:
       with:
         tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
         files: dist/*
+    # Only reached once the upload above has succeeded: see the release step at the top.
+    - name: Remove superseded macOS binaries
+      shell: bash
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+        PLATFORM: mac
+      run: |
+        gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
+          | { grep -- "-$PLATFORM-" || true; } \
+          | while read -r name; do
+              if [ ! -e "dist/$name" ]; then
+                echo "removing superseded $name"
+                gh release delete-asset "$TAG" "$name" --repo "$GITHUB_REPOSITORY" --yes
+              fi
+            done
 
   build-linux:
     runs-on: ubuntu-latest
@@ -143,6 +146,22 @@ jobs:
       with:
         tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
         files: dist/*
+    # Only reached once the upload above has succeeded: see the release step at the top.
+    - name: Remove superseded Linux binaries
+      shell: bash
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+        PLATFORM: linux
+      run: |
+        gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
+          | { grep -- "-$PLATFORM-" || true; } \
+          | while read -r name; do
+              if [ ! -e "dist/$name" ]; then
+                echo "removing superseded $name"
+                gh release delete-asset "$TAG" "$name" --repo "$GITHUB_REPOSITORY" --yes
+              fi
+            done
 
   build-windows:
     runs-on: windows-latest
@@ -166,6 +185,22 @@ jobs:
       with:
         tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
         files: dist/*
+    # Only reached once the upload above has succeeded: see the release step at the top.
+    - name: Remove superseded Windows binaries
+      shell: bash
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+        PLATFORM: win
+      run: |
+        gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
+          | { grep -- "-$PLATFORM-" || true; } \
+          | while read -r name; do
+              if [ ! -e "dist/$name" ]; then
+                echo "removing superseded $name"
+                gh release delete-asset "$TAG" "$name" --repo "$GITHUB_REPOSITORY" --yes
+              fi
+            done
 
   # One job for all three badges, so the BYOB writes happen in sequence.
   #

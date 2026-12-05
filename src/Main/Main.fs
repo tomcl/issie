@@ -52,10 +52,6 @@ let isMacos = Api.``process``.platform = Base.Darwin
 let isWin = Api.``process``.platform = Base.Win32
 
         
-/// The machine's total physical memory in kilobytes.
-[<Emit("process.getSystemMemoryInfo().total")>]
-let private systemMemoryTotalKB () : float = jsNative
-
 /// How large a V8 old space to ask for, in MB.
 ///
 /// Measured on Electron 43: the limit that results is min(what is asked for, 4096) + 96 MB. 4096 is
@@ -68,7 +64,7 @@ let private systemMemoryTotalKB () : float = jsNative
 /// memory for that reason, and setting this flag at all overrides that default - so it has to do
 /// the same sizing itself. A quarter of physical, never less than 2GB and never more than the cage.
 let private oldSpaceSizeMB () =
-    let physicalMB = systemMemoryTotalKB () / 1024.0
+    let physicalMB = Bridge.totalMemoryKB () / 1024.0
     if physicalMB <= 0.0 then
         3600 // no answer from the machine: what Issie asked for before this was worked out
     else

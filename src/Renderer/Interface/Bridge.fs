@@ -238,9 +238,11 @@ let clearCache () : unit = jsNative
 [<Emit("window.issieBridge.diagnostics.processMemory()")>]
 let processMemory () : JS.Promise<obj> = jsNative
 
-/// The machine's total physical memory in kilobytes. Synchronous, so it can be asked once at
-/// startup and used to size the simulator's memory budget.
-[<Emit("window.issieBridge.diagnostics.systemMemory().total")>]
+/// The machine's total physical memory in kilobytes, read by main (os.totalmem) and delivered with
+/// the other constants, so it can be asked once at startup and used to size the simulator's memory
+/// budget. 0 when the machine would not say. Not read in this process: process.getSystemMemoryInfo
+/// throws in a sandboxed renderer on Linux, and that left the window blank (issues #708, #709).
+[<Emit("(window.issieBridge.bootstrap.totalMemoryKB || 0)")>]
 let systemMemoryTotalKB () : float = jsNative
 
 /// Channel name to listener count, for the preload's own listeners.

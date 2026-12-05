@@ -36,6 +36,19 @@ let private osRelease () : string = jsNative
 [<Emit("process.arch")>]
 let private arch () : string = jsNative
 
+/// The machine's total physical memory in kilobytes, from node's os module in THIS process.
+///
+/// The one place Issie learns it, for both of its uses: Main.fs sizes V8's heap from it, and the
+/// renderer gets it in `bootstrap` to size the simulator's memory budget. The renderer used to ask
+/// for itself, through process.getSystemMemoryInfo in the preload - and on Linux that call throws
+/// in a sandboxed renderer ("Unable to retrieve system memory information"), which left the window
+/// blank at startup (issues #708 and #709). Main is not sandboxed and os.totalmem() cannot throw:
+/// it is 0 when the machine will not say, which every user of this already treats as "unknown".
+/// Measured on Windows: identical to getSystemMemoryInfo().total, in main and in the preload, to
+/// the kilobyte.
+[<Emit("require('os').totalmem() / 1024")>]
+let totalMemoryKB () : float = jsNative
+
 [<Emit("process.versions.electron || '?'")>]
 let private electronVersion () : string = jsNative
 
@@ -110,6 +123,7 @@ let private bootstrap () =
        arch = arch ()
        electronVersion = electronVersion ()
        chromeVersion = chromeVersion ()
+       totalMemoryKB = totalMemoryKB ()
        staticDir = staticDirectory ()
        userData = tryGetPath AppGetPath.UserData
        documents = tryGetPath AppGetPath.Documents

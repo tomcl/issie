@@ -558,6 +558,12 @@
  somebody says otherwise; the alternative default quietly downgrades whatever is forgotten.
  The strings are Protocol.FaultKind and Protocol.RefusalKind, mirrored here because the renderer
  cannot see that file - the sidecar references the renderer, not the other way round.
+
+ **And a third, from this side of the wire: `Unavailable`.** The sidecar could not be reached at
+ all - not started, or not accepting connections, typically because security software is in
+ the way. Not a bug in Issie and not something a caller anticipated: it is a fact about this
+ machine, and the one failure with a remedy the user can choose, the built-in simulator. The
+ views offer that remedy on this kind and on no other.
       </p>
     </div>
   </div>
@@ -583,7 +589,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '6525', 6525)" onmouseover="showTip(event, '6525', 6525)">
+              <code onmouseout="hideTip(event, '6531', 6531)" onmouseover="showTip(event, '6531', 6531)">
                 <p>
                   <a id="Fault">
                     <a href="#Fault">
@@ -592,7 +598,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="6525">
+              <div class="fsdocs-tip" id="6531">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>Fault</span></code>
@@ -604,7 +610,7 @@
           </td>
           <td class="fsdocs-member-xmldoc">
             <div class="fsdocs-summary">
-              <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Interface/SidecarClient.fs#L579-579" class="fsdocs-source-link" title="Source on GitHub">
+              <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Interface/SidecarClient.fs#L593-593" class="fsdocs-source-link" title="Source on GitHub">
                 <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
               </a>
               <p class="fsdocs-summary">
@@ -616,7 +622,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '6526', 6526)" onmouseover="showTip(event, '6526', 6526)">
+              <code onmouseout="hideTip(event, '6532', 6532)" onmouseover="showTip(event, '6532', 6532)">
                 <p>
                   <a id="Refusal">
                     <a href="#Refusal">
@@ -625,7 +631,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="6526">
+              <div class="fsdocs-tip" id="6532">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>Refusal</span></code>
@@ -637,7 +643,40 @@
           </td>
           <td class="fsdocs-member-xmldoc">
             <div class="fsdocs-summary">
-              <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Interface/SidecarClient.fs#L580-580" class="fsdocs-source-link" title="Source on GitHub">
+              <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Interface/SidecarClient.fs#L594-594" class="fsdocs-source-link" title="Source on GitHub">
+                <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+              </a>
+              <p class="fsdocs-summary">
+                
+              </p>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '6533', 6533)" onmouseover="showTip(event, '6533', 6533)">
+                <p>
+                  <a id="Unavailable">
+                    <a href="#Unavailable">
+                      <code><span>Unavailable</span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="6533">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>Unavailable</span></code>
+                  <br/>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <div class="fsdocs-summary">
+              <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Interface/SidecarClient.fs#L595-595" class="fsdocs-source-link" title="Source on GitHub">
                 <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
               </a>
               <p class="fsdocs-summary">
@@ -671,7 +710,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '6527', 6527)" onmouseover="showTip(event, '6527', 6527)">
+              <code onmouseout="hideTip(event, '6534', 6534)" onmouseover="showTip(event, '6534', 6534)">
                 <p>
                   <a id="IsFault">
                     <a href="#IsFault">
@@ -680,7 +719,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="6527">
+              <div class="fsdocs-tip" id="6534">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>this.IsFault</span></code>
@@ -710,7 +749,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '6528', 6528)" onmouseover="showTip(event, '6528', 6528)">
+              <code onmouseout="hideTip(event, '6535', 6535)" onmouseover="showTip(event, '6535', 6535)">
                 <p>
                   <a id="IsRefusal">
                     <a href="#IsRefusal">
@@ -719,10 +758,49 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="6528">
+              <div class="fsdocs-tip" id="6535">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>this.IsRefusal</span></code>
+                  <br/>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code>bool</code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <dl class="fsdocs-returns">
+              <dt>
+                <span class="fsdocs-return-name">
+                  Returns: 
+                </span>
+                <code>bool</code>
+              </dt>
+              <dd class="fsdocs-return-docs"></dd>
+            </dl>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '6536', 6536)" onmouseover="showTip(event, '6536', 6536)">
+                <p>
+                  <a id="IsUnavailable">
+                    <a href="#IsUnavailable">
+                      <code><span>this.IsUnavailable</span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="6536">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>this.IsUnavailable</span></code>
                   <br/>
                   <br/>
                   <span>

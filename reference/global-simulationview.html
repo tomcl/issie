@@ -592,7 +592,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2551', 2551)" onmouseover="showTip(event, '2551', 2551)">
+              <code onmouseout="hideTip(event, '2553', 2553)" onmouseover="showTip(event, '2553', 2553)">
                 <p>
                   <a id="InputDefaultsEqualInputs">
                     <a href="#InputDefaultsEqualInputs">
@@ -601,7 +601,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2551">
+              <div class="fsdocs-tip" id="2553">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>InputDefaultsEqualInputs&#32;<span>fs&#32;model&#32;clocktick</span></span></code>
@@ -685,7 +685,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2552', 2552)" onmouseover="showTip(event, '2552', 2552)">
+              <code onmouseout="hideTip(event, '2554', 2554)" onmouseover="showTip(event, '2554', 2554)">
                 <p>
                   <a id="InputDefaultsEqualInputsRefresh">
                     <a href="#InputDefaultsEqualInputsRefresh">
@@ -694,7 +694,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2552">
+              <div class="fsdocs-tip" id="2554">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>InputDefaultsEqualInputsRefresh&#32;<span>fs&#32;model&#32;clocktick</span></span></code>
@@ -803,7 +803,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2553', 2553)" onmouseover="showTip(event, '2553', 2553)">
+              <code onmouseout="hideTip(event, '2555', 2555)" onmouseover="showTip(event, '2555', 2555)">
                 <p>
                   <a id="advanceTo">
                     <a href="#advanceTo">
@@ -812,7 +812,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2553">
+              <div class="fsdocs-tip" id="2555">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>advanceTo&#32;<span>model&#32;simData&#32;cycle&#32;dispatch&#32;whenReady</span></span></code>
@@ -949,7 +949,106 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2554', 2554)" onmouseover="showTip(event, '2554', 2554)">
+              <code onmouseout="hideTip(event, '2556', 2556)" onmouseover="showTip(event, '2556', 2556)">
+                <p>
+                  <a id="builtInSimulatorOffer">
+                    <a href="#builtInSimulatorOffer">
+                      <code><span>builtInSimulatorOffer&#32;<span>simType&#32;dispatch</span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="2556">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>builtInSimulatorOffer&#32;<span>simType&#32;dispatch</span></span></code>
+                  <br/>
+                  <br/>
+                  Parameters: 
+                  <ul>
+                    <span>
+                      <b>
+                        simType
+                      </b>
+                      :
+                      <code><a href="/issie/reference/modeltype-simsubtab.html">SimSubTab</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        dispatch
+                      </b>
+                      :
+                      <code><span><a href="/issie/reference/modeltype-msg.html">Msg</a>&#32;->&#32;unit</span></code>
+                    </span>
+                    <br/>
+                  </ul>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code><a href="https://learn.microsoft.com/dotnet/api/fable.react.reactelement">ReactElement</a></code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <details>
+              <summary>
+                <div class="fsdocs-summary">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:SimulationView.builtInSimulatorOffer`')">
+                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+                  </div>
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:SimulationView.builtInSimulatorOffer\'/>')">
+                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+                  </div>
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/UI/SimulationView.fs#L924-924" class="fsdocs-source-link" title="Source on GitHub">
+                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+                  </a>
+                  <p class="fsdocs-summary">
+                     What is offered when the .NET simulator cannot be reached: the built-in simulator, with what
+ choosing it costs. Shown under the failure, where the user is already reading.
+
+ Like the "Fix by ..." buttons, it applies the remedy AND restarts the simulation it was offered
+ for (UseBuiltInSimulator), so one press gets the user simulating.
+                  </p>
+                </div>
+              </summary>
+              <dl class="fsdocs-params">
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    simType
+                  </span>
+                  :
+                  <code><a href="/issie/reference/modeltype-simsubtab.html">SimSubTab</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    dispatch
+                  </span>
+                  :
+                  <code><span><a href="/issie/reference/modeltype-msg.html">Msg</a>&#32;->&#32;unit</span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+              </dl>
+              <dl class="fsdocs-returns">
+                <dt>
+                  <span class="fsdocs-return-name">
+                    Returns: 
+                  </span>
+                  <code><a href="https://learn.microsoft.com/dotnet/api/fable.react.reactelement">ReactElement</a></code>
+                </dt>
+                <dd class="fsdocs-return-docs"></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '2557', 2557)" onmouseover="showTip(event, '2557', 2557)">
                 <p>
                   <a id="changeBase">
                     <a href="#changeBase">
@@ -958,7 +1057,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2554">
+              <div class="fsdocs-tip" id="2557">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>changeBase&#32;<span>dispatch&#32;numBase</span></span></code>
@@ -1026,7 +1125,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2555', 2555)" onmouseover="showTip(event, '2555', 2555)">
+              <code onmouseout="hideTip(event, '2558', 2558)" onmouseover="showTip(event, '2558', 2558)">
                 <p>
                   <a id="clockNow">
                     <a href="#clockNow">
@@ -1035,7 +1134,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2555">
+              <div class="fsdocs-tip" id="2558">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>clockNow&#32;<span>model&#32;simData</span></span></code>
@@ -1127,7 +1226,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2556', 2556)" onmouseover="showTip(event, '2556', 2556)">
+              <code onmouseout="hideTip(event, '2559', 2559)" onmouseover="showTip(event, '2559', 2559)">
                 <p>
                   <a id="cmd">
                     <a href="#cmd">
@@ -1136,7 +1235,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2556">
+              <div class="fsdocs-tip" id="2559">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>cmd&#32;<span>block</span></span></code>
@@ -1188,7 +1287,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2557', 2557)" onmouseover="showTip(event, '2557', 2557)">
+              <code onmouseout="hideTip(event, '2560', 2560)" onmouseover="showTip(event, '2560', 2560)">
                 <p>
                   <a id="continueStepRun">
                     <a href="#continueStepRun">
@@ -1197,7 +1296,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2557">
+              <div class="fsdocs-tip" id="2560">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>continueStepRun&#32;<span>model</span></span></code>
@@ -1234,7 +1333,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:SimulationView.continueStepRun\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/UI/SimulationView.fs#L1451-1451" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/UI/SimulationView.fs#L1479-1479" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -1278,7 +1377,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2558', 2558)" onmouseover="showTip(event, '2558', 2558)">
+              <code onmouseout="hideTip(event, '2561', 2561)" onmouseover="showTip(event, '2561', 2561)">
                 <p>
                   <a id="doBatchOfMsgsAsynch">
                     <a href="#doBatchOfMsgsAsynch">
@@ -1287,7 +1386,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2558">
+              <div class="fsdocs-tip" id="2561">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>doBatchOfMsgsAsynch&#32;<span>msgs</span></span></code>
@@ -1339,7 +1438,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2559', 2559)" onmouseover="showTip(event, '2559', 2559)">
+              <code onmouseout="hideTip(event, '2562', 2562)" onmouseover="showTip(event, '2562', 2562)">
                 <p>
                   <a id="getPosRotNextToPort">
                     <a href="#getPosRotNextToPort">
@@ -1348,7 +1447,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2559">
+              <div class="fsdocs-tip" id="2562">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getPosRotNextToPort&#32;<span>port&#32;model&#32;dist</span></span></code>
@@ -1454,7 +1553,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2560', 2560)" onmouseover="showTip(event, '2560', 2560)">
+              <code onmouseout="hideTip(event, '2563', 2563)" onmouseover="showTip(event, '2563', 2563)">
                 <p>
                   <a id="getSimErrFeedbackMessages">
                     <a href="#getSimErrFeedbackMessages">
@@ -1463,7 +1562,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2560">
+              <div class="fsdocs-tip" id="2563">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getSimErrFeedbackMessages&#32;<span>simError&#32;model</span></span></code>
@@ -1531,7 +1630,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2561', 2561)" onmouseover="showTip(event, '2561', 2561)">
+              <code onmouseout="hideTip(event, '2564', 2564)" onmouseover="showTip(event, '2564', 2564)">
                 <p>
                   <a id="ioValues">
                     <a href="#ioValues">
@@ -1540,7 +1639,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2561">
+              <div class="fsdocs-tip" id="2564">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>ioValues&#32;<span>model&#32;simData&#32;ios</span></span></code>
@@ -1642,7 +1741,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2562', 2562)" onmouseover="showTip(event, '2562', 2562)">
+              <code onmouseout="hideTip(event, '2565', 2565)" onmouseover="showTip(event, '2565', 2565)">
                 <p>
                   <a id="issueStepBuild">
                     <a href="#issueStepBuild">
@@ -1651,7 +1750,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2562">
+              <div class="fsdocs-tip" id="2565">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>issueStepBuild&#32;<span>model&#32;simData</span></span></code>
@@ -1696,7 +1795,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:SimulationView.issueStepBuild\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/UI/SimulationView.fs#L1418-1418" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/UI/SimulationView.fs#L1446-1446" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -1739,7 +1838,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2563', 2563)" onmouseover="showTip(event, '2563', 2563)">
+              <code onmouseout="hideTip(event, '2566', 2566)" onmouseover="showTip(event, '2566', 2566)">
                 <p>
                   <a id="makeIOLabel">
                     <a href="#makeIOLabel">
@@ -1748,7 +1847,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2563">
+              <div class="fsdocs-tip" id="2566">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>makeIOLabel&#32;<span>label&#32;width</span></span></code>
@@ -1834,7 +1933,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2564', 2564)" onmouseover="showTip(event, '2564', 2564)">
+              <code onmouseout="hideTip(event, '2567', 2567)" onmouseover="showTip(event, '2567', 2567)">
                 <p>
                   <a id="openRemoteRamDiff">
                     <a href="#openRemoteRamDiff">
@@ -1843,7 +1942,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2564">
+              <div class="fsdocs-tip" id="2567">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>openRemoteRamDiff&#32;<span>ram&#32;cycle&#32;model&#32;dispatch</span></span></code>
@@ -1956,7 +2055,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2565', 2565)" onmouseover="showTip(event, '2565', 2565)">
+              <code onmouseout="hideTip(event, '2568', 2568)" onmouseover="showTip(event, '2568', 2568)">
                 <p>
                   <a id="panelClockAfter">
                     <a href="#panelClockAfter">
@@ -1965,7 +2064,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2565">
+              <div class="fsdocs-tip" id="2568">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>panelClockAfter&#32;<span>target&#32;<span>(<span>arg2,&#32;arg3</span>)</span></span></span></code>
@@ -2081,7 +2180,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2566', 2566)" onmouseover="showTip(event, '2566', 2566)">
+              <code onmouseout="hideTip(event, '2569', 2569)" onmouseover="showTip(event, '2569', 2569)">
                 <p>
                   <a id="panelSignals">
                     <a href="#panelSignals">
@@ -2090,7 +2189,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2566">
+              <div class="fsdocs-tip" id="2569">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>panelSignals&#32;<span>simData</span></span></code>
@@ -2161,7 +2260,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2567', 2567)" onmouseover="showTip(event, '2567', 2567)">
+              <code onmouseout="hideTip(event, '2570', 2570)" onmouseover="showTip(event, '2570', 2570)">
                 <p>
                   <a id="ramComponents">
                     <a href="#ramComponents">
@@ -2170,7 +2269,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2567">
+              <div class="fsdocs-tip" id="2570">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>ramComponents&#32;<span>simData</span></span></code>
@@ -2244,7 +2343,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2568', 2568)" onmouseover="showTip(event, '2568', 2568)">
+              <code onmouseout="hideTip(event, '2571', 2571)" onmouseover="showTip(event, '2571', 2571)">
                 <p>
                   <a id="rendererStepArraySize">
                     <a href="#rendererStepArraySize">
@@ -2253,7 +2352,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2568">
+              <div class="fsdocs-tip" id="2571">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>rendererStepArraySize&#32;<span>model</span></span></code>
@@ -2329,7 +2428,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2569', 2569)" onmouseover="showTip(event, '2569', 2569)">
+              <code onmouseout="hideTip(event, '2572', 2572)" onmouseover="showTip(event, '2572', 2572)">
                 <p>
                   <a id="setFastSimInputsToDefault">
                     <a href="#setFastSimInputsToDefault">
@@ -2338,7 +2437,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2569">
+              <div class="fsdocs-tip" id="2572">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>setFastSimInputsToDefault&#32;<span>fs</span></span></code>
@@ -2376,7 +2475,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2570', 2570)" onmouseover="showTip(event, '2570', 2570)">
+              <code onmouseout="hideTip(event, '2573', 2573)" onmouseover="showTip(event, '2573', 2573)">
                 <p>
                   <a id="setInput">
                     <a href="#setInput">
@@ -2385,7 +2484,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2570">
+              <div class="fsdocs-tip" id="2573">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>setInput&#32;<span>model&#32;simData&#32;compId&#32;value&#32;whenReady</span></span></code>
@@ -2514,7 +2613,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2571', 2571)" onmouseover="showTip(event, '2571', 2571)">
+              <code onmouseout="hideTip(event, '2574', 2574)" onmouseover="showTip(event, '2574', 2574)">
                 <p>
                   <a id="setInputDefaultsFromInputs">
                     <a href="#setInputDefaultsFromInputs">
@@ -2523,7 +2622,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2571">
+              <div class="fsdocs-tip" id="2574">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>setInputDefaultsFromInputs&#32;<span>model&#32;fs&#32;dispatch&#32;clocktick</span></span></code>
@@ -2609,7 +2708,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2572', 2572)" onmouseover="showTip(event, '2572', 2572)">
+              <code onmouseout="hideTip(event, '2575', 2575)" onmouseover="showTip(event, '2575', 2575)">
                 <p>
                   <a id="setSimErrorFeedback">
                     <a href="#setSimErrorFeedback">
@@ -2618,7 +2717,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2572">
+              <div class="fsdocs-tip" id="2575">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>setSimErrorFeedback&#32;<span>simError&#32;model&#32;dispatch</span></span></code>
@@ -2688,7 +2787,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2573', 2573)" onmouseover="showTip(event, '2573', 2573)">
+              <code onmouseout="hideTip(event, '2576', 2576)" onmouseover="showTip(event, '2576', 2576)">
                 <p>
                   <a id="simulateWithProgressBar">
                     <a href="#simulateWithProgressBar">
@@ -2697,7 +2796,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2573">
+              <div class="fsdocs-tip" id="2576">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>simulateWithProgressBar&#32;<span>simProg&#32;model</span></span></code>
@@ -2765,7 +2864,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2574', 2574)" onmouseover="showTip(event, '2574', 2574)">
+              <code onmouseout="hideTip(event, '2577', 2577)" onmouseover="showTip(event, '2577', 2577)">
                 <p>
                   <a id="simulationClockChangeAction">
                     <a href="#simulationClockChangeAction">
@@ -2774,7 +2873,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2574">
+              <div class="fsdocs-tip" id="2577">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>simulationClockChangeAction&#32;<span>dispatch&#32;simData&#32;model'</span></span></code>
@@ -2844,7 +2943,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2575', 2575)" onmouseover="showTip(event, '2575', 2575)">
+              <code onmouseout="hideTip(event, '2578', 2578)" onmouseover="showTip(event, '2578', 2578)">
                 <p>
                   <a id="statefulValues">
                     <a href="#statefulValues">
@@ -2853,7 +2952,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2575">
+              <div class="fsdocs-tip" id="2578">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>statefulValues&#32;<span>model&#32;simData</span></span></code>
@@ -2944,7 +3043,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2576', 2576)" onmouseover="showTip(event, '2576', 2576)">
+              <code onmouseout="hideTip(event, '2579', 2579)" onmouseover="showTip(event, '2579', 2579)">
                 <p>
                   <a id="stepSimArraySize">
                     <a href="#stepSimArraySize">
@@ -2953,7 +3052,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2576">
+              <div class="fsdocs-tip" id="2579">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>stepSimArraySize&#32;<span>model</span></span></code>
@@ -3037,7 +3136,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2577', 2577)" onmouseover="showTip(event, '2577', 2577)">
+              <code onmouseout="hideTip(event, '2580', 2580)" onmouseover="showTip(event, '2580', 2580)">
                 <p>
                   <a id="tryGetSimData">
                     <a href="#tryGetSimData">
@@ -3046,7 +3145,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2577">
+              <div class="fsdocs-tip" id="2580">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>tryGetSimData&#32;<span>isWaveSim&#32;<span>(<span>arg2,&#32;arg3</span>)</span>&#32;model</span></span></code>
@@ -3146,7 +3245,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2578', 2578)" onmouseover="showTip(event, '2578', 2578)">
+              <code onmouseout="hideTip(event, '2581', 2581)" onmouseover="showTip(event, '2581', 2581)">
                 <p>
                   <a id="verilogOutputForSheet">
                     <a href="#verilogOutputForSheet">
@@ -3155,7 +3254,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2578">
+              <div class="fsdocs-tip" id="2581">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>verilogOutputForSheet&#32;<span>sheetName&#32;vType&#32;model&#32;dispatch</span></span></code>
@@ -3267,7 +3366,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2579', 2579)" onmouseover="showTip(event, '2579', 2579)">
+              <code onmouseout="hideTip(event, '2582', 2582)" onmouseover="showTip(event, '2582', 2582)">
                 <p>
                   <a id="viewSimulationData">
                     <a href="#viewSimulationData">
@@ -3276,7 +3375,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2579">
+              <div class="fsdocs-tip" id="2582">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>viewSimulationData&#32;<span>step&#32;simData&#32;model&#32;dispatch</span></span></code>
@@ -3376,7 +3475,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2580', 2580)" onmouseover="showTip(event, '2580', 2580)">
+              <code onmouseout="hideTip(event, '2583', 2583)" onmouseover="showTip(event, '2583', 2583)">
                 <p>
                   <a id="viewSimulationError">
                     <a href="#viewSimulationError">
@@ -3385,7 +3484,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2580">
+              <div class="fsdocs-tip" id="2583">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>viewSimulationError&#32;<span><span>(<span>comps,&#32;conns</span>)</span>&#32;simError&#32;model&#32;simType&#32;dispatch</span></span></code>
@@ -3517,7 +3616,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2581', 2581)" onmouseover="showTip(event, '2581', 2581)">
+              <code onmouseout="hideTip(event, '2584', 2584)" onmouseover="showTip(event, '2584', 2584)">
                 <p>
                   <a id="viewerValues">
                     <a href="#viewerValues">
@@ -3526,7 +3625,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2581">
+              <div class="fsdocs-tip" id="2584">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>viewerValues&#32;<span>model&#32;simData</span></span></code>

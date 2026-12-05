@@ -155,10 +155,22 @@ let wheelZoom deltaMode deltaY isZoomGesture physicalModifierHeld =
             |> PinchZoom
             |> Some
 
+/// The scroll position that puts a sheet point at a given place in the viewport (canvas client
+/// pixels from its top left) at a given zoom. What holds the point under the pointer still while a
+/// wheel or a pinch zooms about it.
+let zoomAnchoredScrollPosition (sheetPoint: XYPos) zoom (viewOffset: XYPos) : XYPos =
+    { X = sheetPoint.X * zoom - viewOffset.X
+      Y = sheetPoint.Y * zoom - viewOffset.Y }
+
+/// The sheet point at a place in the viewport, given the scroll and the zoom it is seen at: the
+/// inverse of zoomAnchoredScrollPosition.
+let sheetPointAtViewOffset (scroll: XYPos) zoom (viewOffset: XYPos) : XYPos =
+    { X = (scroll.X + viewOffset.X) / zoom
+      Y = (scroll.Y + viewOffset.Y) / zoom }
+
 /// Calculate the scroll position that keeps a sheet point at the centre of the viewport.
 let zoomCenteredScrollPosition (oldScreenCentre: XYPos) zoom clientWidth clientHeight : XYPos =
-    { X = oldScreenCentre.X * zoom - clientWidth / 2.0
-      Y = oldScreenCentre.Y * zoom - clientHeight / 2.0 }
+    zoomAnchoredScrollPosition oldScreenCentre zoom { X = clientWidth / 2.0; Y = clientHeight / 2.0 }
     
 
 //---------------------------------------Derived constants----------------------------------------//

@@ -270,7 +270,8 @@ let viewInfoPopupAtTab (startTab: int) dispatch =
             
             let otherInputData: List<String*String*String*String> =
                 [
-                    "Scroll", "Shift + Left click on canvas + Drag", "Two-finger scrolling", "One-finger drag";
+                    "Scroll", "Press the wheel and drag, or Shift + Left click on canvas + Drag", "Two-finger scrolling", "One-finger drag";
+                    "Zoom where the pointer is", "Ctrl + mouse wheel", "Pinch", "Pinch";
                 ]
             
             let head =

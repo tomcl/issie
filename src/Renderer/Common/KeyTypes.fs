@@ -462,7 +462,7 @@ let shortcuts: ShortcutSpec list =
 
       // ------------------------------------------------------------------ gestures (help only)
       spec GsCtrlWheelZoom (Gesture("Control + mouse wheel", "Command-mouse wheel")) []
-          "Zoom the diagram" CatGesture
+          "Zoom the diagram about the pointer" CatGesture
       spec GsSpaceDragPan (Gesture("Space + drag on canvas", "Space-drag on canvas")) []
           "Pan the schematic" CatGesture
       // Doc is empty so this stays out of the shortcut table: the mouse-gesture table above it

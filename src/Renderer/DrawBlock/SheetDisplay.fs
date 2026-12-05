@@ -83,29 +83,53 @@ let getDrawBlockPos (ev: Types.MouseEvent) (headerHeight: float) (sheetModel:Mod
 /// the canvas, or the browser's own page zoom) is suppressed even when the factor is too small
 /// to be worth dispatching: Ctrl + a diagonal two-finger scroll must not creep sideways. An
 /// unmodified wheel is left entirely alone, so the canvas scrolls natively as it always has.
+///
+/// The zoom is about the POINTER: the event's position, as an offset into the canvas viewport, goes
+/// with the factor. A pinch is reported at the point between the fingers, so a pinch zooms where it
+/// is made as well.
 let onCanvasWheel (dispatch: ModelType.Msg -> unit) (e: Browser.Types.Event) =
     let ev = unbox<Browser.Types.WheelEvent> e
-    let overCanvas =
-        match document.getElementById "Canvas" with
-        | null -> false
-        | canvas -> canvas.contains (unbox ev.target)
-    if overCanvas then
+    match document.getElementById "Canvas" with
+    | null -> ()
+    | canvas when not (canvas.contains (unbox ev.target)) -> ()
+    | canvas ->
         match Sheet.wheelZoom ev.deltaMode ev.deltaY (ev.ctrlKey || ev.metaKey) (isPhysicalModifierHeld ()) with
         | None -> ()
         | Some (PinchZoom zoomFactor | PhysicalWheelZoom zoomFactor) ->
             ev.preventDefault ()
             if abs (zoomFactor - 1.0) > 0.0001 then
-                dispatch (ModelType.Sheet (PreciseZoom zoomFactor))
+                // clientLeft/Top: the border, which the client area - and so scrollLeft - starts inside
+                let rect = canvas.getBoundingClientRect ()
+                let viewOffset =
+                    { X = ev.clientX - rect.left - canvas.clientLeft
+                      Y = ev.clientY - rect.top - canvas.clientTop }
+                dispatch (ModelType.Sheet (PreciseZoom (zoomFactor, Some viewOffset)))
 
 /// Is the mouse button currently down?
 let mDown (ev:Types.MouseEvent) = ev.buttons <> 0.
     
 
 /// Dispatch a MouseMsg (compensated for zoom)
+///
+/// By button: 0 is the left, which edits; 2 the right, which only opens context menus and is
+/// handled elsewhere; 1 the middle - on an ordinary mouse, pressing the wheel - which pans, as it
+/// does in KiCad, AutoCAD and most CAD and drawing applications.
+///
+/// The middle button's press and release are sent as messages of their own, so that it can never
+/// select, move or wire anything. Its drag is not: a move event's `button` is always 0, so the moves
+/// arrive as ordinary drags, and the Panning action they find is the one the Shift- and Space-drags
+/// use. A release outside the window needs nothing either - the moves after it carry no button, so
+/// they are not drags, and nothing pans.
 let mouseOp op (ev:Types.MouseEvent) dispatch headerHeight=
-    // right button oprations are only used for context menus
-    if int ev.button = 0 then // button = 0 => left, button = 2 => right
-        dispatch <| MouseMsgOrig (ev, op, headerHeight)
+    match int ev.button, op with
+    | 0, _ -> dispatch <| MouseMsgOrig (ev, op, headerHeight)
+    | 1, Down ->
+        // Chromium's autoscroll starts on this press, and drifted the canvas about as the pointer
+        // moved; cancelling the press's default is what stops it.
+        ev.preventDefault ()
+        dispatch <| StartPanning { X = ev.pageX; Y = ev.pageY }
+    | 1, Up -> dispatch EndPanning
+    | _ -> ()
  
 
 
@@ -177,7 +201,7 @@ let displaySvgWithZoom
               // stop the scroll that accompanies a zoom gesture - see onCanvasWheel above.
         ]
     let zoomCommitRef : IProp list =
-        match model.PendingZoomCenter with
+        match model.PendingZoomAnchor with
         | Some _ ->
             [ (Ref (fun element ->
                     if element <> null then

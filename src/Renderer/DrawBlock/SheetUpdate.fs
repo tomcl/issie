@@ -31,6 +31,17 @@ let private dispatchMouse (model: Model) (mMsg: MouseT) =
     | Up -> mUpUpdate model mMsg
     | Move -> mMoveUpdate model mMsg
 
+/// Remember the point a zoom pivots on, for SheetDisplay to apply from an SVG ref callback once
+/// React has committed the resized canvas.
+///
+/// The FIRST anchor of a burst is kept. Until that commit the DOM still scrolls for the old zoom,
+/// so an anchor worked out from it by a later message in the same burst would name the wrong sheet
+/// point - and a wheel spun quickly sends exactly such a burst.
+let private holdZoomAnchor (anchor: ZoomAnchor) (model: Model) =
+    match model.PendingZoomAnchor with
+    | Some _ -> model
+    | None -> { model with PendingZoomAnchor = Some anchor }
+
 /// Update Function
 let update (msg : Msg) (issieModel : ModelType.Model): ModelType.Model*Cmd<ModelType.Msg> =
     /// In this module model = Sheet model
@@ -315,17 +326,19 @@ let update (msg : Msg) (issieModel : ModelType.Model): ModelType.Model*Cmd<Model
         {model with ScreenScrollPos = pos}, Cmd.none
 
     | ApplyPendingZoomCenter ->
-        let pendingCenter = model.PendingZoomCenter
-        let model = {model with PendingZoomCenter = None}
-        match pendingCenter with
+        let pendingAnchor = model.PendingZoomAnchor
+        let model = {model with PendingZoomAnchor = None}
+        match pendingAnchor with
         | None -> model, Cmd.none
-        | Some oldScreenCentre ->
+        | Some anchor ->
             let canvas = document.getElementById "Canvas"
             if canvas = null then
                 model, Cmd.none
             else
-                let scrollPos =
-                    zoomCenteredScrollPosition oldScreenCentre model.Zoom canvas.clientWidth canvas.clientHeight
+                let viewOffset =
+                    anchor.ViewOffset
+                    |> Option.defaultValue { X = canvas.clientWidth / 2.0; Y = canvas.clientHeight / 2.0 }
+                let scrollPos = zoomAnchoredScrollPosition anchor.SheetPoint model.Zoom viewOffset
                 model, sheetCmd (UpdateScrollPos scrollPos)
 
  
@@ -388,11 +401,19 @@ let update (msg : Msg) (issieModel : ModelType.Model): ModelType.Model*Cmd<Model
             sheetCmd (KeepZoomCentered oldScreenCentre)
         | None-> model, Cmd.none
 
-    | PreciseZoom zoomFactor ->
+    | PreciseZoom (zoomFactor, viewOffset) ->
         match getScreenEdgeCoords model with
         | None -> model, Cmd.none
         | Some edge ->
-            let oldScreenCentre = getVisibleScreenCentre model
+            // The point under the pointer when there is one, so a wheel or a pinch zooms into
+            // what the user is pointing at rather than into the middle of the view, which then
+            // has to be scrolled back to where they were looking.
+            let anchor =
+                match viewOffset, document.getElementById "Canvas" with
+                | Some offset, canvas when not (isNull canvas) ->
+                    let scroll = { X = canvas.scrollLeft; Y = canvas.scrollTop }
+                    { SheetPoint = sheetPointAtViewOffset scroll model.Zoom offset; ViewOffset = Some offset }
+                | _ -> { SheetPoint = getVisibleScreenCentre model; ViewOffset = None }
             let unclampedZoom = model.Zoom * zoomFactor
             let newZoom =
                 if zoomFactor >= 1.0 then
@@ -402,15 +423,27 @@ let update (msg : Msg) (issieModel : ModelType.Model): ModelType.Model*Cmd<Model
                     let minYZoom = (edge.Bottom - edge.Top) / model.CanvasSize
                     List.max [unclampedZoom; minXZoom; minYZoom]
 
-            { model with Zoom = newZoom },
-            sheetCmd (KeepZoomCentered oldScreenCentre)
+            { model with Zoom = newZoom } |> holdZoomAnchor anchor, Cmd.none
 
     | KeepZoomCentered oldScreenCentre ->
-        // Keep the first centre while a burst of zoom messages is waiting for React to commit.
-        // SheetDisplay applies it from an SVG ref callback, after the resized canvas is mounted.
-        match model.PendingZoomCenter with
-        | Some _ -> model, Cmd.none
-        | None -> {model with PendingZoomCenter = Some oldScreenCentre}, Cmd.none
+        holdZoomAnchor { SheetPoint = oldScreenCentre; ViewOffset = None } model, Cmd.none
+
+    | StartPanning screenPage ->
+        // The middle button pans, from wherever it goes down - over a symbol or a wire as much as
+        // over empty canvas - and selects or moves nothing: it never reaches mDownUpdate. It is
+        // the same Panning the Shift- and Space-drags use, so the drag that follows is theirs.
+        // Only from rest: a middle press in the middle of a left-button drag leaves that alone.
+        match model.Action with
+        | Idle | Panning _ ->
+            { model with Action = Panning (model.ScreenScrollPos + screenPage); CursorType = Grabbing }, Cmd.none
+        | _ -> model, Cmd.none
+
+    | EndPanning ->
+        match model.Action with
+        | Panning _ ->
+            // back to the hand when Space is still held, since Space-drag would pan again
+            { model with Action = Idle; CursorType = (if model.SpaceKeyDown then Grabbing else Default) }, Cmd.none
+        | _ -> model, Cmd.none
 
     // ManualKeyDown/Up used to live here, synthesising Ctrl+C/V/A/W by keeping a list of held
     // keys and discarding entries older than a second, because keyup was unreliable. KeyBindings
@@ -626,7 +659,7 @@ let update (msg : Msg) (issieModel : ModelType.Model): ModelType.Model*Cmd<Model
             TmpModel = None
             ScalingTmpModel = None
             Zoom = 1.0
-            PendingZoomCenter = None
+            PendingZoomAnchor = None
             AutomaticScrolling = false
             ScrollingLastMousePos = {Pos={ X = 0.0; Y = 0.0 };Move={X=0.0; Y=0.0}}
             MouseCounter = 0
@@ -973,7 +1006,7 @@ let init () =
         CursorType = Default
         LastCursorType = Default
         ScreenScrollPos = { X = 0.0; Y = 0.0 }
-        PendingZoomCenter = None
+        PendingZoomAnchor = None
         LastValidPos = { X = 0.0; Y = 0.0 }
         LastValidSymbol = None
         SymbolEdit = None

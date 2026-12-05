@@ -224,6 +224,20 @@ let tests =
             Expect.equal scroll { X = -40.; Y = -30. } "the new scroll is computed from the new zoom and viewport"
         }
 
+        test "zooming about the pointer keeps the sheet point under it still" {
+            // the pointer 100px in and 50px down a viewport scrolled to (300, 200) at zoom 1
+            let pointer = { X = 100.; Y = 50. }
+            let underPointer = Sheet.sheetPointAtViewOffset { X = 300.; Y = 200. } 1.0 pointer
+            Expect.equal underPointer { X = 400.; Y = 250. } "the sheet point under the pointer"
+
+            [ 0.5; 1.25; 2.0 ]
+            |> List.iter (fun zoom ->
+                let scroll = Sheet.zoomAnchoredScrollPosition underPointer zoom pointer
+                let after = Sheet.sheetPointAtViewOffset scroll zoom pointer
+                Expect.floatClose Accuracy.high after.X underPointer.X $"x is still under the pointer at zoom {zoom}"
+                Expect.floatClose Accuracy.high after.Y underPointer.Y $"y is still under the pointer at zoom {zoom}")
+        }
+
         test "symbols are built from a canvas with no browser" {
             let comps, _ = canvasOf adderSheet
             let model = modelOf (comps, [])

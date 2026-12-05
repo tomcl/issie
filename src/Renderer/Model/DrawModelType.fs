@@ -595,6 +595,17 @@ module SheetT =
         Upload: CompilationStage;
     }
 
+    /// The point a zoom pivots on: a sheet point, and where in the canvas viewport it must still
+    /// be once the zoom has been applied.
+    ///
+    /// A wheel or pinch zooms about the POINTER - the sheet point under it stays under it, as in
+    /// every CAD and drawing application - and a key or menu zoom about the middle of the view,
+    /// where there is no pointer to aim at. `ViewOffset` is in canvas client pixels from the
+    /// viewport's top left; None means the viewport's centre, worked out when the zoom is applied.
+    type ZoomAnchor =
+        { SheetPoint: XYPos
+          ViewOffset: XYPos option }
+
     type Msg =
         | Wire of BusWireT.Msg
         | SetWireModel of BusWireT.Model
@@ -602,7 +613,13 @@ module SheetT =
         | ToggleGrid
         | KeepZoomCentered of XYPos
         | ApplyPendingZoomCenter
-        | PreciseZoom of float
+        /// Zoom by a factor about a point in the viewport (canvas client pixels), or about its
+        /// centre when None.
+        | PreciseZoom of factor: float * viewOffset: XYPos option
+        /// The middle mouse button went down over the canvas, at this page position: pan.
+        | StartPanning of screenPage: XYPos
+        /// The middle mouse button came up.
+        | EndPanning
         | MouseMsg of MouseT
         | MouseMsgOrig of Browser.Types.MouseEvent * MouseOp * float
         | UpdateBoundingBoxes
@@ -745,8 +762,8 @@ module SheetT =
         AutomaticScrolling: bool // True if mouse is near the edge of the screen and is currently scrolling. This improved performance for manual scrolling with mouse wheel (don't check for automatic scrolling if there is no reason to)
         /// html scrolling position: this is in screen pixels, draw block X,Y values are 1/model.Zoom of this
         ScreenScrollPos: XYPos // copies HTML canvas scrolling position: (canvas.scrollLeft,canvas.scrollTop)
-        /// Screen centre to restore after React has committed a zoom resize.
-        PendingZoomCenter: XYPos option
+        /// The point to hold still once React has committed a zoom resize - see ZoomAnchor.
+        PendingZoomAnchor: ZoomAnchor option
         /// this is Drawblock X,Y values
         LastMousePos: XYPos // For Symbol Movement
         ScalingBoxCentrePos: XYPos

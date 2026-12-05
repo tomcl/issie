@@ -83,6 +83,15 @@ foreach ($Target in $BuildTargets) {
     # command in the package.json `dist` script
     npm run dist -- "--$Os" "--$Arch" "-p" "never"
 
+    # $ErrorActionPreference does not apply to a native command, so a failed build has to be
+    # caught here. Without this the script went on to look for an output that was never made,
+    # and CI reported "Cannot find path ...\dist" instead of the reason above it - the release
+    # audit refusing to ship, in v6.3.13's case.
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "npm run dist failed for target $Target (exit code $LASTEXITCODE); see the output above"
+        exit $LASTEXITCODE
+    }
+
     # Find the output file
     $DistPath = Get-ChildItem -Path "dist" -Force -Filter "*.zip" `
         | Select-Object -ExpandProperty FullName

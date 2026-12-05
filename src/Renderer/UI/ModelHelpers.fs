@@ -714,8 +714,17 @@ let sidecarIsBuilding (model: Model) =
 /// including whenever the renderer is doing the simulating.
 let sidecarBuildFailure (model: Model) : string option =
     match model.SidecarSession with
-    | SessionFailed message when not model.SimulateInRenderer -> Some message
+    | SessionFailed failure when not model.SimulateInRenderer -> Some failure.Message
     | _ -> None
+
+/// Whether the last build failed because the .NET simulator could not be reached at all - the
+/// one failure for which the built-in simulator is offered. Not for a design the .NET simulator
+/// refused, nor for a fault in it: the built-in simulator would refuse or fail on those too, or
+/// hide a bug that should be reported.
+let sidecarUnavailable (model: Model) : bool =
+    match model.SidecarSession with
+    | SessionFailed failure when not model.SimulateInRenderer -> failure.Kind = SidecarClient.Unavailable
+    | _ -> false
 
 /// What to say while a simulation is waiting on the .NET simulator to build it - which includes
 /// waiting for the simulator itself to start, since a build is the first thing to need it.
@@ -773,9 +782,15 @@ let sidecarIsBusy (model: Model) = not (Map.isEmpty model.SidecarInFlight)
 /// is slow, a fetch that fails - nothing on screen says which one is being looked at, and the
 /// Development menu that switches them does not say either. The button that starts a simulation is
 /// where the question is asked, so it is where the answer goes.
+///
+/// In a release build only the built-in simulator is named: it is the fallback a student chose when
+/// the .NET simulator could not run (UseBuiltInSimulator), it is slower, and they should be able to
+/// see that it is still the one in use. The normal case says nothing.
 let simulatorLabel (model: Model) =
     if JSHelpers.debugLevel > 0 then
         (if model.SimulateInRenderer then " (renderer)" else " (.NET)")
+    elif model.SimulateInRenderer then
+        " (built-in)"
     else
         ""
 

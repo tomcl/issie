@@ -506,6 +506,23 @@ let updateUnpinned (msg : Msg) oldModel =
     | TryStartSimulationAfterErrorFix simType ->
         StepSimulationTop.tryStartSimulationAfterErrorFix simType model
 
+    | UseBuiltInSimulator simType ->
+        // A fix like the "Fix by ..." buttons beside other simulation errors: apply it, then
+        // restart the simulation it was offered for - applying it alone would leave the user to
+        // press Start again for no reason. The flag is model state and is not saved, so the
+        // choice lasts until Issie restarts, which then tries the .NET simulator again: what
+        // blocked it is often temporary (a scan, a quarantine since undone).
+        //
+        // Nothing else needs ending first. A failed .NET build left no session to hold, and
+        // both restarts (the step simulator's rebuild, the waveform viewer's stop-and-start) clear
+        // whatever simulation the model still has before they build in the new mode.
+        Log.warn "the .NET simulator is unavailable: the user chose the built-in simulator for the rest of this session"
+
+        model
+        |> set simulateInRenderer_ true
+        |> set sidecarSession_ NoSession
+        |> StepSimulationTop.tryStartSimulationAfterErrorFix simType
+
     | SetSimulationGraph (graph, fastSim) ->
         let simData =
             getSimulationDataOrFail model "SetSimulationGraph"
@@ -685,7 +702,7 @@ let updateUnpinned (msg : Msg) oldModel =
                   ConnectionsAffected = [] }
 
             model
-            |> set sidecarSession_ (SessionFailed e.Message)
+            |> set sidecarSession_ (SessionFailed e)
             |> set sidecarBuildEndedMs_ (TimeHelpers.getTimeMs ())
             |> updateWSModel (fun ws -> { ws with State = SimError shown })
             |> withNoMsg

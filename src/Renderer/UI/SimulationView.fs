@@ -477,7 +477,7 @@ let advanceTo (model: Model) (simData: SimulationData) (cycle: int) (dispatch: M
                 // a rejection, not an error reply: the socket closed under it, which fails every
                 // request in flight (invariant A4)
                 |> Promise.catch (fun e ->
-                    failed $"run to cycle {cycle}" (SidecarClient.transportFailure e.Message)
+                    failed $"run to cycle {cycle}" (SidecarClient.failureOfExn e)
                     finish simData.ClockTickNumber)
 
             match model.SidecarSession with
@@ -916,6 +916,26 @@ let getPosRotNextToPort (port: Port) (model: SymbolT.Model) (dist: float) =
         | false -> Some (pos, rot)
     
 
+/// What is offered when the .NET simulator cannot be reached: the built-in simulator, with what
+/// choosing it costs. Shown under the failure, where the user is already reading.
+///
+/// Like the "Fix by ..." buttons, it applies the remedy AND restarts the simulation it was offered
+/// for (UseBuiltInSimulator), so one press gets the user simulating.
+let builtInSimulatorOffer (simType: SimSubTab) (dispatch: Msg -> unit) =
+    div [ Style [ MarginTop "10px"; MarginBottom "12px" ] ] [
+        Button.button [
+            Button.Color IsSuccess
+            Button.OnClick(fun _ ->
+                simReset dispatch
+                dispatch (UseBuiltInSimulator simType))
+        ] [ str "Use the built-in simulator" ]
+        p [ Style [ FontSize "13px"; MarginTop "6px" ] ] [
+            str "The built-in simulator runs inside Issie itself, as Issie 5 did. It is slower than \
+                 the normal simulator, and less suitable for large designs. Issie will use it until \
+                 it is restarted, and will then try the normal simulator again."
+        ]
+    ]
+
 let viewSimulationError
     (comps: Component list, conns: Connection list)
     (simError : SimulationError)
@@ -1078,6 +1098,13 @@ let viewSimulationError
                     Button.Color IsSuccess
                     Button.OnClick (fun _ -> removeNCAndChangeAdderType())
                 ] [str "Fix by deleting unnecessary 'Not Connected' components"]
+            ]
+        // The .NET simulator could not be reached. "Please fix the error and retry" would be
+        // wrong here - there is nothing in the design to fix - so the remedy is offered instead.
+        | _, SimGraphTypes.GenericSimError _ when ModelHelpers.sidecarUnavailable model ->
+            div [] [
+                ErrorDisplay.errorMessage dispatch (errMsg simError.ErrType)
+                builtInSimulatorOffer simType dispatch
             ]
         | _ ->
             match simError.InDependency with
@@ -1366,6 +1393,7 @@ let viewSimulationData (step: int) (simData : SimulationData) model dispatch =
             Notifications.simulatorStatusLine
                 (ModelHelpers.sidecarBuildFailure model)
                 (ModelHelpers.sidecarWaitingMessage model)
+            if ModelHelpers.sidecarUnavailable model then builtInSimulatorOffer StepSim dispatch
             splittedLine maybeBaseSelector maybeClockTickBtn
         ]
         div [Style [Flex "1 1 auto"; MinHeight "0px"; OverflowY OverflowOptions.Auto]] [
@@ -1432,7 +1460,7 @@ let issueStepBuild (model: Model) (simData: SimulationData) : Model * Elmish.Cmd
                 (fun () -> SidecarSession.build design arraySize)
                 ()
                 (fun result -> SidecarReply(seq, AnsBuilt result))
-                (fun exn -> SidecarReply(seq, AnsBuilt(Error(SidecarClient.transportFailure exn.Message))))
+                (fun exn -> SidecarReply(seq, AnsBuilt(Error(SidecarClient.failureOfExn exn))))
 
         model |> Optic.map sidecarInFlight_ (Map.add seq (OpBuild(top, arraySize))), build
 
@@ -1473,7 +1501,7 @@ let continueStepRun (model: Model) : Model * Elmish.Cmd<Msg> =
                         (fun exn ->
                             SidecarReply(
                                 seq,
-                                AnsSteppedTo(before, t1, Error(SidecarClient.transportFailure exn.Message))
+                                AnsSteppedTo(before, t1, Error(SidecarClient.failureOfExn exn))
                             ))
 
                 model |> Optic.map sidecarInFlight_ (Map.add seq (OpStep prog.FinalClock)), chunk

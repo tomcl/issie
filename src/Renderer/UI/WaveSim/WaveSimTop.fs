@@ -977,7 +977,7 @@ let sidecarChecks (model: Model, cmd: Elmish.Cmd<Msg>) : Model * Elmish.Cmd<Msg>
                           (fun () -> SidecarSession.runChunk epoch runTarget)
                           ()
                           (fun result -> SidecarReply(seq, AnsRan result))
-                          (fun exn -> SidecarReply(seq, AnsRan(Error(SidecarClient.transportFailure exn.Message)))) ]
+                          (fun exn -> SidecarReply(seq, AnsRan(Error(SidecarClient.failureOfExn exn)))) ]
             else
                 let structVp = structureViewportOf model epoch
                 let dataDiff = Some dataVp <> model.FetchedData
@@ -1018,7 +1018,7 @@ let sidecarChecks (model: Model, cmd: Elmish.Cmd<Msg>) : Model * Elmish.Cmd<Msg>
                               (fun exn ->
                                   SidecarReply(
                                       seq,
-                                      AnsFetched(Error(SidecarClient.transportFailure exn.Message), [], None)
+                                      AnsFetched(Error(SidecarClient.failureOfExn exn), [], None)
                                   )) ]
                 else
                     // Nothing to do - and during migration, the OLD derivation must agree.
@@ -1182,7 +1182,7 @@ let startWaveSimulation (model: Model) : Model * Elmish.Cmd<Msg> =
                         (fun () -> SidecarSession.build design arraySize)
                         ()
                         (fun result -> SidecarReply(seq, AnsBuilt result))
-                        (fun exn -> SidecarReply(seq, AnsBuilt(Error(SidecarClient.transportFailure exn.Message))))
+                        (fun exn -> SidecarReply(seq, AnsBuilt(Error(SidecarClient.failureOfExn exn))))
                 | _ -> model, Elmish.Cmd.none
 
             setWSModel { wsModel with State = Loading } model,

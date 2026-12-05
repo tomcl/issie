@@ -110,6 +110,7 @@ let shortDisplayMsg (msg:Msg) =
     | LockTabsToWaveSim 
     | UnlockTabsFromWaveSim -> None
     | TryStartSimulationAfterErrorFix _ -> Some "TryStartSimulationAfterErrorFix"
+    | UseBuiltInSimulator simType -> Some $"UseBuiltInSimulator {simType}"
     | SetSimulationGraph _ -> Some "SetSimulationGraph"
     | SetSimulationBase _
     | IncrementSimulationClockTick _

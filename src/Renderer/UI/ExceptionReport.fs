@@ -57,7 +57,7 @@ let private sessionLines (model: Model option) =
     | None -> []
     | Some m ->
         let simulator =
-            if m.SimulateInRenderer then "renderer (development only)" else ".NET sidecar"
+            if m.SimulateInRenderer then "built-in renderer simulator" else ".NET sidecar"
 
         let heap =
             try

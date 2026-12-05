@@ -278,6 +278,13 @@ let private failIfStuck (corrId: float) (budget: float) =
 /// nothing more: see `endpoint` for why no length of wait is ever a failure.
 let private slowStartReportMs = 30000.
 
+/// The .NET simulator cannot be reached at all: main has given up starting it, or it is running and
+/// will not accept a connection. A type of its own, rather than a message, because it is the one
+/// failure with a remedy the user can choose - the built-in simulator - and the views must be able
+/// to tell it from every other failure without reading text. See `failureOfExn`.
+type SidecarUnavailableException(message: string) =
+    inherit System.Exception(message)
+
 /// The user-facing sentence for a sidecar that is not there, with main's reason for it.
 ///
 /// Said for the student and their demonstrator, because this is the text the waveform viewer and
@@ -312,7 +319,8 @@ let private unavailable (problem: string) =
 let rec private endpoint (startedMs: float) (reported: bool) : JS.Promise<int * string> =
     match Bridge.sidecarStatus () with
     | Bridge.SidecarListening(port, token) -> Promise.lift (port, token)
-    | Bridge.SidecarFailed problem -> Promise.create (fun _ reject -> reject (System.Exception(unavailable problem)))
+    | Bridge.SidecarFailed problem ->
+        Promise.create (fun _ reject -> reject (SidecarUnavailableException(unavailable problem)))
     | Bridge.SidecarStarting problem ->
         let waitedMs = TimeHelpers.getTimeMs () - startedMs
         let report = not reported && waitedMs > slowStartReportMs
@@ -419,7 +427,7 @@ let connect () : JS.Promise<unit> =
                                 $"it is running (port {port}) but Issie could not connect to it - security "
                                 + "software that inspects local network connections can cause this"
 
-                            reject (System.Exception(unavailable problem)))
+                            reject (SidecarUnavailableException(unavailable problem)))
                         ws
 
                     // Every in-flight request now has no possible answer, so every caller waiting on one
@@ -575,9 +583,16 @@ let private kindField (parsed: obj) : string = jsNative
 /// somebody says otherwise; the alternative default quietly downgrades whatever is forgotten.
 /// The strings are Protocol.FaultKind and Protocol.RefusalKind, mirrored here because the renderer
 /// cannot see that file - the sidecar references the renderer, not the other way round.
+///
+/// **And a third, from this side of the wire: `Unavailable`.** The sidecar could not be reached at
+/// all - not started, or not accepting connections, typically because security software is in
+/// the way. Not a bug in Issie and not something a caller anticipated: it is a fact about this
+/// machine, and the one failure with a remedy the user can choose, the built-in simulator. The
+/// views offer that remedy on this kind and on no other.
 type SidecarFailureKind =
     | Fault
     | Refusal
+    | Unavailable
 
 type SidecarFailure =
     { Kind: SidecarFailureKind
@@ -618,9 +633,15 @@ let unwrapError (payload: string) = (failureOfPayload payload).Message
 
 /// Several failures as one, for an operation that made several requests and lost more than one of
 /// them. **A fault among them makes the whole a fault**: the worst news decides what anyone has to
-/// do about it, and a real bug must not be hidden by the refusals it arrived with.
+/// do about it, and a real bug must not be hidden by the refusals it arrived with. Unavailable is
+/// worse still - with no simulator there, every other failure in the batch is a consequence of it.
 let combineFailures (failures: SidecarFailure list) : SidecarFailure =
-    { Kind = (if failures |> List.exists (fun f -> f.Kind = Fault) then Fault else Refusal)
+    let has kind = failures |> List.exists (fun f -> f.Kind = kind)
+
+    { Kind =
+        (if has Unavailable then Unavailable
+         elif has Fault then Fault
+         else Refusal)
       Message = failures |> List.map (fun f -> f.Message) |> String.concat "; " }
 
 /// The same failure, said with the context the caller can add. **Keeps the kind**: putting
@@ -641,7 +662,10 @@ let logFailure (context: string) (failure: SidecarFailure) =
 
     match failure.Kind with
     | Fault -> Log.error text
-    | Refusal -> Log.warn text
+    // a warning by Log's own rule: the user is given the reason and a remedy, the built-in
+    // simulator, which is a real answer rather than a button that does nothing
+    | Refusal
+    | Unavailable -> Log.warn text
 
 /// A failure nothing declined: the socket went, a request was never answered, or a reply broke the
 /// contract it was supposed to keep. Not something any handler foresaw, so it is a fault - which
@@ -650,6 +674,15 @@ let fault (message: string) : SidecarFailure = { Kind = Fault; Message = message
 
 /// A transport failure: the socket went, or the request was never answered.
 let transportFailure (message: string) : SidecarFailure = fault message
+
+/// The failure a rejected sidecar promise stands for. Unavailable when the connection itself could
+/// not be made - see SidecarUnavailableException - and a transport fault for anything else.
+/// Every `Promise.catch` around a sidecar call goes through this, so that the one failure the user
+/// can do something about is never flattened into text on its way to the view.
+let failureOfExn (e: exn) : SidecarFailure =
+    match e with
+    | :? SidecarUnavailableException -> { Kind = Unavailable; Message = e.Message }
+    | _ -> transportFailure e.Message
 
 let errorOfFrame (frame: obj) : SidecarFailure option =
     if isErrorFrame frame then Some(failureOfPayload (decodeTextPayload frame)) else None

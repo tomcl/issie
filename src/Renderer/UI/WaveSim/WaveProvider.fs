@@ -252,4 +252,4 @@ let fetchWavesFor
     (window: Window)
     : JS.Promise<Result<unit, SidecarClient.SidecarFailure>> =
     fetchForView epoch fs waves window
-    |> Promise.catch (fun e -> Error(SidecarClient.transportFailure e.Message))
+    |> Promise.catch (fun e -> Error(SidecarClient.failureOfExn e))

@@ -348,8 +348,10 @@ type SidecarSessionState =
     /// what each one reports is how far it got - so the progress of a run is model state, drawn
     /// like anything else, rather than a callback threaded down to a caller that ignored it
     | Session of top: string * arraySize: int * epoch: int * clock: int
-    /// the last build failed, saying this. Kept so the UI can show it rather than retry for ever
-    | SessionFailed of string
+    /// the last build failed, for this reason. Kept so the UI can show it rather than retry for
+    /// ever - and kept whole, not as text, because an Unavailable failure is shown with the offer
+    /// of the built-in simulator and every other kind is not
+    | SessionFailed of SidecarClient.SidecarFailure
 
     /// The session to command, when there is one.
     member this.Epoch =
@@ -741,6 +743,9 @@ type Msg =
     | LockTabsToWaveSim
     | UnlockTabsFromWaveSim
     | TryStartSimulationAfterErrorFix of SimSubTab
+    /// The .NET simulator could not be reached, and the user chose the built-in one: switch to it
+    /// for the rest of this run of Issie and start the simulation they were trying to start.
+    | UseBuiltInSimulator of SimSubTab
     | SetSimulationGraph of SimulationGraph  * FastSimulation
     | SetSimulationBase of NumberBase
     | IncrementSimulationClockTick of int

@@ -827,6 +827,41 @@ let private sidecarRestartMs = 1000
 /// closure it captured.
 let mutable private sidecarQuitHooked = false
 
+/// Set when main has stopped trying, for the rest of the session.
+let mutable private sidecarGaveUp = false
+
+/// Why the last start did not reach the handshake, in words a student or a demonstrator can act
+/// on - "" while nothing has gone wrong.
+///
+/// **This is what the renderer is told, and it is the reason for this whole channel.** All of this
+/// used to go to main's own log and nowhere else, and main's log is a console nobody running an
+/// installed Issie ever sees: on a machine where the sidecar could not start, the waveform viewer
+/// sat empty for a minute and then failed with a timeout, and the reason was in a window that
+/// does not exist. issie:sidecarStatus hands it over, so the failure the user sees names its cause.
+let mutable private sidecarProblem = ""
+
+/// The end of the current process's stderr. A .NET process that dies before its handshake says
+/// why there and nowhere else - an unhandled exception's message and stack - so this is what turns
+/// "exited with code 3762504530" into something that can be read.
+let mutable private sidecarStderrTail = ""
+
+let private stderrTailChars = 1500
+
+/// Node's spawn error code, said as what it most likely means on a student's machine.
+///
+/// ENOENT, EPERM and EACCES are not hypothetical. A fresh, unsigned executable is exactly what
+/// antivirus software quarantines and what Windows Smart App Control refuses to run, and either one
+/// lands here - while Issie itself, already running, notices nothing.
+let private describeSpawnError (code: string) (message: string) =
+    match code with
+    | "ENOENT" ->
+        "the simulator program is missing. Security software may have removed it: check its quarantine or reinstall Issie"
+    | "EPERM"
+    | "EACCES"
+    | "UNKNOWN" ->
+        $"Windows refused to run the simulator program ({code}). Security software, or Smart App Control, may be blocking it"
+    | _ -> $"the simulator program could not be started: {message}"
+
 [<Emit("require('crypto').randomBytes(16).toString('hex')")>]
 let private randomHexToken () : string = jsNative
 
@@ -877,74 +912,154 @@ let rec startSidecar () =
             let exe = if platform () = "win32" then "issie-sidecar.exe" else "issie-sidecar"
             path.join (resourcesPath (), "sidecar", exe), []
 
-    try
-        let options =
-            {| shell = false
-               env = envWithSidecarToken sidecarToken |}
-            |> toPlainJsObj
+    /// Stop for the session, saying why - to the log, and to the renderer through the status.
+    let giveUp (problem: string) =
+        sidecarGaveUp <- true
+        sidecarProblem <- problem
+        Log.error $"the .NET simulator will not be started again this session: {problem}"
 
-        let child = childProcess.spawn (prog, ResizeArray args, options)
-        sidecarProc <- Some child
+    /// One failure to start, or one exit: start again after a pause, until that has failed too
+    /// often in a row.
+    let ended (problem: string) =
+        sidecarPort <- 0
+        sidecarProc <- None
 
-        // stdout arrives in arbitrary chunks; keep the partial line, parse only complete ones
-        let mutable partialLine = ""
-
-        child.stdout.on (
-            "data",
-            fun (data: obj) ->
-                let lines = (partialLine + string data).Split '\n'
-                partialLine <- Array.last lines
-
-                for line in lines[.. lines.Length - 2] do
-                    let line = line.Trim()
-
-                    if line.StartsWith "SIDECAR_LISTENING " then
-                        sidecarPort <- int (line.Substring "SIDECAR_LISTENING ".Length)
-                        // it started, so whatever went wrong before it is not what is wrong now
-                        sidecarFailedStarts <- 0
-                        Log.dbg Log.Misc $"sidecar listening on port {sidecarPort}")
-        |> ignore
-
-        child.stderr.on ("data", fun e -> Log.error $"sidecar: {e}") |> ignore
-
-        child.on (
-            "exit",
-            fun code ->
-                sidecarPort <- 0
-                sidecarProc <- None
-
-                if sidecarQuitting then
-                    Log.dbg Log.Misc $"sidecar exited with {code}"
-                elif sidecarFailedStarts >= sidecarStartAttempts then
-                    Log.error
-                        $"the .NET simulator has failed to start {sidecarFailedStarts} times in a row and will not be started again. Restart Issie to simulate."
-                else
-                    sidecarFailedStarts <- sidecarFailedStarts + 1
-                    Log.warn $"the .NET simulator exited with {code}; starting it again"
-                    JS.setTimeout startSidecar sidecarRestartMs |> ignore)
-        |> ignore
-
-        if not sidecarQuitHooked then
-            sidecarQuitHooked <- true
-
-            // Said as early as the app says it, so that a sidecar dying during a shutdown - taken
-            // down by the OS with everything else - is not started again on the way out.
-            mainProcess.app.``on_before-quit`` (fun _ -> sidecarQuitting <- true) |> ignore
-
-            // Belt: take it down with the app. The braces are the sidecar's own stdin-EOF watchdog,
-            // which catches every exit path this handler cannot.
-            mainProcess.app.``on_will-quit`` (fun _ ->
-                sidecarQuitting <- true
-                sidecarProc |> Option.iter (fun c -> c.kill ()))
-            |> ignore
-    with e ->
-        Log.error $"sidecar: could not start '{prog}': {e.Message}"
-
-        // A spawn that throws never reaches the exit handler above, so the retry is issued here or
-        // a missing dotnet would end the sidecar for the session.
-        if not sidecarQuitting && sidecarFailedStarts < sidecarStartAttempts then
+        if sidecarQuitting then
+            Log.dbg Log.Misc $"sidecar ended during shutdown: {problem}"
+        elif sidecarFailedStarts >= sidecarStartAttempts then
+            giveUp $"it failed to start {sidecarFailedStarts + 1} times in a row; the last time {problem}"
+        else
             sidecarFailedStarts <- sidecarFailedStarts + 1
+            sidecarProblem <- problem
+            Log.warn $"the .NET simulator {problem}; starting it again"
             JS.setTimeout startSidecar sidecarRestartMs |> ignore
+
+    // A packaged app's binary that is not there is not coming back, so there is nothing to retry -
+    // and saying so by name is far more use than ENOENT. It is also by far the commonest way this
+    // goes wrong on a student's machine: antivirus software quarantining a new, unsigned program.
+    if not (isDev ()) && not (fs.existsSync (U2.Case1 prog)) then
+        giveUp (
+            $"'{prog}' is missing. Security software may have removed it - check its quarantine, "
+            + "add an exclusion for the Issie folder, or reinstall Issie"
+        )
+    else
+        try
+            let options =
+                {| shell = false
+                   env = envWithSidecarToken sidecarToken |}
+                |> toPlainJsObj
+
+            sidecarStderrTail <- ""
+            let child = childProcess.spawn (prog, ResizeArray args, options)
+            sidecarProc <- Some child
+
+            // 'error' and 'exit' can both arrive for one process, and only the first may restart it
+            let mutable settled = false
+            let mutable listened = false
+
+            let settle (problem: string) =
+                if not settled then
+                    settled <- true
+                    ended problem
+
+            // stdout arrives in arbitrary chunks; keep the partial line, parse only complete ones
+            let mutable partialLine = ""
+
+            child.stdout.on (
+                "data",
+                fun (data: obj) ->
+                    let lines = (partialLine + string data).Split '\n'
+                    partialLine <- Array.last lines
+
+                    for line in lines[.. lines.Length - 2] do
+                        let line = line.Trim()
+
+                        if line.StartsWith "SIDECAR_LISTENING " then
+                            sidecarPort <- int (line.Substring "SIDECAR_LISTENING ".Length)
+                            listened <- true
+                            // it started, so whatever went wrong before it is not what is wrong now
+                            sidecarFailedStarts <- 0
+                            sidecarProblem <- ""
+                            Log.dbg Log.Misc $"sidecar listening on port {sidecarPort}")
+            |> ignore
+
+            // A warning rather than an error: what the sidecar writes here is diagnostic, and the
+            // failures that matter reach the renderer on their own - a fault as an error reply, a
+            // failure to start through the status channel, quoting the tail kept here.
+            child.stderr.on (
+                "data",
+                fun (e: obj) ->
+                    let text = string e
+                    let tail = sidecarStderrTail + text
+                    sidecarStderrTail <- if tail.Length > stderrTailChars then tail.Substring(tail.Length - stderrTailChars) else tail
+                    Log.warn $"sidecar: {text}")
+            |> ignore
+
+            // **A spawn that fails does not throw.** Node reports a program it could not start - not
+            // there, not allowed to run - as an 'error' event on the child, after spawn has returned,
+            // and then never emits 'exit'. With no listener here that event was raised in main as an
+            // uncaught exception, nothing restarted anything, and the port stayed 0 for good: the
+            // renderer waited out its whole budget and then reported a timeout. An 'error' for a
+            // process that DID start (a failed kill) is only logged.
+            child.on (
+                "error",
+                fun (e: obj) ->
+                    let code = if isPresent e?code then string e?code else ""
+                    let message = string e?message
+
+                    if isPresent child?pid then
+                        Log.warn $"sidecar process error: {message}"
+                    else
+                        match code with
+                        // A program that is not there, or that Windows will not run, is in the
+                        // same state a second later: retrying only delays telling the user by the
+                        // five restart pauses. Ended for good, at once, by the event itself -
+                        // which is what keeps this safe on a busy machine: no clock is involved.
+                        | "ENOENT"
+                        | "EPERM"
+                        | "EACCES"
+                        | "UNKNOWN" when not settled ->
+                            settled <- true
+                            sidecarPort <- 0
+                            sidecarProc <- None
+                            if not sidecarQuitting then giveUp (describeSpawnError code message)
+                        | _ -> settle (describeSpawnError code message))
+            |> ignore
+
+            child.on (
+                "exit",
+                fun code ->
+                    let stderr = sidecarStderrTail.Trim()
+
+                    let problem =
+                        if listened then
+                            $"exited with code {code}"
+                        elif stderr = "" then
+                            $"exited with code {code} before it was ready, saying nothing"
+                        else
+                            $"exited with code {code} before it was ready, saying: {stderr}"
+
+                    settle problem)
+            |> ignore
+
+            if not sidecarQuitHooked then
+                sidecarQuitHooked <- true
+
+                // Said as early as the app says it, so that a sidecar dying during a shutdown - taken
+                // down by the OS with everything else - is not started again on the way out.
+                mainProcess.app.``on_before-quit`` (fun _ -> sidecarQuitting <- true) |> ignore
+
+                // Belt: take it down with the app. The braces are the sidecar's own stdin-EOF watchdog,
+                // which catches every exit path this handler cannot.
+                mainProcess.app.``on_will-quit`` (fun _ ->
+                    sidecarQuitting <- true
+                    sidecarProc |> Option.iter (fun c -> c.kill ()))
+                |> ignore
+        with e ->
+            // A spawn that throws (bad arguments, rather than a program that will not run - see the
+            // 'error' handler) never reaches the handlers above, so it is ended here or it would end
+            // the sidecar for the session without saying so.
+            ended $"could not be started: {e.Message}"
 
 // ---------------------------------------------------------------------------------------------
 // The debug UART
@@ -1059,13 +1174,27 @@ let register () =
 
     onSync "issie:bootstrap" (fun _ -> box (bootstrap ()))
 
-    // The sidecar's endpoint: null until it has reported in (and again after it dies). Polled by
-    // the renderer at the moment it wants to connect, for the same reason buildStatus is polled.
-    onSync "issie:sidecarPort" (fun _ ->
-        if sidecarPort = 0 then
-            box null
-        else
-            box {| port = sidecarPort; token = sidecarToken |})
+    // Where the sidecar is: "listening" with its endpoint, "starting" (which includes waiting to
+    // be started again after a failure, with that failure in `problem`), or "failed" for good,
+    // with the reason. Polled by the renderer at the moment it wants to connect, for the same
+    // reason buildStatus is polled - and it is the third state that is the point: a renderer told
+    // only "not yet" waited out its whole budget for a process main had already given up on.
+    onSync "issie:sidecarStatus" (fun _ ->
+        let state =
+            if sidecarPort <> 0 then "listening"
+            elif sidecarGaveUp then "failed"
+            else "starting"
+
+        box
+            {| state = state
+               port = sidecarPort
+               token = (if sidecarPort <> 0 then sidecarToken else "")
+               problem = sidecarProblem |})
+
+    // Main's own errors and warnings, for the renderer's bug report. Main's log is a console
+    // nobody running an installed Issie can see, and the problems it records - the sidecar above
+    // all - are exactly the ones a report from such a machine needs.
+    onSync "issie:mainProblems" (fun _ -> box (Log.recentProblems ()))
 
     // Round-trip self-test. Returns its argument, so a caller can prove the bridge is live and
     // measure what a crossing costs without needing a channel that does real work.

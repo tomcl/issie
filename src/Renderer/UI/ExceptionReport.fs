@@ -87,6 +87,28 @@ let private sessionLines (model: Model option) =
               + $"({Map.count m.Sheet.Wire.Symbol.Symbols} symbols, {Map.count m.Sheet.Wire.Wires} wires)"
           $"simulating in the {simulator}{heap}" ]
 
+/// The main process's own errors and warnings, oldest first.
+///
+/// **Main has a log of its own, and nobody can see it.** It is a console, and an installed Issie
+/// has none - so the failures only main knows about, of which the sidecar not starting is the one
+/// that matters, used to be missing from every report sent from the machines they happened on.
+/// Asked for when the report is drawn rather than forwarded as they happen: they are main's lines,
+/// in main's ring, and the report is the one place that wants them.
+///
+/// Empty rather than a failure when main cannot be asked: this is drawn by the crash page too.
+let private mainProblems () =
+    try
+        Bridge.mainProblems ()
+    with _ ->
+        [||]
+
+let private mainProblemText () =
+    [ "=== main process: errors and warnings, oldest first ==="
+      match mainProblems () with
+      | [||] -> "(nothing)"
+      | lines -> String.concat "\n" lines ]
+    |> String.concat "\n"
+
 /// What the panel shows: everything Issie knows and nothing to fill in. The questions are on the
 /// tab beside it to be read, and in the copied text to be answered - putting them here as well
 /// would be the same words three times on one screen.
@@ -94,7 +116,9 @@ let viewText (model: Model option) =
     [ yield! environmentLines ()
       yield! sessionLines model
       ""
-      Log.problemReport () ]
+      Log.problemReport ()
+      ""
+      mainProblemText () ]
     |> String.concat "\n"
 
 /// What the Copy button puts on the clipboard: the same, and the questions as a form.
@@ -117,13 +141,15 @@ let copyText (model: Model option) =
       "--- please answer these, then send the whole of this ---"
       ""
       questions
-      Log.problemReport () ]
+      Log.problemReport ()
+      ""
+      mainProblemText () ]
     |> String.concat "\n"
 
 /// One line saying whether there is anything to send, which is the part somebody skims.
 let private summaryLine () =
     let exceptions = Log.recentExceptions () |> List.length
-    let problems = Log.recentProblems () |> Array.length
+    let problems = Array.length (Log.recentProblems ()) + Array.length (mainProblems ())
 
     match exceptions, problems with
     | 0, 0 -> "Nothing has gone wrong this session."

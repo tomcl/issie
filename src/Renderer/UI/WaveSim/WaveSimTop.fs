@@ -1361,7 +1361,12 @@ let topHalf canvasState (model: Model) dispatch : ReactElement * bool =
                 WaveSimSelect.selectWavesButton wsModel dispatch
                 WaveSimSelect.selectRamButton wsModel dispatch]
             ]
-        
+
+        // While the .NET simulator is starting or building, say so: a spinner on the Start button
+        // alone looked the same for a two-second wait on a busy machine as for one that would
+        // never end. A failure is not shown here - it arrives as the simulation error below.
+        Notifications.simulatorStatusLine None (ModelHelpers.sidecarWaitingMessage model)
+
         messageOrControlLine], needsBottomHalf
         
         

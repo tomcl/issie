@@ -10,6 +10,16 @@
 /// no ordering to get wrong, and five operations that never have to exist on the bridge at all.
 module Bridge
 
+/// Where the dotnet sidecar is, as the main process that runs it sees it.
+type SidecarStatus =
+    /// listening on this loopback port, accepting connections that present this token
+    | SidecarListening of port: int * token: string
+    /// not listening yet: starting, or waiting to be started again after the failure described
+    /// ("" when nothing has failed)
+    | SidecarStarting of problem: string
+    /// main has stopped trying for this session, for the reason given
+    | SidecarFailed of problem: string
+
 #if FABLE_COMPILER
 open Fable.Core
 open Fable.Core.JsInterop
@@ -239,15 +249,21 @@ let ipcListenerCounts () : obj = jsNative
 
 // ---- the dotnet sidecar ----
 
-[<Emit("window.issieBridge.sidecar.port()")>]
-let private sidecarPortRaw () : obj = jsNative
+[<Emit("window.issieBridge.sidecar.status()")>]
+let private sidecarStatusRaw () : obj = jsNative
 
-/// The sidecar's WebSocket endpoint - (port, token) once it is listening, None while it is still
-/// starting or after it has died. Poll at the moment of connecting; nothing pushes this.
-let sidecarEndpoint () : (int * string) option =
-    match sidecarPortRaw () with
-    | null -> None
-    | v -> Some(unbox v?port, unbox v?token)
+/// Where the sidecar is, as main sees it. Poll at the moment of connecting; nothing pushes this.
+let sidecarStatus () : SidecarStatus =
+    let raw = sidecarStatusRaw ()
+    let problem: string = unbox raw?problem
+
+    match unbox<string> raw?state with
+    | "listening" -> SidecarListening(unbox raw?port, unbox raw?token)
+    | "failed" -> SidecarFailed problem
+    | _ -> SidecarStarting problem
+
+[<Emit("window.issieBridge.mainProblems()")>]
+let mainProblems () : string array = jsNative
 
 // ---- messages to and from main ----
 
@@ -356,7 +372,8 @@ let systemMemoryTotalKB () : float = 0.0
 
 let ipcListenerCounts () : obj = box null
 
-let sidecarEndpoint () : (int * string) option = None
+let sidecarStatus () : SidecarStatus = SidecarStarting ""
+let mainProblems () : string array = [||]
 
 let quit () : unit = ()
 let toggleDevTools () : unit = ()

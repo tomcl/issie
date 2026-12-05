@@ -935,6 +935,18 @@ let selectWavesModal (wsModel: WaveSimModel) (dispatch: Msg -> unit) (model: Mod
 
                     paneHintLine ()
 
+                    // Why the list below may be empty or short, when the simulator is the reason.
+                    // The waveforms listed come from the .NET simulator describing the design, so
+                    // when it cannot, this dialog used to say "0 waveforms selected" over an empty
+                    // pane and nothing else - which is what a student reported, on a machine
+                    // where the simulator could not start.
+                    match ModelHelpers.sidecarBuildFailure model with
+                    | Some reason -> Notifications.simulatorProblemBanner reason
+                    | None when model.FailedFetch.IsSome && not model.SimulateInRenderer ->
+                        Notifications.simulatorProblemBanner
+                            "The .NET simulator could not describe this design's signals, so the list below may be incomplete. Info > Bug Reports has the reason."
+                    | None -> Notifications.simulatorStatusLine None (ModelHelpers.sidecarWaitingMessage model)
+
                 ]
 
                 // Body with info row, search boxes row, then two columns for selection and breadcrumbs.

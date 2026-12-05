@@ -487,6 +487,11 @@ let attachMenusAndKeyShortcuts (dispatch: Msg -> unit) : System.IDisposable =
                     reported <- reported.Add text
                     dispatch ProblemLogged)
 
+    // A slow handshake with the .NET simulator, into the model where the views can say so. In
+    // every build: it is a student's machine, not a developer's, where this happens.
+    SidecarClient.onSlowHandshake <-
+        Some(fun slow -> dispatch (UpdateModel(Optics.Optic.set ModelType.sidecarHandshakeSlow_ slow)))
+
     attachExitHandler dispatch
     KeyBindings.publishKeyLog()
     Log.publish()

@@ -709,6 +709,43 @@ let newSeq () =
 let sidecarIsBuilding (model: Model) =
     model.SidecarInFlight |> Map.exists (fun _ op -> match op with OpBuild _ -> true | _ -> false)
 
+/// Why the .NET simulator holds no simulation, when the reason is that its last build failed -
+/// in the words the failure was written in, which are written for the user. None otherwise,
+/// including whenever the renderer is doing the simulating.
+let sidecarBuildFailure (model: Model) : string option =
+    match model.SidecarSession with
+    | SessionFailed message when not model.SimulateInRenderer -> Some message
+    | _ -> None
+
+/// What to say while a simulation is waiting on the .NET simulator to build it - which includes
+/// waiting for the simulator itself to start, since a build is the first thing to need it.
+///
+/// **Said for as long as the wait lasts, and calmly.** A slow start is not a failure (no length of
+/// wait is - see SidecarClient.endpoint), so it is shown as waiting, never as an error: a failure
+/// arrives as its own message, with its reason, the moment there is one. Not timed, because
+/// nothing re-renders the app on a timer - the line is there exactly while the build is in the
+/// ops table, which for an ordinary design is a fraction of a second.
+///
+/// A slow HANDSHAKE gets its own wording, and is shown whether or not a build is what is waiting
+/// on it: the simulator is running and the connection to it is what is stuck, which is the one
+/// thing here the user may be able to do something about.
+let sidecarWaitingMessage (model: Model) : string option =
+    if model.SimulateInRenderer then
+        None
+    elif model.SidecarHandshakeSlow then
+        Some(
+            "Still connecting to Issie's simulator. It is running, but the connection to it is taking "
+            + "a long time - a very busy computer can cause this, and so can security software that "
+            + "inspects local network connections. Issie keeps trying."
+        )
+    elif sidecarIsBuilding model then
+        Some(
+            "Waiting for Issie's simulator to start and build the design. On a busy computer, or "
+            + "while antivirus software checks the simulator for the first time, this can take a while."
+        )
+    else
+        None
+
 /// Whether a run chunk is in flight - the loop that advances the .NET simulation, which shows
 /// its own progress and must suppress the stale-waveform warning while it does.
 let sidecarIsRunning (model: Model) =

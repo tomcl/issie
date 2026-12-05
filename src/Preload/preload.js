@@ -79,12 +79,16 @@ const api = {
     edit: (op) => sync('issie:window', { op }),
   },
 
-  // The dotnet sidecar: {port, token} once it has reported in, null before then (and again if
-  // it dies) - callers poll at the moment they want to connect. Only a loopback port number and
-  // a token cross here; main owns the process and its executable path.
+  // The dotnet sidecar: {state, port, token, problem}, state being "listening", "starting" or
+  // "failed" - callers poll at the moment they want to connect. Only a loopback port number, a
+  // token and a reason cross here; main owns the process and its executable path.
   sidecar: {
-    port: () => sync('issie:sidecarPort', null),
+    status: () => sync('issie:sidecarStatus', null),
   },
+
+  // Main's recent errors and warnings, oldest first, for the bug report: main's console is one
+  // nobody running an installed Issie can see.
+  mainProblems: () => sync('issie:mainProblems', null),
 
   openExternal: (url) => sync('issie:openExternal', url),
   clipboardWrite: (text) => sync('issie:clipboardWrite', text),

@@ -23,26 +23,115 @@ open System.Threading
 open System.Threading.Tasks
 open Issie.Sidecar
 
-/// HttpListener cannot bind port 0, so ask the kernel for a free port with a throwaway
-/// TcpListener and bind to that. Another process can take the port between the two steps;
-/// that race is rare and retried rather than prevented.
-let rec private startListener (attempts: int) =
-    if attempts = 0 then
-        failwith "sidecar: no free loopback port found"
+/// A plain TCP socket on loopback, port chosen by the kernel - bound once, with nothing to race.
+///
+/// **Not HttpListener**, which this used to be. On Windows HttpListener is a client of http.sys,
+/// the kernel's HTTP service, and so inherits everything that can be wrong with it on one
+/// particular machine: the service disabled by policy, a URL reservation the account may not
+/// make, a port in a range http.sys will not take. None of those touch an ordinary socket, and
+/// each of them left the simulator unable to start on a machine where everything else worked -
+/// with nothing for a student to see. HttpListener also cannot bind port 0, which is why there
+/// used to be a probe-then-bind race here as well.
+///
+/// What HttpListener did for us is one request: the WebSocket upgrade, which `Handshake` does in
+/// a few lines, after which `WebSocket.CreateFromStream` is the same managed WebSocket that
+/// `AcceptWebSocketAsync` handed back.
+let private startListener () =
+    let listener = new TcpListener(IPAddress.Loopback, 0)
+    listener.Start()
+    listener, (listener.LocalEndpoint :?> IPEndPoint).Port
 
-    let probe = new TcpListener(IPAddress.Loopback, 0)
-    probe.Start()
-    let port = (probe.LocalEndpoint :?> IPEndPoint).Port
-    probe.Stop()
+/// The server half of the RFC 6455 opening handshake: read one HTTP request, check it is a
+/// WebSocket upgrade carrying the token, and answer 101 or refuse.
+module private Handshake =
+    open System.Security.Cryptography
+    open System.Text
 
-    let listener = new HttpListener()
-    listener.Prefixes.Add $"http://127.0.0.1:{port}/"
+    /// A browser's upgrade request is a few hundred bytes; anything this long is not one.
+    let private maxRequestBytes = 16384
 
-    try
-        listener.Start()
-        listener, port
-    with :? HttpListenerException ->
-        startListener (attempts - 1)
+    /// RFC 6455 section 1.3: the accept key is SHA-1 over the client's key and this GUID.
+    let private acceptGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+    /// The request head, up to and including the blank line - read a byte at a time, so that not
+    /// one byte past it is taken from the stream. A browser sends nothing more until it has the
+    /// 101, but a read that over-ran would swallow the start of the first frame if one did.
+    let private readHead (stream: IO.Stream) =
+        let bytes = ResizeArray<byte>()
+        let one = Array.zeroCreate<byte> 1
+        let mutable finished = false
+
+        while not finished do
+            if stream.Read(one, 0, 1) = 0 then
+                failwith "connection closed during the handshake"
+
+            bytes.Add one[0]
+            let n = bytes.Count
+
+            if n >= 4 && bytes[n - 4] = 13uy && bytes[n - 3] = 10uy && bytes[n - 2] = 13uy && bytes[n - 1] = 10uy then
+                finished <- true
+            elif n > maxRequestBytes then
+                failwith "handshake request too long"
+
+        Encoding.ASCII.GetString(bytes.ToArray())
+
+    let private respond (stream: IO.Stream) (status: string) (headers: string list) =
+        let text = String.concat "" [ $"HTTP/1.1 {status}\r\n"; yield! headers |> List.map (fun h -> h + "\r\n"); "\r\n" ]
+        let bytes = Encoding.ASCII.GetBytes text
+        stream.Write(bytes, 0, bytes.Length)
+        stream.Flush()
+
+    /// The value of `token` in the request target's query string, "" when there is none.
+    let private tokenOf (target: string) =
+        match target.IndexOf '?' with
+        | -1 -> ""
+        | q ->
+            target.Substring(q + 1).Split('&')
+            |> Array.tryPick (fun pair ->
+                match pair.Split([| '=' |], 2) with
+                | [| "token"; value |] -> Some(Uri.UnescapeDataString value)
+                | _ -> None)
+            |> Option.defaultValue ""
+
+    /// Ok once the 101 has been written and the stream is a WebSocket; Error with the reason
+    /// after a refusal has been written, for the caller to log and close.
+    let accept (stream: IO.Stream) (token: string) : Result<unit, string> =
+        let lines = (readHead stream).Split([| "\r\n" |], StringSplitOptions.None)
+        let requestLine = lines[0].Split(' ')
+
+        let headers =
+            lines[1..]
+            |> Array.choose (fun line ->
+                match line.IndexOf ':' with
+                | -1 -> None
+                | colon -> Some(line.Substring(0, colon).Trim().ToLowerInvariant(), line.Substring(colon + 1).Trim()))
+            |> Map.ofArray
+
+        let header name = Map.tryFind name headers |> Option.defaultValue ""
+        let target = if requestLine.Length >= 2 then requestLine[1] else ""
+        let key = header "sec-websocket-key"
+
+        let isUpgrade =
+            requestLine[0] = "GET"
+            && (header "upgrade").ToLowerInvariant() = "websocket"
+            && (header "connection").ToLowerInvariant().Contains "upgrade"
+            && key <> ""
+
+        if not isUpgrade then
+            respond stream "400 Bad Request" [ "Connection: close" ]
+            Error "not a WebSocket upgrade"
+        elif not (isNull token) && tokenOf target <> token then
+            respond stream "401 Unauthorized" [ "Connection: close" ]
+            Error "wrong or missing token"
+        else
+            let accept = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key + acceptGuid)))
+
+            respond
+                stream
+                "101 Switching Protocols"
+                [ "Upgrade: websocket"; "Connection: Upgrade"; $"Sec-WebSocket-Accept: {accept}" ]
+
+            Ok()
 
 /// One whole message, read chunk by chunk through `buffer` - a small buffer reused for every
 /// read, so that receiving costs nothing proportional to the message. The 5-byte header is
@@ -455,8 +544,8 @@ module private CpuQos =
         with _ ->
             0L
 
-    /// Apply what ISSIE_SIDECAR_CPU asks for, and say what was done - the one line of startup
-    /// diagnostics this process has room for, on stderr so stdout stays the port handshake.
+    /// Apply what ISSIE_SIDECAR_CPU asks for, on stderr so stdout stays the port handshake - and
+    /// in the default case only if it failed.
     let apply () =
         if not (OperatingSystem.IsWindows()) then
             ()
@@ -470,8 +559,11 @@ module private CpuQos =
                     Diagnostics.Process.GetCurrentProcess().ProcessorAffinity <- nativeint mask
                     Console.Error.WriteLine $"sidecar: pinned to performance cores (mask 0x%x{mask})"
             | _ ->
-                let ok = disableThrottling ()
-                Console.Error.WriteLine $"sidecar: EcoQoS off = {ok}"
+                // Said only when it did not work. Main reports everything written here as a
+                // warning in the bug report, so a line on every successful start would put a
+                // warning into every report from every machine.
+                if not (disableThrottling ()) then
+                    Console.Error.WriteLine "sidecar: could not turn EcoQoS off; simulation may be slower on efficiency cores"
 
 [<EntryPoint>]
 let main _ =
@@ -487,7 +579,7 @@ let main _ =
     let physicalBytes = float (GC.GetGCMemoryInfo().TotalAvailableMemoryBytes)
     SimTypes.SimulationBudget.setBudgetsFromMachine physicalBytes physicalBytes
 
-    let listener, port = startListener 10
+    let listener, port = startListener ()
 
     // The handshake main is waiting for; the only line this process ever prints to stdout.
     Console.Out.WriteLine $"SIDECAR_LISTENING {port}"
@@ -505,26 +597,36 @@ let main _ =
     |> ignore
 
     while true do
-        let ctx = listener.GetContext()
-
-        let authorised =
-            isNull token || ctx.Request.QueryString["token"] = token
-
         // One connection at a time, served to completion here. Nothing needs a second: the
         // renderer asks everything of this simulator over its one socket, in operations it issues
         // one at a time. A second connection was accepted for a while, so that a BLOCKING read
         // could be made over plain HTTP - the only way to answer a question inside a render - and
         // it was removed with that: the answer arriving one render later costs nothing a user can
         // see, and it saved a second transport at both ends.
-        if not (ctx.Request.IsWebSocketRequest && authorised) then
-            ctx.Response.StatusCode <- 401
-            ctx.Response.Close()
-        else
-            try
-                let wsCtx = ctx.AcceptWebSocketAsync(subProtocol = null).GetAwaiter().GetResult()
-                serve wsCtx.WebSocket CancellationToken.None |> fun t -> t.GetAwaiter().GetResult()
-            with e ->
-                // a dropped connection lands here; log it and go back to accepting
-                Console.Error.WriteLine $"sidecar: connection ended: {e.Message}"
+        use client = listener.AcceptTcpClient()
+
+        // Small request/reply frames are the whole of the traffic, and Nagle's algorithm would
+        // hold each one back waiting for an ACK - tens of milliseconds a round trip, against the
+        // fraction of one the channel measures at. http.sys disabled it for us; here it is ours.
+        client.NoDelay <- true
+
+        try
+            let stream = client.GetStream()
+
+            match Handshake.accept stream token with
+            | Error reason -> Console.Error.WriteLine $"sidecar: refused a connection: {reason}"
+            | Ok() ->
+                use ws =
+                    WebSocket.CreateFromStream(
+                        stream,
+                        isServer = true,
+                        subProtocol = null,
+                        keepAliveInterval = WebSocket.DefaultKeepAliveInterval
+                    )
+
+                serve ws CancellationToken.None |> fun t -> t.GetAwaiter().GetResult()
+        with e ->
+            // a dropped connection lands here; log it and go back to accepting
+            Console.Error.WriteLine $"sidecar: connection ended: {e.Message}"
 
     0

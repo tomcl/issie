@@ -1360,6 +1360,12 @@ let viewSimulationData (step: int) (simData : SimulationData) model dispatch =
     // stepping the clock and reading a viewer at the same time matters.
     div [Style [Flex "1 1 auto"; MinHeight "0px"; Display DisplayOptions.Flex; FlexDirection "column"]] [
         div [Style [Flex "0 0 auto"]] [
+            // The values below come from the .NET simulator, so when it could not build the
+            // design they are not values at all - said here, above them, rather than left as an
+            // empty panel with the reason in a log. And while it is still building, that it is.
+            Notifications.simulatorStatusLine
+                (ModelHelpers.sidecarBuildFailure model)
+                (ModelHelpers.sidecarWaitingMessage model)
             splittedLine maybeBaseSelector maybeClockTickBtn
         ]
         div [Style [Flex "1 1 auto"; MinHeight "0px"; OverflowY OverflowOptions.Auto]] [

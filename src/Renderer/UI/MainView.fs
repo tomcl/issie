@@ -340,6 +340,7 @@ let init() = {
     ProbeRead = None
     SidecarInFlight = Map.empty
     SidecarBuildEndedMs = 0.0
+    SidecarHandshakeSlow = false
     SidecarRunEndedMs = 0.0
     StepRunTarget = None
     FetchedData = None

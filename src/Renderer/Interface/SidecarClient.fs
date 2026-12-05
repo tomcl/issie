@@ -11,7 +11,7 @@
 ///
 /// The socket is the browser WebSocket global: the renderer is sandboxed and a browser API is
 /// what it has - which is also why no npm package is involved. Where the socket points comes
-/// from Bridge.sidecarEndpoint, polled at the moment of connecting.
+/// from Bridge.sidecarStatus, polled at the moment of connecting.
 ///
 /// Frames are Uint8Array over ArrayBuffer, reached only through the Emit helpers below: sizes
 /// and correlation ids stay as plain floats (JS numbers), and nothing indexes a typed array
@@ -163,13 +163,18 @@ let mutable private nextCorrId = 0.0
 /// second. This is the line past which a command is not slow but stuck, so one generous number
 /// serves every bounded command and the interesting part is the exemptions.
 ///
-/// `SimBuild` and `SimDigest` are the two declared-long commands: a build has no cycle loop to
+/// `SimBuild` and `SimDigest` are the two declared-long commands (with `SendDesign`, the build's
+/// upload, for the same reason): a build has no cycle loop to
 /// bound it, and a digest builds and runs a simulation of its own for the two runtimes to be
 /// compared byte for byte. The three measurement commands can be asked for 64MB. See
 /// docs/dev/sidecarInvariants.md, section E.
 let private budgetMs (cmd: int) : float option =
     match cmd with
     | c when c = Constants.simBuildCmd -> None
+    // a build's upload is part of the build, and costs what the build does: a sheet's decode
+    // scales with the sheet, and the first upload of a session pays the JIT - on a machine busy
+    // with something else, enough to cross a bound and fail a build that was merely slow
+    | c when c = Constants.sendDesignCmd -> None
     | c when c = Constants.simDigestCmd -> None
     | c when c = Constants.echoCmd || c = Constants.uploadCmd || c = Constants.downloadCmd -> None
     | _ -> Some 2000.0
@@ -269,29 +274,55 @@ let private failIfStuck (corrId: float) (budget: float) =
         (int (budget * stuckMultiple))
     |> ignore
 
-/// How long to wait for the sidecar to start listening before deciding it is not going to.
+/// How long a wait for the sidecar to start goes before it is mentioned in the log. Mentioned, and
+/// nothing more: see `endpoint` for why no length of wait is ever a failure.
+let private slowStartReportMs = 30000.
+
+/// The user-facing sentence for a sidecar that is not there, with main's reason for it.
 ///
-/// It is spawned with the app and prints its port when it is ready. Until then the endpoint is not
-/// missing, it is NOT YET - and from a development build "not yet" is tens of seconds, because the
-/// sidecar is built first. A transport that reports the difference as a failure makes every caller
-/// above it responsible for a startup ordering problem it cannot see: the waveform viewer sat empty
-/// and had to be told to ask again.
-let private startupBudgetMs = 60000.
+/// Said for the student and their demonstrator, because this is the text the waveform viewer and
+/// the step simulator show: what is broken, that it is a fact about this machine rather than their
+/// design, and where the detail is.
+let private unavailable (problem: string) =
+    let why = if problem = "" then "" else $" Reason: {problem}."
+
+    "Issie's simulator (the separate program issie-sidecar) is not running, so nothing can be "
+    + $"simulated. This is a problem with this computer, not with your design.{why} "
+    + "Info > Bug Reports has the details; restarting Issie tries again."
 
 /// The sidecar's endpoint, waiting for it to appear if it has not yet.
 ///
 /// Polled, because nothing pushes it: the main process learns the port from the sidecar's own
 /// output and answers with it when asked. A hundred milliseconds is far below the time any of this
 /// takes and far above the cost of asking.
-let rec private endpoint (deadline: float) : JS.Promise<int * string> =
-    match Bridge.sidecarEndpoint () with
-    | Some ep -> Promise.lift ep
-    | None when TimeHelpers.getTimeMs () > deadline ->
-        Promise.create (fun _ reject ->
-            reject (System.Exception $"the sidecar did not start listening within %.0f{startupBudgetMs / 1000.}s"))
-    | None ->
+///
+/// **Fails at once when main has given up**, with main's reason. Asking only "is there a port yet"
+/// could not tell a sidecar still starting from one that would never start, so every failure to
+/// start cost the user the whole budget and then reported nothing but a timeout.
+///
+/// **And fails for no other reason: no length of wait is a failure.** How long a start takes is a
+/// fact about how busy the machine is - a lab PC logging in, updating and scanning a freshly
+/// installed program, all at once, can hold a .NET process for tens of seconds - so a deadline here
+/// would report a working computer as a broken one, which is the worst thing this message can say.
+/// Every way a start actually fails ends in an event main sees (an exit, a spawn error, a missing
+/// binary) and answers with SidecarFailed, so a wait with no event behind it is one to keep
+/// waiting on. This is invariant 0 of sidecarInvariants.md: wall time may decide what is shown and
+/// what is logged, never what the answer is. The user sees that it is waiting (the views say so
+/// while a build is in flight), and a long wait is logged once for the bug report.
+let rec private endpoint (startedMs: float) (reported: bool) : JS.Promise<int * string> =
+    match Bridge.sidecarStatus () with
+    | Bridge.SidecarListening(port, token) -> Promise.lift (port, token)
+    | Bridge.SidecarFailed problem -> Promise.create (fun _ reject -> reject (System.Exception(unavailable problem)))
+    | Bridge.SidecarStarting problem ->
+        let waitedMs = TimeHelpers.getTimeMs () - startedMs
+        let report = not reported && waitedMs > slowStartReportMs
+
+        if report then
+            let last = if problem = "" then "" else $"; the last attempt {problem}"
+            Log.warn $"still waiting for the .NET simulator to start after %.0f{waitedMs / 1000.}s{last}"
+
         Promise.create (fun resolve _ -> JS.setTimeout (fun () -> resolve ()) 100 |> ignore)
-        |> Promise.bind (fun () -> endpoint deadline)
+        |> Promise.bind (fun () -> endpoint startedMs (reported || report))
 
 /// The connect that is under way, when one is - so that a second caller joins it rather than
 /// starting another.
@@ -307,6 +338,24 @@ let rec private endpoint (deadline: float) : JS.Promise<int * string> =
 /// Cleared when the attempt settles, either way: a connect that failed must be retryable, and a
 /// rejected promise remembered here would be handed to every caller for the rest of the session.
 let mutable private connecting: JS.Promise<unit> option = None
+
+/// How long a WebSocket handshake with a sidecar that is listening may take before the user is
+/// told it is taking a while. On loopback it is well under a millisecond, so this is generous; and
+/// it decides only what is SHOWN, so being early on a starved machine costs a line of text.
+let private slowHandshakeMs = 5000
+
+/// Told `true` when a handshake has outlasted slowHandshakeMs, and `false` when that handshake
+/// settles, either way. Installed once at startup by Renderer.fs, as `Log.onErrorLogged` is: the
+/// transport knows nothing of the model, so it offers the fact and the renderer puts it there.
+///
+/// **Display only, deliberately.** A handshake that does not complete is what security software
+/// that holds local connections open looks like - but it is also what a machine too busy to
+/// schedule the sidecar looks like, and nothing here can tell the two apart. So a slow handshake
+/// is never failed: the user is told what is happening and what may cause it, and the wait goes
+/// on. A handshake that is REFUSED arrives as an error event and is reported as a failure at once.
+let mutable onSlowHandshake: (bool -> unit) option = None
+
+let private tellSlowHandshake (slow: bool) = onSlowHandshake |> Option.iter (fun f -> f slow)
 
 /// Resolves once the socket is open, WAITING for the sidecar to be listening if it is still
 /// starting. One socket per renderer: a second connect while one is open resolves immediately, and
@@ -324,23 +373,53 @@ let connect () : JS.Promise<unit> =
 
         let attempt =
             Promise.create (fun resolve reject ->
-                endpoint (TimeHelpers.getTimeMs () + startupBudgetMs)
+                endpoint (TimeHelpers.getTimeMs ()) false
                 |> Promise.map (fun (port, token) ->
                     let ws = newWebSocket $"ws://127.0.0.1:{port}/?token={token}"
                     setBinaryTypeArrayBuffer ws
 
+                    // This handshake's own state, so a timer left over from an earlier attempt
+                    // can only ever speak about the attempt that armed it.
+                    let mutable handshakeSettled = false
+                    let mutable saidSlow = false
+
+                    let handshakeEnded () =
+                        handshakeSettled <- true
+                        if saidSlow then tellSlowHandshake false
+
+                    JS.setTimeout
+                        (fun () ->
+                            if not handshakeSettled then
+                                saidSlow <- true
+                                Log.warn
+                                    $"the .NET simulator is listening (port {port}) but has not completed a connection in %.0f{float slowHandshakeMs / 1000.}s; still waiting"
+                                tellSlowHandshake true)
+                        slowHandshakeMs
+                    |> ignore
+
                     setOnOpen
                         (fun _ ->
+                            handshakeEnded ()
                             socket <- Some ws
                             connecting <- None
                             resolve ())
                         ws
 
+                    // Running, by main's account, and yet not reachable: the one failure left after
+                    // the sidecar has started, and on a student's machine it is most likely
+                    // security software that inspects local connections - so the message says so.
+                    // The browser gives no reason of its own: an error event carries none.
                     setOnError
                         (fun _ ->
+                            handshakeEnded ()
                             socket <- None
                             connecting <- None
-                            reject (System.Exception "sidecar websocket failed"))
+
+                            let problem =
+                                $"it is running (port {port}) but Issie could not connect to it - security "
+                                + "software that inspects local network connections can cause this"
+
+                            reject (System.Exception(unavailable problem)))
                         ws
 
                     // Every in-flight request now has no possible answer, so every caller waiting on one

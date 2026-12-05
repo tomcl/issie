@@ -435,6 +435,57 @@ Benchmark hygiene, learned the hard way: `sidecarRun` sends whatever design is o
 record) means it did not; and the wall-clock line the command logs includes build and transport,
 so per-chunk SimLog sums are what to compare.
 
+## When the sidecar cannot run on a machine
+
+The sidecar is a separate, unsigned program, and on some student machines it does not run: it is
+quarantined by antivirus software, refused by Smart App Control, or started but unreachable over
+loopback. v6.3.12 reported none of this. The waveform viewer sat empty for the renderer's whole
+60-second wait and then said "did not start listening", while the reason sat in main's console,
+which an installed Issie does not have. Spawn failures were worse: Node reports a program it
+cannot start as an `'error'` event with no `pid` and never fires `'exit'`, and main listened only
+for `'exit'`.
+
+What is in place now:
+
+- **No http.sys.** The sidecar serves its WebSocket from a plain `TcpListener` with a hand-written
+  RFC 6455 upgrade (`Program.fs`, `Handshake`), not `HttpListener`. On Windows `HttpListener`
+  depends on the kernel HTTP service and on URL reservations, both of which can be wrong on one
+  machine. A small Echo round trip measured 0.195 ms; `NoDelay` is set because http.sys used to
+  do that for us.
+- **Main says why.** `issie:sidecarStatus` answers `listening`, `starting` (with the last failure
+  when a restart is pending) or `failed`, with a reason. The reason is written to be acted on:
+  a missing binary is named as such, and so are ENOENT, EPERM and EACCES from spawn, an exit
+  before the handshake quoting the tail of stderr, and five consecutive failures.
+  `SidecarClient.endpoint` rejects at once on `failed`. A spawn error that cannot fix itself
+  (ENOENT, EPERM, EACCES, UNKNOWN) gives up on the first attempt with no retries: measured at
+  0.175 s after launch, against about 5 s through the retry loop.
+- **A slow handshake is shown, never failed.** If a sidecar that is listening has not completed
+  the WebSocket handshake within 5 s, `SidecarClient.onSlowHandshake` sets
+  `Model.SidecarHandshakeSlow`. The waiting line then says the simulator is running but the
+  connection is slow, and that security software inspecting local connections can cause this. It
+  clears when the handshake settles. A refused handshake is still a failure, reported at once.
+  Tested by holding the sidecar's one connection from outside for 20 s: the hint appeared at
+  about 5 s, cleared at 20 s, and the simulation went on to work.
+- **No length of wait is a failure.** How long a start takes depends on how busy the machine is.
+  A lab PC that is logging in, updating and scanning a newly installed program can hold a .NET
+  process for tens of seconds. So there is no startup deadline: the renderer waits for as long as
+  main says `starting`, and every real failure ends in an event main answers with `failed`. This
+  is invariant 0 of [sidecarInvariants.md](sidecarInvariants.md). While a build is in flight, the
+  wave viewer, step panel and selector say the simulator is starting. A wait over 30 s is logged
+  once for the bug report. `SendDesign`, the build's upload, is unbounded like `SimBuild`, because
+  its first call pays JIT and decode costs that a busy machine can stretch past any fixed bound.
+- **The reason reaches the user.** The failure becomes the build's error. The wave viewer shows
+  it as a simulation error, and the step panel and the wave selector show it in a red strip
+  (`Notifications.simulatorProblemBanner`). The selector also says when it is still waiting for
+  a build, or when describing the design failed.
+- **Main's log is in the bug report.** `issie:mainProblems` returns main's errors and warnings,
+  and Info > Bug Reports includes them as a section of their own. The sidecar's stderr is logged
+  there as warnings, which is why it no longer prints anything on a healthy start.
+
+To exercise the failure path in a dev run, kill the sidecar's `dotnet run` tree each time main
+restarts it, until main gives up (five consecutive failed starts). A wave simulation started
+after that fails in under half a second, with the reason on screen.
+
 ## What the skeleton does not yet do
 
 Single client, and no respawn after a crash: `SidecarClient` waits for the sidecar to START

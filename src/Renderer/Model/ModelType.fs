@@ -1245,6 +1245,11 @@ type Model = {
     /// starts at whichever came last of the view changing and these two ending. Zero when no such
     /// thing has happened, which max then ignores.
     SidecarBuildEndedMs : float
+    /// Whether the WebSocket handshake with the .NET simulator has been under way for longer than
+    /// it should take. Set and cleared by the transport (SidecarClient.onSlowHandshake) - a fact
+    /// about something outside the model, delivered as a message like any other. For DISPLAY only:
+    /// it changes what the waiting line says, and nothing ever fails because of it.
+    SidecarHandshakeSlow : bool
     /// When the last run chunk's reply landed. Stamped per chunk: while the loop runs the warning
     /// is suppressed anyway, so the stamp that matters is the final one - the loop's end.
     SidecarRunEndedMs : float
@@ -1378,6 +1383,7 @@ let sidecarSession_ = Lens.create (fun a -> a.SidecarSession) (fun s a -> {a wit
 let probeRead_ = Lens.create (fun a -> a.ProbeRead) (fun s a -> {a with ProbeRead = s})
 let sidecarInFlight_ = Lens.create (fun a -> a.SidecarInFlight) (fun s a -> {a with SidecarInFlight = s})
 let sidecarBuildEndedMs_ = Lens.create (fun a -> a.SidecarBuildEndedMs) (fun s a -> {a with SidecarBuildEndedMs = s})
+let sidecarHandshakeSlow_ = Lens.create (fun a -> a.SidecarHandshakeSlow) (fun s a -> {a with SidecarHandshakeSlow = s})
 let sidecarRunEndedMs_ = Lens.create (fun a -> a.SidecarRunEndedMs) (fun s a -> {a with SidecarRunEndedMs = s})
 let stepRunTarget_ = Lens.create (fun a -> a.StepRunTarget) (fun s a -> {a with StepRunTarget = s})
 let fetchedData_ = Lens.create (fun a -> a.FetchedData) (fun s a -> {a with FetchedData = s})

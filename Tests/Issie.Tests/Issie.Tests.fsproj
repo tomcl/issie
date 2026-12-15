@@ -17,6 +17,7 @@
     <Compile Include="WidthInference.fs" />
     <Compile Include="GoldenModel.fs" />
     <Compile Include="ComponentSemantics.fs" />
+    <Compile Include="InputDefaults.fs" />
     <Compile Include="Properties.fs" />
     <Compile Include="ParameterScenarios.fs" />
     <Compile Include="ArraySheets.fs" />

@@ -1161,8 +1161,6 @@ let startWaveSimulation (model: Model) : Model * Elmish.Cmd<Msg> =
               yield! SimulationView.getSimErrFeedbackMessages e model |> List.map Elmish.Cmd.ofMsg ]
     | Ok simData, _ ->
         if simData.IsSynchronous then
-            SimulationView.setFastSimInputsToDefault simData.FastSim
-
             // The build is the START's to issue: the fetch checks read, and only read, so a
             // session they find missing is a stopped simulation, never a build they forgot.
             // AnsBuilt creates the session those checks require.

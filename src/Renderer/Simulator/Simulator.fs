@@ -373,6 +373,7 @@ let startCircuitSimulationWith
             match FastBuild.buildFastSimulationWith waveTables simulationArraySize diagramName graph with
             | Ok fs ->
                 let fs = saveStateInSimulation canvasState diagramName loadedDependencies asDrawn copyNames fs
+                FastRun.startFromInputDefaults fs
                 let components, _ = canvasState
                 let inputs, outputs = getSimulationIOs components
 
@@ -535,15 +536,20 @@ let cacheIsEqual (cache: SimCache) (ldcs: LoadedComponent list ) : bool=
             |> Option.map (loadedComponentIsEqual ldc')
             |> (=) (Some true))
 
+/// Is the design the step simulator was built from still the design? An input's default counts:
+/// it is part of the design, in both simulators, and changing one means the simulation is out of
+/// date until Refresh - exactly as any other edit does. Saving the inputs on screen AS the
+/// defaults is the one exception, and SimulationView.setInputDefaultsFromInputs deals with it by
+/// writing the same defaults into StoredState, not by this comparison looking away from them.
 let storedstateisEqual (cache: SimCache) (ldcs: LoadedComponent list) : bool =
     match cache.StoredState with
     | [] -> false
-    | ldcsstate -> 
+    | ldcsstate ->
         ldcsstate
         |> List.forall (fun ldc' ->
             ldcs
             |> List.tryFind (fun ldc'' -> ldc''.Name = ldc'.Name)
-            |> Option.map (loadedComponentIsEqualExInputDefault ldc')
+            |> Option.map (loadedComponentIsEqual ldc')
             |> (=) (Some true))
             
 let makeDummySimulationError msg = {

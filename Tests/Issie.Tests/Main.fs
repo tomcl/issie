@@ -37,6 +37,7 @@ let main argv =
         ArraySheets.tests
         SheetIdentity.tests
         ComponentSemantics.tests
+        InputDefaults.tests
         GoldenModel.tests
         LookupArrayTests.tests
         ListPairsTests.tests

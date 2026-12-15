@@ -40,19 +40,24 @@ let private propagateInputsFromLastStep (step: int) (fastSim: FastSimulation) =
             vec.SetU32 step (vec.U32 (stepsim - 1)))
 
 
-let private setInputstoDefault (fastSim: FastSimulation) =
+/// Write every top-level input's default into cycle 0. An input's default is part of the design:
+/// it is what the input holds at cycle 0 of every simulation, and for all time in the waveform
+/// simulator, whose inputs nothing else sets. An input without one is 0.
+///
+/// Writes the inputs only; whoever calls this works out what follows from them. An input with no
+/// default is written too, not skipped: on a restart, slot 0 of the circular arrays holds a LATER
+/// cycle, and skipping left that value in place.
+let setInputsToDefault (fastSim: FastSimulation) =
     fastSim.FGlobalInputComps
     |> Array.iter (fun fc ->
         match fc.FType with
-        | Input1(w, defaultVal) ->
-            match defaultVal with
-            | Some defaultVal -> 
-                let vec = fc.Outputs[0]
-                if vec.Width > 32 then
-                    vec.SetBig 0 defaultVal
-                else
-                    vec.SetU32 0 (uint32 defaultVal)
-            | None -> ()
+        | Input1(_, defaultVal) ->
+            let value = Option.defaultValue 0I defaultVal
+            let vec = fc.Outputs[0]
+            if vec.Width > 32 then
+                vec.SetBig 0 value
+            else
+                vec.SetU32 0 (uint32 value)
         | _ -> ()
     )
 
@@ -71,7 +76,7 @@ let private stepSimulation (fs: FastSimulation) =
 /// set simulation data for clock tick 0 when regenerating data
 let private restartSimulation (fs: FastSimulation) =
     let step = stepIndexOf fs.MaxArraySize 0
-    setInputstoDefault fs
+    setInputsToDefault fs
     Array.iter (fun fc -> fc.ReduceClocked step) fs.FClockedComps
     Array.iter (fun fc -> fc.ReduceComb step) fs.FOrderedComps
 
@@ -84,6 +89,15 @@ let runCombinationalLogic (stepNum: int) (fastSim: FastSimulation) =
 
     fastSim.FOrderedComps
     |> Array.iter (fun fc -> fc.ReduceComb step)
+
+/// Cycle 0 of a newly built simulation: its inputs at their defaults, and everything combinational
+/// worked out from them. Part of the BUILD, so that every simulation starts from the design as
+/// drawn - the waveform simulator, the step simulator and the .NET sidecar alike. The sidecar
+/// builds through the same function and was never given the defaults when they were applied by
+/// the views instead, so its waveforms showed every input at 0.
+let startFromInputDefaults (fastSim: FastSimulation) =
+    setInputsToDefault fastSim
+    runCombinationalLogic 0 fastSim
 
 let runCombinationalLogicFData (step: int) (fastSim: FastSimulation) =
     fastSim.FOrderedComps

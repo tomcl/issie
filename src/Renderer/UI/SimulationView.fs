@@ -92,17 +92,6 @@ let verilogOutputForSheet (sheetName: string) (vType: Verilog.VMode) (model: Mod
                        |> dispatch)
         | _ -> () // do nothing if no project is loaded
 
-let setFastSimInputsToDefault (fs:FastSimulation) =
-    fs.FCompsByIndex
-    |> Array.filter (fun fc -> fc.AccessPath = [] && match fc.FType with | Input1 _ -> true | _ -> false)
-    |> Array.map (fun fc -> fc.cId, (fc.cId, match fc.FType with | Input1 (w,defVal) -> (w,defVal) | _ -> failwithf "What? Impossible"))
-    |> Array.toList
-    |> List.map (fun ( _, (cid, (w,defaultVal ))) -> 
-        match w,defaultVal with
-        | _, Some defaultVal -> cid, convertBigintToFastData w defaultVal
-        | _, None -> cid, convertBigintToFastData w 0I)
-    |> List.iter (fun (cid, wire) -> FastExtract.changeInput cid (FSInterface.IData wire) 0 fs)
-
 /// The top sheet's components of one kind, as DRAWN, in canvas order - what the step panel's
 /// rows are derived from. A fact about the design: the panel shows top-level components only, so
 /// no instance walk is needed, and the one thing the design cannot say - each port's width - comes
@@ -191,24 +180,42 @@ let InputDefaultsEqualInputsRefresh fs (model:Model) (clocktick: int) =
     |> Seq.forall id
 
 
+/// An Input's type with the given default; any other type unchanged.
+let private withInputDefault (newDefault: bigint) (compType: ComponentType) =
+    match compType with
+    | Input1 (w, _) -> Input1 (w, Some newDefault)
+    | other -> other
+
+/// Save the values the inputs hold at the clock on screen as their defaults.
+///
+/// That is a design change, like any edit to a default, but one made FROM the running simulation,
+/// which already holds those values: it must not then report that the design has moved on and ask
+/// for a Refresh. So the same defaults are written into the record of the design the simulation
+/// was built from (simCache.StoredState) as onto the canvas, and the comparison that decides
+/// whether the design has changed - which does count defaults - finds the two still agreeing.
+/// Written before the canvas update is dispatched, so no render can see one without the other.
 let setInputDefaultsFromInputs (model: Model) fs (dispatch: Msg -> Unit) (clocktick: int) =
-    let setInputDefault (newDefault: bigint) (sym: SymbolT.Symbol) =
-        let comp = sym.Component
-        let comp' = 
-            let ct =
-                match comp.Type with 
-                | Input1(w,defVal) -> Input1(w,Some newDefault)
-                | x -> x
-            {comp with Type = ct}
-        {sym with Component = comp'}
-    let tick = clocktick
+    let newDefaults =
+        topLevelInputs fs
+        |> List.map (fun comp -> comp.Id, inputValueAt model fs comp clocktick)
 
-    topLevelInputs fs
-    |> List.iter (fun comp ->
-        let cid = comp.Id
-        let newDefault = inputValueAt model fs comp tick
+    let defaultsById = Map.ofList newDefaults
+    let storedWithDefaults (ldc: LoadedComponent) =
+        match ldc.Name = simCache.Name with
+        | false -> ldc
+        | true ->
+            ldc
+            |> Optic.map componentsState_ (List.map (fun comp ->
+                match Map.tryFind comp.Id defaultsById with
+                | Some newDefault -> Optic.map type_ (withInputDefault newDefault) comp
+                | None -> comp))
+    simCache <- {simCache with StoredState = List.map storedWithDefaults simCache.StoredState}
 
-        SymbolUpdate.updateSymbol (setInputDefault newDefault) cid
+    newDefaults
+    |> List.iter (fun (cid, newDefault) ->
+        SymbolUpdate.updateSymbol
+            (Optic.map (SymbolT.component_ >-> type_) (withInputDefault newDefault))
+            cid
         |> Optic.map DrawModelType.SheetT.symbol_
         |> Optic.map ModelType.sheet_
         |> UpdateModel
@@ -1431,9 +1438,8 @@ let tryGetSimData isWaveSim canvasState model =
     | Ok arraySize ->
     simulateModel model.SimulateInRenderer isWaveSim None arraySize canvasState model
     |> function
-        | Ok (simData), state -> 
-            if simData.FastSim.ClockTick = 0 then 
-                setFastSimInputsToDefault simData.FastSim
+        | Ok (simData), state ->
+            // the inputs are already at their defaults: that is part of the build
             Ok simData
         | Error simError, state ->
             Log.dbg Log.Sim $"simulation error: {simError.ErrType}"

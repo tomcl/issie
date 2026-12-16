@@ -880,6 +880,16 @@ let updateUnpinned (msg : Msg) oldModel =
         CustomCompPorts.updateProjectFiles false update model
         |> withNoMsg
 
+    | CheckDependentsOfSheetLeft sheet ->
+        // after FinishUICmd, which asks the same about the sheet now open and must not be
+        // overwritten - the two cannot both apply, since that sheet has just been loaded
+        match model.PopupViewFunc with
+        | Some _ -> model |> withNoMsg
+        | None ->
+            model
+            |> set popupViewFunc_ (CustomCompPorts.optSheetDependentsPopup sheet model)
+            |> withNoMsg
+
     | CheckTopSheetChoice ->
         match model.PopupViewFunc with
         | Some _ -> model |> withNoMsg

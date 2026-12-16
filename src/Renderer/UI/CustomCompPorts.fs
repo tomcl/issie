@@ -556,16 +556,19 @@ let reportedChanges (instances: Instance list) : ReportedChange list * Instance 
         |> List.filter (fun inst -> changesOf inst |> List.forall (structuralOf >> Option.isNone))
     structural, widthOnly
 
-/// returns a popup function to show the dependents update dialog if this is needed
-/// this dialog drives all subsequent work changing custom component instances
-let optCurrentSheetDependentsPopup (model: Model) =
-        let sheet =
-            model.CurrentProj
-            |> Option.map (fun p ->
-                match p.WorkingFileName with
-                |Some z -> (Option.get p.WorkingFileName)
-                |None -> p.OpenFileName
-            )
+/// The dialog offering to bring the instances of `sheet` into line with its ports, where any no
+/// longer match - None where none needs it. This dialog drives all subsequent work changing custom
+/// component instances.
+///
+/// `sheet` need not be the one on screen. It is the sheet just saved, which is the open one when
+/// the user saves - but after a change of sheet it is the one LEFT, and while a Verilog component
+/// is edited from another sheet it is that component's. The instances being updated may then be
+/// on the sheet on screen, which is why an update ends by loading that sheet again.
+let optSheetDependentsPopup (sheet: string) (model: Model) =
+        let originalWorkingFile = model.CurrentProj |> Option.bind (fun p -> p.WorkingFileName)
+        // every question below is asked of "the current sheet" (getCorrectFileName), so make
+        // `sheet` that
+        let model = model |> Optic.map currentProj_ (Option.map (Optic.set workingFileName_ (Some sheet)))
         if not <| checkCanvasStateIsOk model then
             None // do nothing if IOs are not currently valid. Can this ever happen?
         else
@@ -578,11 +581,15 @@ let optCurrentSheetDependentsPopup (model: Model) =
                     |> List.distinct
                     |> String.concat ","
                 let structural, widthOnly = reportedChanges instances
-                let whatChanged =
+                // What no longer matches, said without saying who changed it: this is asked when
+                // the sheet is saved or left after an edit, but also when it is merely OPENED with
+                // instances already out of date - a design saved that way, or a sheet copied in
+                // from elsewhere - and "You have changed" was then untrue, and invited an update
+                // nobody had asked for.
+                let whatDiffers =
                     match structural, widthOnly with
-                    | [], [] -> ""
-                    | [], _ -> "the width of a port on"
-                    | _, _ -> "the inputs or outputs of"
+                    | [], _ -> "the widths of its ports"
+                    | _, _ -> "its inputs and outputs"
 
                 let headCell heading =  th [ ] [ str heading ]
                 let makeRow (change: ReportedChange) =
@@ -628,7 +635,7 @@ let optCurrentSheetDependentsPopup (model: Model) =
                     div [Style [ MarginTop "15px" ] ]
                         [
                             Heading.h5 [ Heading.Props [ Style [ MarginTop "15px" ] ] ] [str $"{sheet}"]
-                            str $"You have changed {whatChanged} the current '{sheet}' sheet. "
+                            str $"The instances of the '{sheet}' sheet on other sheets ({depSheets}) no longer match {whatDiffers}. "
                             br []
                             str "This dialog will automatically update all dependent sheets to match this. "
                             br []
@@ -651,11 +658,16 @@ let optCurrentSheetDependentsPopup (model: Model) =
                             |> (fun p ->
                                 ComponentLibraries.writeAllSheetFiles p
                                 markProjectSaved p)
+                            |> Optic.set workingFileName_ originalWorkingFile
                         dispatch <| SetProject proj
 
-                        if proj.OpenFileName <> (Option.defaultValue proj.OpenFileName proj.WorkingFileName) then
+                        // The sheet on screen may hold instances just updated, and its canvas does
+                        // not yet: load it again, from the project. Not by openFileInProject',
+                        // which first writes the canvas BACK into the project - putting the old
+                        // instance over the one just updated.
+                        if proj.OpenFileName <> sheet then
                             let model' = {model with CurrentProj = Some proj}
-                            openFileInProject' false proj.OpenFileName proj model' dispatch
+                            setupProjectFromComponents true None proj.OpenFileName proj.LoadedComponents model' dispatch
                     | _ -> ()
 
                     dispatch <| ClosePopup
@@ -664,9 +676,17 @@ let optCurrentSheetDependentsPopup (model: Model) =
                     "Update All Sheet Instances"
                     (fun _ -> body)
                     "Update all instances"
-                    "Save the sheet without updating instances"
+                    // the sheet is saved already, by whatever raised this
+                    "Leave the instances as they are"
                     buttonAction
                 |> Some
+
+/// The dependents dialog for the sheet just saved: the open one, or the Verilog component being
+/// edited from it. See optSheetDependentsPopup.
+let optCurrentSheetDependentsPopup (model: Model) =
+    match model.CurrentProj with
+    | None -> None
+    | Some p -> optSheetDependentsPopup (getCorrectFileName p) model
 
 
 

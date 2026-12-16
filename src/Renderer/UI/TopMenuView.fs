@@ -174,7 +174,7 @@ let renameSheet oldName newName (model:Model) dispatch =
             renameFile extn p.ProjectPath oldName newName
             |> displayAlertOnError dispatch)
         let proj' = renameSheetsInProject oldName newName p
-        setupProjectFromComponents false proj'.OpenFileName proj'.LoadedComponents model dispatch
+        setupProjectFromComponents false None proj'.OpenFileName proj'.LoadedComponents model dispatch
         //printSheetNames {model with CurrentProj = Some proj'}
         // save all the other files
         ComponentLibraries.writeAllSheetFiles proj'

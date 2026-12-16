@@ -917,7 +917,7 @@ let isFileInProject name project =
     | Some _ -> true
 
 /// Send messages to change Diagram Canvas and specified sheet waveSim in model
-let private loadStateIntoModel (finishUI:bool) (compToSetup:LoadedComponent) waveSim ldComps (model:Model) dispatch =
+let private loadStateIntoModel (finishUI:bool) (sheetLeft: string option) (compToSetup:LoadedComponent) waveSim ldComps (model:Model) dispatch =
     // it seems still need this, however code has been deleted!
     //Sheet.checkForTopMenu () // A bit hacky, but need to call this once after everything has loaded to compensate mouse coordinates.
     let ldcs = tryGetLoadedComponents model
@@ -992,6 +992,15 @@ let private loadStateIntoModel (finishUI:bool) (compToSetup:LoadedComponent) wav
             SetIsLoading false
             if finishUI then FinishUICmd else DoNothing
 
+            // and about the sheet that was LEFT, whose ports may have been what was edited: the
+            // instances of it on other sheets - this one included - were last offered an update
+            // when it was saved, which the change of sheet has just done without asking. After
+            // FinishUICmd, which would overwrite it, and before the top-sheet choice, which can
+            // wait: an instance left out of date breaks the design.
+            match sheetLeft with
+            | Some sheet -> CheckDependentsOfSheetLeft sheet
+            | None -> DoNothing
+
             // after everything is loaded: ask which top-level sheet governs parameter display,
             // in the rare case where several exist and they disagree about this sheet.
             // FinishUICmd overwrites any popup, so this must come after it.
@@ -1037,7 +1046,17 @@ let private loadStateIntoModel (finishUI:bool) (compToSetup:LoadedComponent) wav
 /// Load a new project as defined by parameters.
 /// Ends any existing simulation
 /// Closes WaveSim if this is being used
-let setupProjectFromComponents (finishUI:bool) (sheetName: string) (ldComps: LoadedComponent list) (model: Model) (dispatch: Msg->Unit)=
+///
+/// `sheetLeft` is a sheet of the same project, saved on the way here with changes, whose
+/// instances are to be checked against its ports once the new sheet is open - see
+/// CheckDependentsOfSheetLeft. None for anything other than a change of sheet.
+let setupProjectFromComponents
+        (finishUI:bool)
+        (sheetLeft: string option)
+        (sheetName: string)
+        (ldComps: LoadedComponent list)
+        (model: Model)
+        (dispatch: Msg->Unit) =
     // Every instance binds every parameter its sheet declares. A project saved before that was
     // required arrives without it, so it is repaired here - the single funnel every load and every
     // sheet change passes through - rather than guarded against at each reader. Idempotent: it
@@ -1108,7 +1127,9 @@ let setupProjectFromComponents (finishUI:bool) (sheetName: string) (ldComps: Loa
     // queue AHEAD of that list. The project was renamed before its canvas existed, and the
     // synchronise then wrote an empty canvas into the newly named sheet. The list already
     // carries both, in order, so the load is the one place that sequence lives.
-    loadStateIntoModel finishUI compToSetup waveSim ldComps model dispatch
+    // a sheet left in ANOTHER project is nothing to ask about here
+    let sheetLeft = sheetLeft |> Option.filter (fun sheet -> not leavingProject && sheet <> sheetName)
+    loadStateIntoModel finishUI sheetLeft compToSetup waveSim ldComps model dispatch
 
 
 /// Create a new empty .dgm file and return corresponding loaded component.
@@ -1248,7 +1269,7 @@ let rec resolveComponentOpenPopup
         // are - so the conversion happens once rather than on every open
         let ldcs, convertedOnDisk = convertProjectIdsOnDisk ldcs
 
-        setupProjectFromComponents false (chooseWhichToOpen ldcs) ldcs model dispatch
+        setupProjectFromComponents false None (chooseWhichToOpen ldcs) ldcs model dispatch
 
         // After the project is open, not before: this popup is about what has just been done to the
         // files, and raising it first would put it in front of a window with nothing in it. Empty
@@ -1707,7 +1728,9 @@ let openFileInProject' saveCurrent name project (model:Model) dispatch =
                 else
                     project.LoadedComponents
             //printSheetNames {newModel with CurrentProj = Some {Option.get newModel.CurrentProj with LoadedComponents = ldcs }}
-            setupProjectFromComponents true name ldcs updatedModel dispatch
+            // the sheet being left, if it had changes - ports among them, perhaps
+            let sheetLeft = if saveCurrent then Some p.OpenFileName else None
+            setupProjectFromComponents true sheetLeft name ldcs updatedModel dispatch
 
 /// Open a sheet of the project, SAVING the one being left if it has unsaved changes. That is what
 /// every ordinary way of changing sheet goes through - the Sheets menu, following a custom

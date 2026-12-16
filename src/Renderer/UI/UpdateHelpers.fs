@@ -245,6 +245,7 @@ let shortDisplayMsg (msg:Msg) =
     | SendSeqMsgAsynch _ -> Some "SendSeqMsgAsynch"
     | CodeEditorMsg _ -> Some "CodeEditorMsg"
     | CheckTopSheetChoice -> Some "CheckTopSheetChoice"
+    | CheckDependentsOfSheetLeft _ -> Some "CheckDependentsOfSheetLeft"
     | PropagateParameters -> Some "PropagateParameters"
     | ProblemLogged -> Some "ProblemLogged"
     | SetSuppressErrorPopups _ -> Some "SetSuppressErrorPopups"

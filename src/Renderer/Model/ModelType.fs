@@ -805,6 +805,11 @@ type Msg =
     /// top-level sheets exist, none is chosen, and they disagree about the values the opened
     /// sheet displays with. Never blocks opening.
     | CheckTopSheetChoice
+    /// After changing sheet: offer to bring the instances of the sheet just LEFT into line with
+    /// its ports, if they no longer match. Saving a sheet asks this through FinishUICmd, but
+    /// that asks about the sheet open when it runs - which, after a change of sheet, is the one
+    /// arrived at - so a sheet whose ports were edited and then left was never asked about.
+    | CheckDependentsOfSheetLeft of sheet: string
     /// Bring every sheet into line with what its design sets its parameters to, rewriting the
     /// values on their canvases and writing every closed sheet that changes.
     ///

@@ -78,7 +78,7 @@ let private createProjectAt (path: string) model dispatch =
         // Create empty initial diagram file.
         let initialComponent = createEmptyComponentAndFile path "main"
         dispatch <| SetUserData {model.UserData with LastUsedDirectory = Some path}
-        setupProjectFromComponents false "main" [initialComponent] model dispatch
+        setupProjectFromComponents false None "main" [initialComponent] model dispatch
 
 /// Where a new project of this name, in this folder, would go - or why it would not go anywhere.
 ///

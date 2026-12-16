@@ -529,6 +529,52 @@
   </div>
   <div>
     <h3>
+      Types
+    </h3>
+    <table class="table outer-list fsdocs-entity-list">
+      <thead>
+        <tr>
+          <td>
+            Type
+          </td>
+          <td>
+            Description
+          </td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="fsdocs-entity-name">
+            <p>
+              <a name="SlotProblem">
+                <a href="/issie/reference/componentslots-slotproblem.html">
+                  SlotProblem
+                </a>
+              </a>
+            </p>
+          </td>
+          <td class="fsdocs-entity-xmldoc">
+            <div>
+              <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:T:ComponentSlots.SlotProblem`')">
+                <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+              </div>
+              <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'T:ComponentSlots.SlotProblem\'/>')">
+                <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+              </div>
+              <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L313-313" class="fsdocs-source-link" title="Source on GitHub">
+                <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+              </a>
+              <p class="fsdocs-summary">
+                 A slot value that its component cannot take: which slot, the value, and why not.
+              </p>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <h3>
       Functions and values
     </h3>
     <table class="table outer-list fsdocs-member-list">
@@ -546,7 +592,145 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '735', 735)" onmouseover="showTip(event, '735', 735)">
+              <code onmouseout="hideTip(event, '732', 732)" onmouseover="showTip(event, '732', 732)">
+                <p>
+                  <a id="componentsProblem">
+                    <a href="#componentsProblem">
+                      <code><span>componentsProblem&#32;<span>bindings&#32;reached&#32;allSlots&#32;typeOf</span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="732">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>componentsProblem&#32;<span>bindings&#32;reached&#32;allSlots&#32;typeOf</span></span></code>
+                  <br/>
+                  <br/>
+                  Parameters: 
+                  <ul>
+                    <span>
+                      <b>
+                        bindings
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        reached
+                      </b>
+                      :
+                      <code><span><span>(<span><a href="/issie/reference/parametertypes-paramslot.html">ParamSlot</a>&#32;*&#32;<a href="/issie/reference/parametertypes-constrainedexpr.html">ConstrainedExpr</a></span>)</span>&#32;list</span></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        allSlots
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-componentslotexpr.html">ComponentSlotExpr</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        typeOf
+                      </b>
+                      :
+                      <code><span><a href="/issie/reference/ids-componentid.html">ComponentId</a>&#32;->&#32;<span><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a>&#32;option</span></span></code>
+                    </span>
+                    <br/>
+                  </ul>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code><span>string&#32;option</span></code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <details>
+              <summary>
+                <div class="fsdocs-summary">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:ComponentSlots.componentsProblem`')">
+                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+                  </div>
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.componentsProblem\'/>')">
+                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+                  </div>
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L358-358" class="fsdocs-source-link" title="Source on GitHub">
+                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+                  </a>
+                  <p class="fsdocs-summary">
+                     The first bound broken, at these bindings, by a component that `reached` names a slot of - in the
+ words its author wrote. None when every one of those components can take its values.
+
+ For the boxes that set a parameter: a sheet's own parameter, and an instance's binding of its
+ child's. Each component is resolved with ALL of its parameterised slots (`allSlots`), not only
+ the slot that uses the parameter, for the reason resolveComponent applies everything before
+ checking anything: checked against the component as it stands, a width and the default that
+ depends on it were each judged against the other's OLD value. Lowering P from 8 to 4 was
+ refused when the width was P and the default 2^P - 1, because 15 was judged against 8 bits'
+ worth of 255.
+
+ The cost is the slots of the components the parameter reaches, on one sheet.
+                  </p>
+                </div>
+              </summary>
+              <dl class="fsdocs-params">
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    bindings
+                  </span>
+                  :
+                  <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    reached
+                  </span>
+                  :
+                  <code><span><span>(<span><a href="/issie/reference/parametertypes-paramslot.html">ParamSlot</a>&#32;*&#32;<a href="/issie/reference/parametertypes-constrainedexpr.html">ConstrainedExpr</a></span>)</span>&#32;list</span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    allSlots
+                  </span>
+                  :
+                  <code><a href="/issie/reference/parametertypes-componentslotexpr.html">ComponentSlotExpr</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    typeOf
+                  </span>
+                  :
+                  <code><span><a href="/issie/reference/ids-componentid.html">ComponentId</a>&#32;->&#32;<span><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a>&#32;option</span></span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+              </dl>
+              <dl class="fsdocs-returns">
+                <dt>
+                  <span class="fsdocs-return-name">
+                    Returns: 
+                  </span>
+                  <code><span>string&#32;option</span></code>
+                </dt>
+                <dd class="fsdocs-return-docs"></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '733', 733)" onmouseover="showTip(event, '733', 733)">
                 <p>
                   <a id="constraintsFor">
                     <a href="#constraintsFor">
@@ -555,7 +739,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="735">
+              <div class="fsdocs-tip" id="733">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>constraintsFor&#32;<span>slot&#32;compType</span></span></code>
@@ -600,7 +784,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.constraintsFor\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L178-178" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L204-204" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <pre> The bounds a value must satisfy to be written into this slot of this component.
@@ -657,7 +841,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '736', 736)" onmouseover="showTip(event, '736', 736)">
+              <code onmouseout="hideTip(event, '734', 734)" onmouseover="showTip(event, '734', 734)">
                 <p>
                   <a id="resolveCanvasAtBindings">
                     <a href="#resolveCanvasAtBindings">
@@ -666,7 +850,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="736">
+              <div class="fsdocs-tip" id="734">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>resolveCanvasAtBindings&#32;<span>bindings&#32;slots&#32;<span>(<span>arg3,&#32;arg4</span>)</span></span></span></code>
@@ -727,13 +911,12 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.resolveCanvasAtBindings\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L255-255" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L431-431" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
-                     A sheet's canvas with every parameterised slot resolved at the given bindings.
- A slot whose expression cannot be evaluated leaves its component alone, so the widths that are
- known still come out rather than the whole sheet failing.
+                     A sheet's canvas with every parameterised slot resolved at the given bindings: see
+ resolveCanvasAtBindingsWithProblems, for callers with no use for what could not be resolved.
 
  Here rather than in CanvasExtractor because two callers need it from opposite ends of the
  compile order: the instance-signature code in CanvasExtractor, and the parameter propagation in
@@ -781,6 +964,247 @@
                     Returns: 
                   </span>
                   <code><a href="/issie/reference/commontypes-canvasstate.html">CanvasState</a></code>
+                </dt>
+                <dd class="fsdocs-return-docs"></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '735', 735)" onmouseover="showTip(event, '735', 735)">
+                <p>
+                  <a id="resolveCanvasAtBindingsWithProblems">
+                    <a href="#resolveCanvasAtBindingsWithProblems">
+                      <code><span>resolveCanvasAtBindingsWithProblems&#32;<span>bindings&#32;slots&#32;<span>(<span>arg3,&#32;arg4</span>)</span></span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="735">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>resolveCanvasAtBindingsWithProblems&#32;<span>bindings&#32;slots&#32;<span>(<span>arg3,&#32;arg4</span>)</span></span></span></code>
+                  <br/>
+                  <br/>
+                  Parameters: 
+                  <ul>
+                    <span>
+                      <b>
+                        bindings
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        slots
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-componentslotexpr.html">ComponentSlotExpr</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        arg2
+                      </b>
+                      :
+                      <code><span><a href="/issie/reference/commontypes-component.html">Component</a>&#32;list</span></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        arg3
+                      </b>
+                      :
+                      <code><span><a href="/issie/reference/commontypes-connection.html">Connection</a>&#32;list</span></code>
+                    </span>
+                    <br/>
+                  </ul>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code><span><a href="/issie/reference/commontypes-canvasstate.html">CanvasState</a>&#32;*&#32;<span><span>(<span><a href="/issie/reference/ids-componentid.html">ComponentId</a>&#32;*&#32;<a href="/issie/reference/componentslots-slotproblem.html">SlotProblem</a></span>)</span>&#32;list</span></span></code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <details>
+              <summary>
+                <div class="fsdocs-summary">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:ComponentSlots.resolveCanvasAtBindingsWithProblems`')">
+                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+                  </div>
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.resolveCanvasAtBindingsWithProblems\'/>')">
+                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+                  </div>
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L402-402" class="fsdocs-source-link" title="Source on GitHub">
+                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+                  </a>
+                  <p class="fsdocs-summary">
+                     A sheet's canvas with every parameterised slot resolved at the given bindings, and the components
+ that could not be resolved because a value broke a bound of its slot.
+
+ A slot whose expression cannot be evaluated is skipped, so the widths that are known still come
+ out rather than the whole sheet failing. A component with a value out of bounds - a width that
+ comes to 0 or less, or more than Issie allows - is left entirely as it was: nothing derived from
+ this may hold such a value, because what holds it is drawn, and a symbol cannot draw a port of
+ -1 bits. Leaving it is not reporting it. The design is wrong at these bindings, and the
+ simulator's walk, which evaluates every slot of every instance, is what says so.
+                  </p>
+                </div>
+              </summary>
+              <dl class="fsdocs-params">
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    bindings
+                  </span>
+                  :
+                  <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    slots
+                  </span>
+                  :
+                  <code><a href="/issie/reference/parametertypes-componentslotexpr.html">ComponentSlotExpr</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    arg2
+                  </span>
+                  :
+                  <code><span><a href="/issie/reference/commontypes-component.html">Component</a>&#32;list</span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    arg3
+                  </span>
+                  :
+                  <code><span><a href="/issie/reference/commontypes-connection.html">Connection</a>&#32;list</span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+              </dl>
+              <dl class="fsdocs-returns">
+                <dt>
+                  <span class="fsdocs-return-name">
+                    Returns: 
+                  </span>
+                  <code><span><a href="/issie/reference/commontypes-canvasstate.html">CanvasState</a>&#32;*&#32;<span><span>(<span><a href="/issie/reference/ids-componentid.html">ComponentId</a>&#32;*&#32;<a href="/issie/reference/componentslots-slotproblem.html">SlotProblem</a></span>)</span>&#32;list</span></span></code>
+                </dt>
+                <dd class="fsdocs-return-docs"></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '736', 736)" onmouseover="showTip(event, '736', 736)">
+                <p>
+                  <a id="resolveComponent">
+                    <a href="#resolveComponent">
+                      <code><span>resolveComponent&#32;<span>slotValues&#32;compType</span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="736">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>resolveComponent&#32;<span>slotValues&#32;compType</span></span></code>
+                  <br/>
+                  <br/>
+                  Parameters: 
+                  <ul>
+                    <span>
+                      <b>
+                        slotValues
+                      </b>
+                      :
+                      <code><span><span>(<span><a href="/issie/reference/parametertypes-compslotname.html">CompSlotName</a>&#32;*&#32;<a href="/issie/reference/parametertypes-paramint.html">ParamInt</a></span>)</span>&#32;list</span></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        compType
+                      </b>
+                      :
+                      <code><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a></code>
+                    </span>
+                    <br/>
+                  </ul>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code><span><a href="https://fsharp.github.io/fsharp-core-docs/reference/fsharp-core-fsharpresult-2">Result</a>&lt;<span><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a>,&#32;<a href="/issie/reference/componentslots-slotproblem.html">SlotProblem</a></span>&gt;</span></code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <details>
+              <summary>
+                <div class="fsdocs-summary">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:ComponentSlots.resolveComponent`')">
+                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+                  </div>
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.resolveComponent\'/>')">
+                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+                  </div>
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L331-331" class="fsdocs-source-link" title="Source on GitHub">
+                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+                  </a>
+                  <p class="fsdocs-summary">
+                     A component type with all of these slot values applied - or, where any of them breaks a bound of
+ its slot, the first that does.
+
+ Every value is applied BEFORE any is checked, because some bounds depend on the component's
+ other slots: an Input's default has to fit its width, and checked one at a time it would be
+ judged against whatever width the component had before its own width slot was applied.
+
+ The one check of a resolved value against its bounds, so that every place that writes a value
+ worked out from parameters agrees on what may be written. Its cost is the slots of ONE
+ component: it is what a writer can afford to ask every time, and is no substitute for the
+ recursive walk that simulation makes - see GraphMerger.resolveSheet, which reports what this
+ finds there as an error.
+                  </p>
+                </div>
+              </summary>
+              <dl class="fsdocs-params">
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    slotValues
+                  </span>
+                  :
+                  <code><span><span>(<span><a href="/issie/reference/parametertypes-compslotname.html">CompSlotName</a>&#32;*&#32;<a href="/issie/reference/parametertypes-paramint.html">ParamInt</a></span>)</span>&#32;list</span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    compType
+                  </span>
+                  :
+                  <code><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+              </dl>
+              <dl class="fsdocs-returns">
+                <dt>
+                  <span class="fsdocs-return-name">
+                    Returns: 
+                  </span>
+                  <code><span><a href="https://fsharp.github.io/fsharp-core-docs/reference/fsharp-core-fsharpresult-2">Result</a>&lt;<span><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a>,&#32;<a href="/issie/reference/componentslots-slotproblem.html">SlotProblem</a></span>&gt;</span></code>
                 </dt>
                 <dd class="fsdocs-return-docs"></dd>
               </dl>
@@ -852,7 +1276,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.setSlotValue\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L245-245" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L294-294" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -957,7 +1381,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.slotApplies\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L156-156" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L182-182" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -1002,6 +1426,120 @@
             <div>
               <code onmouseout="hideTip(event, '739', 739)" onmouseover="showTip(event, '739', 739)">
                 <p>
+                  <a id="slotValueProblem">
+                    <a href="#slotValueProblem">
+                      <code><span>slotValueProblem&#32;<span>slot&#32;value&#32;compType</span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="739">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>slotValueProblem&#32;<span>slot&#32;value&#32;compType</span></span></code>
+                  <br/>
+                  <br/>
+                  Parameters: 
+                  <ul>
+                    <span>
+                      <b>
+                        slot
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-compslotname.html">CompSlotName</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        value
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-paramint.html">ParamInt</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        compType
+                      </b>
+                      :
+                      <code><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a></code>
+                    </span>
+                    <br/>
+                  </ul>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code><span>string&#32;option</span></code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <details>
+              <summary>
+                <div class="fsdocs-summary">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:ComponentSlots.slotValueProblem`')">
+                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+                  </div>
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.slotValueProblem\'/>')">
+                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+                  </div>
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L301-301" class="fsdocs-source-link" title="Source on GitHub">
+                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+                  </a>
+                  <p class="fsdocs-summary">
+                     The first bound that `value` breaks in this slot of a component of this type, in the words its
+ author wrote for whoever set the value. None when it is within every bound.
+
+ The bounds are constants (see constraintsFor), so they are evaluated with no bindings at all.
+                  </p>
+                </div>
+              </summary>
+              <dl class="fsdocs-params">
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    slot
+                  </span>
+                  :
+                  <code><a href="/issie/reference/parametertypes-compslotname.html">CompSlotName</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    value
+                  </span>
+                  :
+                  <code><a href="/issie/reference/parametertypes-paramint.html">ParamInt</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    compType
+                  </span>
+                  :
+                  <code><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+              </dl>
+              <dl class="fsdocs-returns">
+                <dt>
+                  <span class="fsdocs-return-name">
+                    Returns: 
+                  </span>
+                  <code><span>string&#32;option</span></code>
+                </dt>
+                <dd class="fsdocs-return-docs"></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '740', 740)" onmouseover="showTip(event, '740', 740)">
+                <p>
                   <a id="trySetSlotValue">
                     <a href="#trySetSlotValue">
                       <code><span>trySetSlotValue&#32;<span>slot&#32;value&#32;compType</span></span></code>
@@ -1009,7 +1547,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="739">
+              <div class="fsdocs-tip" id="740">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>trySetSlotValue&#32;<span>slot&#32;value&#32;compType</span></span></code>
@@ -1053,16 +1591,101 @@
             </div>
           </td>
           <td class="fsdocs-member-xmldoc">
+            <dl class="fsdocs-params">
+              <dt class="fsdocs-param">
+                <span class="fsdocs-param-name">
+                  slot
+                </span>
+                :
+                <code><a href="/issie/reference/parametertypes-compslotname.html">CompSlotName</a></code>
+              </dt>
+              <dd class="fsdocs-param-docs"></dd>
+              <dt class="fsdocs-param">
+                <span class="fsdocs-param-name">
+                  value
+                </span>
+                :
+                <code><a href="/issie/reference/parametertypes-paramint.html">ParamInt</a></code>
+              </dt>
+              <dd class="fsdocs-param-docs"></dd>
+              <dt class="fsdocs-param">
+                <span class="fsdocs-param-name">
+                  compType
+                </span>
+                :
+                <code><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a></code>
+              </dt>
+              <dd class="fsdocs-param-docs"></dd>
+            </dl>
+            <dl class="fsdocs-returns">
+              <dt>
+                <span class="fsdocs-return-name">
+                  Returns: 
+                </span>
+                <code><span><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a>&#32;option</span></code>
+              </dt>
+              <dd class="fsdocs-return-docs"></dd>
+            </dl>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '741', 741)" onmouseover="showTip(event, '741', 741)">
+                <p>
+                  <a id="valueText">
+                    <a href="#valueText">
+                      <code><span>valueText&#32;<span>written&#32;value</span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="741">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>valueText&#32;<span>written&#32;value</span></span></code>
+                  <br/>
+                  <br/>
+                  Parameters: 
+                  <ul>
+                    <span>
+                      <b>
+                        written
+                      </b>
+                      :
+                      <code><span><span>string&#32;option</span>&#32;list</span></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        value
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-paramint.html">ParamInt</a></code>
+                    </span>
+                    <br/>
+                  </ul>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code>string</code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
             <details>
               <summary>
                 <div class="fsdocs-summary">
-                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:ComponentSlots.trySetSlotValue`')">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:ComponentSlots.valueText`')">
                     <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
                   </div>
-                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.trySetSlotValue\'/>')">
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.valueText\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L122-122" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L131-131" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <pre> The type with `value` put into the named slot, or None when the component has no such slot.
@@ -1087,7 +1710,113 @@
  all - and everything else is a width, an index or a bit position, and is narrowed here. A value
  too large to be an int is no more applicable than a slot the component does not have, so it
  comes back as None; it should have been stopped by the slot's own constraint before reaching
- here, so the warning says that it was not.</pre>
+ here, so the warning says that it was not.
+ The text a constant's or a bus comparator's symbol draws for `value`: the first of `written`
+ that still says that value, otherwise the value in decimal.
+
+ The symbol draws what the designer TYPED, in whatever notation says the value most clearly -
+ 0xC8 for an opcode, 0b1010 for a mask - and it did, until the value became a parameter box and
+ the text was rewritten as decimal on every change. A text is kept exactly as long as it still
+ means the component's value: an expression in a property, or a value since changed by one, can
+ no longer be read off the text, and the symbol must never draw a number the component has not
+ got.</pre>
+                </div>
+              </summary>
+              <dl class="fsdocs-params">
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    written
+                  </span>
+                  :
+                  <code><span><span>string&#32;option</span>&#32;list</span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    value
+                  </span>
+                  :
+                  <code><a href="/issie/reference/parametertypes-paramint.html">ParamInt</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+              </dl>
+              <dl class="fsdocs-returns">
+                <dt>
+                  <span class="fsdocs-return-name">
+                    Returns: 
+                  </span>
+                  <code>string</code>
+                </dt>
+                <dd class="fsdocs-return-docs"></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '742', 742)" onmouseover="showTip(event, '742', 742)">
+                <p>
+                  <a id="writtenText">
+                    <a href="#writtenText">
+                      <code><span>writtenText&#32;<span>slot&#32;compType</span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="742">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>writtenText&#32;<span>slot&#32;compType</span></span></code>
+                  <br/>
+                  <br/>
+                  Parameters: 
+                  <ul>
+                    <span>
+                      <b>
+                        slot
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-compslotname.html">CompSlotName</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        compType
+                      </b>
+                      :
+                      <code><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a></code>
+                    </span>
+                    <br/>
+                  </ul>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code><span>string&#32;option</span></code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <details>
+              <summary>
+                <div class="fsdocs-summary">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:ComponentSlots.writtenText`')">
+                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+                  </div>
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.writtenText\'/>')">
+                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+                  </div>
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L143-143" class="fsdocs-source-link" title="Source on GitHub">
+                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+                  </a>
+                  <p class="fsdocs-summary">
+                     The text a slot's value is written in on the component, where it has one: a constant's or a bus
+ comparator's value, which the symbol draws. Its properties box shows the same text, so that
+ the box and the schematic agree on how the value is written.
+                  </p>
                 </div>
               </summary>
               <dl class="fsdocs-params">
@@ -1097,14 +1826,6 @@
                   </span>
                   :
                   <code><a href="/issie/reference/parametertypes-compslotname.html">CompSlotName</a></code>
-                </dt>
-                <dd class="fsdocs-param-docs"></dd>
-                <dt class="fsdocs-param">
-                  <span class="fsdocs-param-name">
-                    value
-                  </span>
-                  :
-                  <code><a href="/issie/reference/parametertypes-paramint.html">ParamInt</a></code>
                 </dt>
                 <dd class="fsdocs-param-docs"></dd>
                 <dt class="fsdocs-param">
@@ -1121,7 +1842,7 @@
                   <span class="fsdocs-return-name">
                     Returns: 
                   </span>
-                  <code><span><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a>&#32;option</span></code>
+                  <code><span>string&#32;option</span></code>
                 </dt>
                 <dd class="fsdocs-return-docs"></dd>
               </dl>

@@ -284,8 +284,11 @@ let busTitleAndBits (t:string) (n:int) : string =
         $"{t}({n-1}:{0})"
     | _ when n > 1 -> 
         $"{t}.({n-1}:{0})"
-    | _ -> 
-        failwith "non positive bus width"
+    // A width below 1 is a design error that the width checks and the simulator report. Drawing
+    // it as it is shows where it is; throwing here, during render, blanked the whole window (#713),
+    // and sheets saved holding such a width still exist.
+    | _ ->
+        $"{t}.(width {n})"
 
 
 /// The legend of an array component's IO: what the copies do with the value, and its width.
@@ -322,7 +325,8 @@ let busSelectTitle (wob:int) (lsb:int) : string =
     match wob with
     | 1 -> $"({lsb})"
     | _ when wob > 1 -> $"({wob+lsb-1}:{lsb})"
-    | _ -> failwith "non positive bus width in bustitle"
+    // drawn as it is rather than thrown during render: see busTitleAndBits
+    | _ -> $"(width {wob})"
 
 ///Decodes the component type into component labels
 let getPrefix (compType:ComponentType) = 

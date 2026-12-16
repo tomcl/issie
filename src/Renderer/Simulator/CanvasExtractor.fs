@@ -428,7 +428,13 @@ let signatureOfInstanceWithCertainty
             |> Option.defaultValue {DefaultBindings = Map.empty; ParamSlots = Map.empty}
         let childDefaults = bindingsOf defs.DefaultBindings
         let effective = effectiveInstanceBindings childDefaults parentBindings instanceBindings
-        let resolved = ComponentSlots.resolveCanvasAtBindings effective defs.ParamSlots childLdc.CanvasState
+        // A component whose value at these bindings breaks a bound - a width of 0 or less - is left
+        // at the width it was saved with, which this instance does not have. So its widths cannot
+        // be believed, and the signature says so: the IO check then compares port NAMES, and the
+        // out-of-range value is reported by the simulator's walk in the words of its own bound,
+        // rather than as a port mismatch quoting two identical lists of names.
+        let resolved, refused =
+            ComponentSlots.resolveCanvasAtBindingsWithProblems effective defs.ParamSlots childLdc.CanvasState
         // An array design sheet's ports are derived from its contents and its copy count, so the
         // instance's ports are too - and the copy count is a plain integer on the sheet, which is
         // why this is still one signature per set of bindings and not something new to reason
@@ -436,7 +442,8 @@ let signatureOfInstanceWithCertainty
         // expression names the LOOP variable, which resolveCanvasAtBindings cannot evaluate and so
         // leaves alone, and arrayOutlineOf evaluates it once per copy.
         parseDiagramSignatureFor childLdc.ArrayInfo childLdc.LCParameterSlots resolved,
-        signatureIsExact childDefaults parentBindings instanceBindings effective defs.ParamSlots)
+        List.isEmpty refused
+        && signatureIsExact childDefaults parentBindings instanceBindings effective defs.ParamSlots)
 
 /// The signature an instance of `childSheet` has when it binds its parameters as given.
 /// None when the child sheet is not in the project.
@@ -492,10 +499,24 @@ let syncInstancePorts (ldcs: LoadedComponent list) : LoadedComponent list =
                 // the instance's bindings as elaboration reads them: a CustomCompParam slot of
                 // this sheet overrides what is stored on the instance
                 ParameterAnalysis.instanceBindingExprs defs.ParamSlots comp cc
-                |> signatureOfInstance ldcs parentBindings cc.Name
-                |> Option.map (fun (ins, outs) ->
-                    {comp with Type = Custom (withPortWidths (ins @ outs |> Map.ofList) cc)})
-                |> Option.defaultValue comp
+                |> signatureOfInstanceWithCertainty ldcs parentBindings cc.Name
+                |> function
+                   | Some ((ins, outs), true) ->
+                       {comp with Type = Custom (withPortWidths (ins @ outs |> Map.ofList) cc)}
+                   // An instance already holding a width below 1 - saved by a version of Issie
+                   // that wrote one, before out-of-range values were refused - cannot be drawn, and
+                   // opening its sheet blanked the window. The child's own widths are at least
+                   // drawable, so it takes those even where they are not exact; the simulator's
+                   // walk reports whatever is wrong at the instance's real bindings.
+                   | Some ((ins, outs), false)
+                        when cc.InputLabels @ cc.OutputLabels |> List.exists (fun (_, width) -> width < 1) ->
+                       {comp with Type = Custom (withPortWidths (ins @ outs |> Map.ofList) cc)}
+                   // Widths that could not be worked out - a binding with no value here, or one
+                   // that makes a width inside the child 0 or less - are left as they were. Writing
+                   // the child's saved widths instead would give the instance ports it does not
+                   // have; writing what the bad value made would give it ports that cannot be drawn.
+                   // The simulator's walk reports which it is.
+                   | _ -> comp
             | _ -> comp
         match List.map resize comps with
         | resized when resized = comps -> parentLdc

@@ -119,6 +119,32 @@ let private trySetIntSlotValue (slot: CompSlotName) (value: int) (compType: Comp
 /// too large to be an int is no more applicable than a slot the component does not have, so it
 /// comes back as None; it should have been stopped by the slot's own constraint before reaching
 /// here, so the warning says that it was not.
+/// The text a constant's or a bus comparator's symbol draws for `value`: the first of `written`
+/// that still says that value, otherwise the value in decimal.
+///
+/// The symbol draws what the designer TYPED, in whatever notation says the value most clearly -
+/// 0xC8 for an opcode, 0b1010 for a mask - and it did, until the value became a parameter box and
+/// the text was rewritten as decimal on every change. A text is kept exactly as long as it still
+/// means the component's value: an expression in a property, or a value since changed by one, can
+/// no longer be read off the text, and the symbol must never draw a number the component has not
+/// got.
+let valueText (written: string option list) (value: ParamInt) : string =
+    let says (text: string) =
+        text <> ""
+        && (parseExpression text |> Result.bind (evaluateParamExpression Map.empty)) = Ok value
+    written
+    |> List.choose (Option.map (fun text -> text.Trim()))
+    |> List.tryFind says
+    |> Option.defaultValue (string value)
+
+/// The text a slot's value is written in on the component, where it has one: a constant's or a bus
+/// comparator's value, which the symbol draws. Its properties box shows the same text, so that
+/// the box and the schematic agree on how the value is written.
+let writtenText (slot: CompSlotName) (compType: ComponentType) : string option =
+    match slot, compType with
+    | IO _, (Constant1 (_, _, text) | BusCompare1 (_, _, text)) when text.Trim() <> "" -> Some text
+    | _ -> None
+
 let trySetSlotValue (slot: CompSlotName) (value: ParamInt) (compType: ComponentType) : ComponentType option =
     match slot, compType with
     // the value a BusCompare compares against, and the value an input takes when undriven: both
@@ -131,11 +157,11 @@ let trySetSlotValue (slot: CompSlotName) (value: ParamInt) (compType: ComponentT
     //
     // The third field is the text the SYMBOL DRAWS, and it follows the value. A value set from a
     // property while the text still said what someone last typed would draw a number the component
-    // no longer has - which is exactly what these two components put on the schematic. Written in
-    // decimal: the notation a value was first typed in is not recoverable from the expression, and
-    // a resolved property is not something the user typed in any case.
-    | IO _, Constant1 (w, _, _) -> Some (Constant1 (w, value, string value))
-    | IO _, BusCompare1 (w, _, _) -> Some (BusCompare1 (w, value, string value))
+    // no longer has - which is exactly what these two components put on the schematic. So the text
+    // is kept while it still says the value, and is the value in decimal once it does not: see
+    // valueText.
+    | IO _, Constant1 (w, _, text) -> Some (Constant1 (w, value, valueText [Some text] value))
+    | IO _, BusCompare1 (w, _, text) -> Some (BusCompare1 (w, value, valueText [Some text] value))
     // a parameter of the sheet inside a custom component, bound by this instance. Applying it
     // here is what carries a parameter down the sheet tree: elaboration descends using the
     // bindings of the component as processed.
@@ -198,6 +224,24 @@ let constraintsFor (slot: CompSlotName) (compType: ComponentType) : ParamConstra
         let bits = max 1 width
         [ MinVal (PInt -(1I <<< (bits - 1)), $"{what} must be at least {-(1I <<< (bits - 1))} in {bits} bits")
           MaxVal (PInt ((1I <<< bits) - 1I), $"{what} must fit in {bits} bits") ]
+    /// The fewest bits that hold `value`: as an unsigned number, or - `signed` - read either way,
+    /// as fitsWidth accepts it. A width is never less than 1, so neither is this.
+    let bitsFor (signed: bool) (value: bigint) =
+        let rec bitLength (n: bigint) = if n <= 0I then 0 else 1 + bitLength (n >>> 1)
+        match signed, value < 0I with
+        | _, false -> max 1 (bitLength value)
+        | true, true -> bitLength (-value - 1I) + 1
+        // a negative value never fits unsigned; its own slot says so, so the width adds nothing
+        | false, true -> 1
+    /// A width that must still hold the value the component already has. The value's own slot is
+    /// bounded by the width; this is the same bound seen from the other side, and without it a
+    /// width set by a parameter could shrink under a value typed when the component was drawn -
+    /// which simulated, silently: a constant of 200 on a 4-bit bus, a comparator that could never
+    /// match, an input default that was lost.
+    let holds (what: string) (signed: bool) (value: bigint) =
+        let bits = bitsFor signed value
+        widthConstraints "Width"
+        @ [MinVal (PInt (bigint bits), $"Width must be at least {bits} bits to hold the {what} {value}")]
     // a slot the component does not have holds nothing, so there is nothing to bound. Asked first
     // so that the width cases below need not each repeat which components have them.
     match slotApplies slot compType with
@@ -235,6 +279,11 @@ let constraintsFor (slot: CompSlotName) (compType: ComponentType) : ParamConstra
               MaxVal (PInt maxWidth, $"LSB cannot exceed {CommonTypes.Constants.maxIssieBusWidth}") ]
         // every other slot the component can have is a width. The name qualifies which width only
         // on the two components that have more than one thing a width could mean.
+        // the width of a component holding a value, which must not shrink under it
+        | Buswidth, Constant1 (_, value, _) -> holds "constant value" true value
+        | Buswidth, BusCompare1 (_, value, _) -> holds "comparison value" true value
+        | Buswidth, BusCompare (_, value) -> holds "comparison value" false value
+        | (Buswidth | IO _), Input1 (_, Some value) -> holds "default value" false value
         | _, SplitWire _ -> widthConstraints "Top (LSB) output width"
         | _, NbitSpreader _ -> widthConstraints "Output width"
         | _ -> widthConstraints "Width"
@@ -245,9 +294,136 @@ let constraintsFor (slot: CompSlotName) (compType: ComponentType) : ParamConstra
 let setSlotValue (slot: CompSlotName) (value: ParamInt) (compType: ComponentType) : ComponentType =
     trySetSlotValue slot value compType |> Option.defaultValue compType
 
-/// A sheet's canvas with every parameterised slot resolved at the given bindings.
-/// A slot whose expression cannot be evaluated leaves its component alone, so the widths that are
-/// known still come out rather than the whole sheet failing.
+/// The first bound that `value` breaks in this slot of a component of this type, in the words its
+/// author wrote for whoever set the value. None when it is within every bound.
+///
+/// The bounds are constants (see constraintsFor), so they are evaluated with no bindings at all.
+let slotValueProblem (slot: CompSlotName) (value: ParamInt) (compType: ComponentType) : string option =
+    constraintsFor slot compType
+    |> List.tryPick (fun konst ->
+        let bound, message, breaks =
+            match konst with
+            | MinVal (bound, message) -> bound, message, (fun limit -> value < limit)
+            | MaxVal (bound, message) -> bound, message, (fun limit -> value > limit)
+        match evaluateParamExpression Map.empty bound with
+        | Ok limit when breaks limit -> Some message
+        | _ -> None)
+
+/// A slot value that its component cannot take: which slot, the value, and why not.
+type SlotProblem = {
+    Slot: CompSlotName
+    Value: ParamInt
+    Message: string
+    }
+
+/// A component type with all of these slot values applied - or, where any of them breaks a bound of
+/// its slot, the first that does.
+///
+/// Every value is applied BEFORE any is checked, because some bounds depend on the component's
+/// other slots: an Input's default has to fit its width, and checked one at a time it would be
+/// judged against whatever width the component had before its own width slot was applied.
+///
+/// The one check of a resolved value against its bounds, so that every place that writes a value
+/// worked out from parameters agrees on what may be written. Its cost is the slots of ONE
+/// component: it is what a writer can afford to ask every time, and is no substitute for the
+/// recursive walk that simulation makes - see GraphMerger.resolveSheet, which reports what this
+/// finds there as an error.
+let resolveComponent
+        (slotValues: (CompSlotName * ParamInt) list)
+        (compType: ComponentType)
+        : Result<ComponentType, SlotProblem> =
+    let resolved =
+        (compType, slotValues)
+        ||> List.fold (fun compType (slot, value) -> setSlotValue slot value compType)
+    slotValues
+    |> List.tryPick (fun (slot, value) ->
+        slotValueProblem slot value resolved
+        |> Option.map (fun message -> {Slot = slot; Value = value; Message = message}))
+    |> function
+       | None -> Ok resolved
+       | Some problem -> Error problem
+
+/// The first bound broken, at these bindings, by a component that `reached` names a slot of - in the
+/// words its author wrote. None when every one of those components can take its values.
+///
+/// For the boxes that set a parameter: a sheet's own parameter, and an instance's binding of its
+/// child's. Each component is resolved with ALL of its parameterised slots (`allSlots`), not only
+/// the slot that uses the parameter, for the reason resolveComponent applies everything before
+/// checking anything: checked against the component as it stands, a width and the default that
+/// depends on it were each judged against the other's OLD value. Lowering P from 8 to 4 was
+/// refused when the width was P and the default 2^P - 1, because 15 was judged against 8 bits'
+/// worth of 255.
+///
+/// The cost is the slots of the components the parameter reaches, on one sheet.
+let componentsProblem
+        (bindings: ParamBindings)
+        (reached: (ParamSlot * ConstrainedExpr) list)
+        (allSlots: ComponentSlotExpr)
+        (typeOf: ComponentId -> ComponentType option)
+        : string option =
+    // an expression the box's value makes impossible to work out is itself the problem
+    let unevaluable =
+        reached
+        |> List.tryPick (fun (_, exprSpec) ->
+            match evaluateParamExpression bindings exprSpec.Expression with
+            | Error err -> Some $"This value could not be worked out. {err}"
+            | Ok _ -> None)
+    let outOfBounds () =
+        reached
+        |> List.map (fun (slot, _) -> slot.CompId)
+        |> List.distinct
+        |> List.tryPick (fun compId ->
+            typeOf compId
+            |> Option.bind (fun compType ->
+                allSlots
+                |> Map.toList
+                |> List.filter (fun (slot, _) -> slot.CompId = compId)
+                |> List.choose (fun (slot, exprSpec) ->
+                    evaluateParamExpression bindings exprSpec.Expression
+                    |> Result.toOption
+                    |> Option.map (fun value -> slot.CompSlot, value))
+                |> fun slotValues -> resolveComponent slotValues compType
+                |> function
+                   | Ok _ -> None
+                   | Error problem -> Some problem.Message))
+    match unevaluable with
+    | Some message -> Some message
+    | None -> outOfBounds ()
+
+/// A sheet's canvas with every parameterised slot resolved at the given bindings, and the components
+/// that could not be resolved because a value broke a bound of its slot.
+///
+/// A slot whose expression cannot be evaluated is skipped, so the widths that are known still come
+/// out rather than the whole sheet failing. A component with a value out of bounds - a width that
+/// comes to 0 or less, or more than Issie allows - is left entirely as it was: nothing derived from
+/// this may hold such a value, because what holds it is drawn, and a symbol cannot draw a port of
+/// -1 bits. Leaving it is not reporting it. The design is wrong at these bindings, and the
+/// simulator's walk, which evaluates every slot of every instance, is what says so.
+let resolveCanvasAtBindingsWithProblems
+        (bindings: ParamBindings)
+        (slots: ComponentSlotExpr)
+        ((comps, conns): CanvasState)
+        : CanvasState * (ComponentId * SlotProblem) list =
+    // ParamSlot names its component by bare integer - those types compile before the id types
+    let slotsOf (compId: ComponentId) =
+        slots
+        |> Map.toList
+        |> List.filter (fun (slot, _) -> slot.CompId = compId)
+    let resolve (comp: Component) =
+        slotsOf comp.Id
+        |> List.choose (fun (slot, exprSpec) ->
+            evaluateParamExpression bindings exprSpec.Expression
+            |> Result.toOption
+            |> Option.map (fun value -> slot.CompSlot, value))
+        |> fun slotValues -> resolveComponent slotValues comp.Type
+        |> function
+           | Ok compType -> {comp with Type = compType}, None
+           | Error problem -> comp, Some (comp.Id, problem)
+    let resolved = List.map resolve comps
+    (List.map fst resolved, conns), List.choose snd resolved
+
+/// A sheet's canvas with every parameterised slot resolved at the given bindings: see
+/// resolveCanvasAtBindingsWithProblems, for callers with no use for what could not be resolved.
 ///
 /// Here rather than in CanvasExtractor because two callers need it from opposite ends of the
 /// compile order: the instance-signature code in CanvasExtractor, and the parameter propagation in
@@ -255,18 +431,6 @@ let setSlotValue (slot: CompSlotName) (value: ParamInt) (compType: ComponentType
 let resolveCanvasAtBindings
         (bindings: ParamBindings)
         (slots: ComponentSlotExpr)
-        ((comps, conns): CanvasState)
+        (canvas: CanvasState)
         : CanvasState =
-    // ParamSlot names its component by bare integer - those types compile before the id types
-    let slotsOf (compId: ComponentId) =
-        slots
-        |> Map.toList
-        |> List.filter (fun (slot, _) -> slot.CompId = compId)
-    let resolve (comp: Component) =
-        (comp.Type, slotsOf comp.Id)
-        ||> List.fold (fun compType (slot, exprSpec) ->
-            match evaluateParamExpression bindings exprSpec.Expression with
-            | Ok value -> setSlotValue slot.CompSlot value compType
-            | Error _ -> compType)
-        |> fun compType -> {comp with Type = compType}
-    List.map resolve comps, conns
+    resolveCanvasAtBindingsWithProblems bindings slots canvas |> fst

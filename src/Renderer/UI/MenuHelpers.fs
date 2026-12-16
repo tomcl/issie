@@ -1043,7 +1043,14 @@ let setupProjectFromComponents (finishUI:bool) (sheetName: string) (ldComps: Loa
     // sheet change passes through - rather than guarded against at each reader. Idempotent: it
     // does nothing at all to a project that already holds the invariant, which is all of them
     // after the first load. Repaired sheets are flagged, so PropagateParameters writes them.
-    let ldComps = ParameterAnalysis.bindMissingInstanceParams ldComps
+    //
+    // Instance ports are brought into line here too, BEFORE the sheet is drawn, for the same
+    // reason: a sheet saved holding an instance with a port below 1 bit throws when its symbol is
+    // drawn, and PropagateParameters, which does this anyway, runs only after the first render.
+    // Idempotent and cheap in the same way - see CanvasExtractor.syncInstancePorts.
+    let ldComps =
+        ParameterAnalysis.bindMissingInstanceParams ldComps
+        |> CanvasExtractor.syncInstancePorts
     let compToSetup =
         match ldComps with
         | [] -> failwithf "setupProjectComponents must be called with at least one LoadedComponent"

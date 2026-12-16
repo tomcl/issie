@@ -201,9 +201,12 @@ let portWidthsOfInstance
         (childSheet: string)
         (instanceBindings: ParamBindings)
         : Map<string, int> =
-    CanvasExtractor.signatureOfInstance ldcs parentBindings childSheet instanceBindings
-    |> Option.map (fun (ins, outs) -> ins @ outs |> Map.ofList)
-    |> Option.defaultValue Map.empty
+    // Only widths that could be worked out. A binding that makes a width inside the child 0 or
+    // less leaves the instance's ports as they were - see syncInstancePorts, which does the same
+    // for the sheets that are not open - and the simulator's walk reports the value.
+    match CanvasExtractor.signatureOfInstanceWithCertainty ldcs parentBindings childSheet instanceBindings with
+    | Some ((ins, outs), true) -> ins @ outs |> Map.ofList
+    | _ -> Map.empty
 
 /// What is wrong, in the words of whoever the message was written for, with setting one parameter
 /// of an instance of `childSheet` to `value`.
@@ -243,19 +246,12 @@ let instanceBindingProblem
             fst childLdc.CanvasState
             |> List.map (fun comp -> comp.Id, comp.Type)
             |> Map.ofList
-        ParameterTypes.slotsUsingParam name slots
-        |> List.choose (fun (slot, exprSpec) ->
-            Map.tryFind slot.CompId typeOfComp
-            |> Option.map (fun compType ->
-                {exprSpec with Constraints = ComponentSlots.constraintsFor slot.CompSlot compType}))
-        |> evaluateConstraints bindings
-        |> function
-           | Ok () -> Ok ()
-           | Error [] -> Ok ()
-           // as elsewhere, only the first: one bad value usually breaks the same bound on several
-           // components, and a column of repeated sentences reads as noise
-           | Error (MinVal (_, err) :: _)
-           | Error (MaxVal (_, err) :: _) -> Error err
+        // as elsewhere, only the first problem: one bad value usually breaks the same bound on
+        // several components, and a column of repeated sentences reads as noise
+        match ComponentSlots.componentsProblem
+                bindings (ParameterTypes.slotsUsingParam name slots) slots (fun compId -> Map.tryFind compId typeOfComp) with
+        | None -> Ok ()
+        | Some err -> Error err
 
 /// Every join on the open sheet carrying the given channel name, whichever direction it faces.
 ///
@@ -284,7 +280,14 @@ let joinsOnChannel (model: Model) (channel: string) : Component list =
 /// bindings - and are built here from `model`, which is a snapshot: issued one slot at a time
 /// they would overwrite each other, leaving all but the last slot at its old value.
 /// (ChangeWidth and ChangeInputValue read the live symbol and so do not have this problem.)
-let updateComponentSlots dispatch (model: Model) (compId: ComponentId) (slotValues: (CompSlotName * ParamInt) list) =
+/// `typed` is what was typed into the box for a slot, where a box set it. Only a constant's and a
+/// bus comparator's value use it: their symbols draw it (ComponentSlots.valueText).
+let updateComponentSlots
+        dispatch
+        (model: Model)
+        (compId: ComponentId)
+        (typed: Map<CompSlotName, string>)
+        (slotValues: (CompSlotName * ParamInt) list) =
     let sheetDispatch sMsg = dispatch (Sheet sMsg)
 
     let comp = model.Sheet.GetComponentById compId
@@ -303,13 +306,25 @@ let updateComponentSlots dispatch (model: Model) (compId: ComponentId) (slotValu
             None
     let intValueOf slot = valueOf slot |> Option.bind (asInt slot)
 
-    match comp.Type with
-    | SplitN (n, widths, lsbs) ->
+    let resolution = ComponentSlots.resolveComponent slotValues comp.Type
+
+    match resolution, comp.Type with
+    // A value its slot cannot hold is not put on the canvas. The box that sets a value refuses
+    // one out of bounds, but this is also how parameter propagation reaches the open sheet, with
+    // values worked out elsewhere - an instance two levels up can make a width here come to -1 -
+    // and the checks made while editing look only one sheet deep. A width below 1 cannot even be
+    // drawn: the symbol's port label throws, and the whole window went blank. So the component
+    // keeps its last good value, and the simulator's walk, which evaluates every slot of every
+    // instance, reports the design as wrong at these values.
+    | Error problem, _ ->
+        Log.warn $"{comp.Label}: {problem.Value} is out of bounds for slot {problem.Slot} - \
+                   {problem.Message}. The component is unchanged."
+    | Ok _, SplitN (n, widths, lsbs) ->
         let newWidths = widths |> List.mapi (fun i w -> intValueOf (SplitNWidth i) |> Option.defaultValue w)
         let newLsbs = lsbs |> List.mapi (fun i l -> intValueOf (SplitNLSB i) |> Option.defaultValue l)
         model.Sheet.ChangeSplitN sheetDispatch compId n newWidths newLsbs
 
-    | Custom customComp ->
+    | Ok _, Custom customComp ->
         let newBindings =
             (customComp.ParameterBindings |> Option.defaultValue Map.empty, slotValues)
             ||> List.fold (fun bindings (slot, value) ->
@@ -337,7 +352,7 @@ let updateComponentSlots dispatch (model: Model) (compId: ComponentId) (slotValu
             dispatch <| Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.ChangeCustom (compId, comp, Custom newCustomComp))))
             model.Sheet.DoBusWidthInference sheetDispatch
 
-    | _ ->
+    | Ok _, _ ->
         slotValues
         |> List.iter (fun (slot, value) ->
             match comp.Type, slot with
@@ -353,10 +368,12 @@ let updateComponentSlots dispatch (model: Model) (compId: ComponentId) (slotValu
             //
             // The text is what the symbol draws, and follows the value for the same reason it does
             // in ComponentSlots.
-            | Constant1 _, IO _ ->
-                dispatch <| Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.ChangeConstant (compId, value, string value))))
-            | BusCompare1 _, IO _ ->
-                dispatch <| Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.ChangeBusCompare (compId, value, string value))))
+            | Constant1 (_, _, text), IO _ ->
+                let text = ComponentSlots.valueText [Map.tryFind slot typed; Some text] value
+                dispatch <| Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.ChangeConstant (compId, value, text))))
+            | BusCompare1 (_, _, text), IO _ ->
+                let text = ComponentSlots.valueText [Map.tryFind slot typed; Some text] value
+                dispatch <| Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.ChangeBusCompare (compId, value, text))))
             // A join's width is an ordinary IO width HERE. That it belongs to the whole channel is
             // applySlotEdit's business: this function is handed one component and one value, and
             // is also what parameter propagation calls once per slot - by which time every join on
@@ -386,8 +403,10 @@ let updateComponentSlots dispatch (model: Model) (compId: ComponentId) (slotValu
             | _, JoinNum -> failwithf $"A channel number cannot be set on {comp.Type}"
             | _, CustomCompParam _ -> failwithf $"CustomCompParam can only be used with Custom components")
 
-    // Update most recent bus width
+    // Update most recent bus width - only from a value that was applied: one refused above would
+    // otherwise become the width the next creation popup offers
     slotValues
+    |> List.filter (fun _ -> Result.isOk resolution)
     |> List.iter (fun (slot, value) ->
         match slot, comp.Type with
         | Buswidth, SplitWire _ | Buswidth, BusSelection _ | Buswidth, Constant1 _ -> ()
@@ -397,7 +416,7 @@ let updateComponentSlots dispatch (model: Model) (compId: ComponentId) (slotValu
 
 /// Use sheet component update functions to perform an update to a single slot.
 let updateComponent dispatch model (slot: ParamSlot) (value: ParamInt) =
-    updateComponentSlots dispatch model slot.CompId [slot.CompSlot, value]
+    updateComponentSlots dispatch model slot.CompId Map.empty [slot.CompSlot, value]
 
 
 // exprContainsParams has been moved to ParameterTypes module
@@ -480,30 +499,44 @@ let componentsSetTogether (model: Model) (comp: Component) (compSlot: CompSlotNa
 /// `N`, change `N`, and the end that was edited resized while the others sat at the number they had
 /// been handed - the disagreement the channel rule exists to prevent, arrived at through the
 /// mechanism meant to prevent it. One function so that the two cannot be spread by halves again.
-let applySlotEdit
+///
+/// **Several boxes of one component at once**, where an edit to one lets another that was held
+/// back go in with it (see paramInputField). They are applied to each component in ONE update,
+/// because each is checked against the others: applied one after another, a width of 4 was judged
+/// against the old value 200 that the edit beside it had just replaced, and refused.
+let applySlotEdits
         (dispatch: Msg -> unit)
         (model: Model)
         (comp: Component)
-        (compSlot: CompSlotName)
-        (exprSpec: ConstrainedExpr)
-        (value: ParamInt)
+        // each with the text typed into its box
+        (edits: (CompSlotName * ConstrainedExpr * ParamInt * string) list)
         : unit =
-    let comps = componentsSetTogether model comp compSlot
-    let slots = comps |> List.map (fun c -> {CompId = c.Id; CompSlot = compSlot})
-    slots |> List.iter (fun slot -> updateComponent dispatch model slot value)
+    let typed = edits |> List.map (fun (compSlot, _, _, text) -> compSlot, text) |> Map.ofList
+    let reached =
+        edits
+        |> List.collect (fun (compSlot, exprSpec, value, _) ->
+            componentsSetTogether model comp compSlot
+            |> List.map (fun c -> c, {CompId = c.Id; CompSlot = compSlot}, exprSpec, value))
+    reached
+    |> List.groupBy (fun (c, _, _, _) -> c.Id)
+    |> List.iter (fun (compId, onComp) ->
+        updateComponentSlots dispatch model compId typed
+            (onComp |> List.map (fun (_, slot, _, value) -> slot.CompSlot, value)))
     dispatch <| UpdateModel (fun m ->
-        (m, slots) ||> List.fold (fun m slot -> updateParamSlot slot exprSpec m))
+        (m, reached) ||> List.fold (fun m (_, slot, exprSpec, _) -> updateParamSlot slot exprSpec m))
     // Said rather than asked. The box applies on every keystroke, so a modal here would interrupt
     // the user mid-number; and there is nothing to decide - a channel is one signal, so its joins
     // have one width whether or not anyone agrees. What is worth saying is that other components
     // on the sheet moved.
-    match comps |> List.filter (fun c -> c.Id <> comp.Id) with
-    | [] -> ()
-    | others ->
-        let names = others |> List.map (fun c -> c.Label) |> List.distinct |> String.concat ", "
-        dispatch <| SetPropertiesNotification (Notifications.successPropertiesNotification
-            $"Channel {comp.Label} carries one signal, so its other {List.length others} \
-              join(s) ({names}) are now {value} bits too.")
+    edits
+    |> List.iter (fun (compSlot, _, value, _) ->
+        match componentsSetTogether model comp compSlot |> List.filter (fun c -> c.Id <> comp.Id) with
+        | [] -> ()
+        | others ->
+            let names = others |> List.map (fun c -> c.Label) |> List.distinct |> String.concat ", "
+            dispatch <| SetPropertiesNotification (Notifications.successPropertiesNotification
+                $"Channel {comp.Label} carries one signal, so its other {List.length others} \
+                  join(s) ({names}) are now {value} bits too."))
 
 /// Add the parameter information from a newly created component to paramSlots
 let addParamComponent
@@ -560,6 +593,66 @@ let expressionSyntaxHelp (model: Model) : ReactElement =
                     // no links in the text, so nothing to open
                     [Markdown.render ignore AppMessages.Expressions.syntax]
             ]
+
+/// The other boxes of this component that were refused, and that the edit just made to one of its
+/// slots now lets in: what each comes to, ready for applySlotEdits to apply alongside the edit.
+///
+/// A box refused for a clash with another box of the same component - a width of 4 under a
+/// constant of 200 - keeps its text and its message, and nothing reaches the component. Changing
+/// the value to 10 is what the user does to fix that, and it fixed nothing: the width box judged
+/// its text once, when it was typed, so it sat showing a message that was no longer true and a
+/// width the component did not have. So every edit tries again the boxes it could have freed,
+/// against the component with the edit applied, and either applies each one or says what is
+/// wrong with it now.
+///
+/// Tried one at a time, each with the edit and the boxes let in before it, so that two held boxes
+/// that would clash with each other are not both applied. A custom component instance is left
+/// out: a binding has a check of its own (instanceBindingProblem) that its box was given and this
+/// cannot see, and none of its slots bounds another.
+let heldBoxesFreedBy
+        (dispatch: Msg -> unit)
+        (model: Model)
+        (bindings: ParamBindings)
+        (comp: Component)
+        (editedSlot: CompSlotName, editedValue: ParamInt)
+        : (CompSlotName * ConstrainedExpr * ParamInt * string) list =
+    match comp.Type with
+    | Custom _ -> []
+    | _ ->
+        let held =
+            model.PopupDialogData.DialogState
+            |> Option.defaultValue Map.empty
+            |> Map.toList
+            |> List.filter (fun (key, state) ->
+                key.CompId = comp.Id && key.CompSlot <> editedSlot && Result.isError state.Spec)
+        (([editedSlot, editedValue], []), held)
+        ||> List.fold (fun (accepted, freed) (key, state) ->
+            let tried =
+                ParameterTypes.parseExpression state.Text
+                |> Result.bind (fun expr ->
+                    ParameterTypes.evaluateParamExpression bindings expr
+                    |> Result.map (fun value -> expr, value))
+                |> Result.bind (fun (expr, value) ->
+                    ComponentSlots.resolveComponent (accepted @ [key.CompSlot, value]) comp.Type
+                    |> Result.map (fun resolved -> expr, value, resolved)
+                    |> Result.mapError (fun problem -> problem.Message))
+            match tried with
+            | Ok (expr, value, resolved) ->
+                let exprSpec = {
+                    Expression = expr
+                    Constraints = ComponentSlots.constraintsFor key.CompSlot resolved }
+                let spec = {
+                    CompSlot = key.CompSlot
+                    Expression = expr
+                    Constraints = exprSpec.Constraints
+                    Value = value }
+                dispatch <| AddPopupDialogParamSpec (key, {Text = state.Text; Spec = Ok spec})
+                accepted @ [key.CompSlot, value], freed @ [key.CompSlot, exprSpec, value, state.Text]
+            | Error err ->
+                // still refused, but perhaps for a different reason: the message must be true now
+                dispatch <| AddPopupDialogParamSpec (key, {state with Spec = Error err})
+                accepted, freed)
+        |> snd
 
 /// Create a generic input field which accepts and parses parameter expressions
 /// Validity of inputs is checked by parser
@@ -619,8 +712,11 @@ let paramInputField
             match comp with
             | Some c ->
                 // Update existing component - and every other component this slot governs, which
-                // for a join's width is the whole channel. See applySlotEdit.
-                applySlotEdit dispatch model c compSlotName {Expression = expr; Constraints = constraints} value
+                // for a join's width is the whole channel - together with any other box of this
+                // component that this edit frees. See applySlotEdits and heldBoxesFreedBy.
+                let freed = heldBoxesFreedBy dispatch model paramBindings c (compSlotName, value)
+                applySlotEdits dispatch model c
+                    ((compSlotName, {Expression = expr; Constraints = constraints}, value, inputExpr) :: freed)
             | None -> ()
 
         /// The box's own constraints are checked above; this is the check that needed the value
@@ -664,6 +760,9 @@ let paramInputField
         // that reads as a number cannot be told from one the user typed
         |> Option.orElse currentExpr
         |> Option.map (fun expr -> ParameterTypes.renderParamExpression expr 0)
+        // a constant's value as it was typed - 0xC8 rather than 200 - which is what its symbol
+        // draws too: see ComponentSlots.valueText
+        |> Option.orElse (comp |> Option.bind (fun c -> ComponentSlots.writtenText compSlotName c.Type))
         |> Option.defaultValue (currentValue |> Option.defaultValue defaultValue |> string)
 
     let inputString =
@@ -754,7 +853,7 @@ let updateComponents
     // a component's slots must go together: see updateComponentSlots
     |> List.groupBy fst
     |> List.iter (fun (compIdStr, entries) ->
-        updateComponentSlots dispatch model compIdStr (List.map snd entries))
+        updateComponentSlots dispatch model compIdStr Map.empty (List.map snd entries))
 
 
 //------------------------------------------------------------------------------------------------//
@@ -1125,39 +1224,25 @@ let editParameterBox model parameterName dispatch   =
             |> Map.add (ParamName parameterName) {Expression = PInt (getInt2 model'.PopupDialogData); Description = getText2 model'.PopupDialogData}
             |> bindingsOf
 
-        /// The slots of this sheet, with the bounds their components require: what the new value
-        /// has to satisfy.
-        ///
-        /// The constraints are derived from each slot's component (ComponentSlots.constraintsFor)
-        /// rather than read off the slot. A stored one was computed from the width the box was
-        /// showing when the expression was typed, so an Input's "must fit in 8 bits" outlived the
-        /// 8 the moment the width itself became a property.
-        let slotSpecs (model': Model) =
-            model'
-            |> get paramSlotsOfModel_
-            |> Option.defaultValue Map.empty
-            |> Map.toList
-            // a slot whose component has gone cannot be checked against anything; it is pruned
-            // when the sheet is saved
-            |> List.choose (fun (slot, exprSpec) ->
-                Map.tryFind slot.CompId model'.Sheet.Wire.Symbol.Symbols
-                |> Option.map (fun sym ->
-                    {exprSpec with
-                        Constraints = ComponentSlots.constraintsFor slot.CompSlot sym.Component.Type}))
-
-        /// What is wrong with the value in the box, in the words of whoever wrote the constraint.
-        /// Only the first failure is shown: they are nearly always the same slot objecting from
-        /// several components, and a column of repeated sentences reads as noise.
+        /// What is wrong with the value in the box, in the words of whoever wrote the bound. Every
+        /// component of this sheet with a parameterised slot is resolved at the edited bindings and
+        /// checked as a whole (ComponentSlots.componentsProblem), against the bounds it requires now
+        /// rather than ones stored with the expression: a stored bound was computed from the width
+        /// the box was showing when the expression was typed, and outlived it.
         let valueProblem (model': Model) =
             match model'.PopupDialogData.Int2 with
             | None -> None // the value does not parse at all, which paramValueError already says
             | Some _ ->
-                match evaluateConstraints (editedBindings model') (slotSpecs model') with
-                | Ok () -> None
-                | Error [] -> None
-                | Error (firstConstraint :: _) ->
-                    match firstConstraint with
-                    | MinVal (_, err) | MaxVal (_, err) -> Some err
+                let slots = model' |> get paramSlotsOfModel_ |> Option.defaultValue Map.empty
+                ComponentSlots.componentsProblem
+                    (editedBindings model')
+                    (Map.toList slots)
+                    slots
+                    // a slot whose component has gone cannot be checked against anything; it is
+                    // pruned when the sheet is saved
+                    (fun compId ->
+                        Map.tryFind compId model'.Sheet.Wire.Symbol.Symbols
+                        |> Option.map (fun sym -> sym.Component.Type))
 
         // the existing description is seeded into the dialog so that editing the value alone
         // does not silently blank it
@@ -1185,7 +1270,7 @@ let editParameterBox model parameterName dispatch   =
             fun (model': Model) ->
                 model'.PopupDialogData.Int2.IsNone
                 || getText2 model'.PopupDialogData = ""
-                || (evaluateConstraints (editedBindings model') (slotSpecs model') |> Result.isError)
+                || (valueProblem model' |> Option.isSome)
 
         dialogPopup title body buttonText buttonAction isDisabled [] dispatch
 

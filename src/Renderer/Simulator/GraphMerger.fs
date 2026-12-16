@@ -516,31 +516,69 @@ let rec private resolveSheet
     /// </remarks>
     let evalExpr expr = ParameterTypes.evaluateParamExpression bindings expr
 
-    // Process a single component
+    /// An error about one component of this sheet.
+    let componentError (compId: ComponentId) (message: string) : SimGraphTypes.SimulationError =
+        { ErrType = GenericSimError message
+          InDependency = Some currDiagramName
+          ComponentsAffected = [compId]
+          ConnectionsAffected = [] }
+
+    // Process a single component: evaluate every one of its slots, then apply them together.
+    //
+    // A value out of the bounds of its slot - a width that comes to 0 or less - is an error here,
+    // and this is the place to find it. The checks made while editing look one sheet deep, which is
+    // all they can afford to do on every keystroke, so a parameter set on a sheet can still make a
+    // width inside an instance two levels down come to -1. This walk evaluates every slot of every
+    // instance at the bindings that instance actually has, so nothing reaches the simulation that
+    // is out of bounds: such a value used to be written in, and failed deep inside FastCreate as
+    // an internal error saying nothing about the design.
     let processComponent (compId: ComponentId) (comp: SimulationComponent) =
-        let relevantSlots = paramSlots |> Map.filter (fun slot _ -> slot.CompId = compId)
-        
-        relevantSlots
-        |> Map.toList
-        |> List.fold (fun compRes (slot, expr) ->
-            compRes |> Result.bind (fun (c: SimulationComponent) ->
-                match evalExpr expr.Expression with
-                // ComponentSlots is the one place that knows how a slot maps onto a field of a
-                // ComponentType; elaboration used to carry its own copy, which drifted from the
-                // one the properties pane used
-                | Ok value ->
-                    Ok { c with Type = ComponentSlots.setSlotValue slot.CompSlot value c.Type }
-                | Error msg ->
-                    let exprText = ParameterTypes.renderParamExpression expr.Expression 0
-                    let err: SimGraphTypes.SimulationError = {
-                        ErrType = GenericSimError $"Parameter expression '{exprText}' could not be evaluated. {msg}"
-                        InDependency = Some currDiagramName
-                        ComponentsAffected = [compId]
-                        ConnectionsAffected = []
-                    }
-                    Error err
-            )
-        ) (Ok comp)
+        let relevantSlots =
+            paramSlots
+            |> Map.filter (fun slot _ -> slot.CompId = compId)
+            |> Map.toList
+
+        let evaluated =
+            (Ok [], relevantSlots)
+            ||> List.fold (fun acc (slot, expr) ->
+                acc
+                |> Result.bind (fun values ->
+                    match evalExpr expr.Expression with
+                    | Ok value -> Ok ((slot.CompSlot, value) :: values)
+                    | Error msg ->
+                        let exprText = ParameterTypes.renderParamExpression expr.Expression 0
+                        Error (componentError compId $"Parameter expression '{exprText}' could not be evaluated. {msg}")))
+            |> Result.map List.rev
+
+        evaluated
+        |> Result.bind (fun slotValues ->
+            // ComponentSlots is the one place that knows how a slot maps onto a field of a
+            // ComponentType, and what values that field may hold; elaboration used to carry its
+            // own copy of the first, which drifted from the one the properties pane used
+            match ComponentSlots.resolveComponent slotValues comp.Type with
+            | Ok compType -> Ok { comp with Type = compType }
+            | Error problem ->
+                let exprSpec =
+                    relevantSlots
+                    |> List.find (fun (slot, _) -> slot.CompSlot = problem.Slot)
+                    |> snd
+                let exprText = ParameterTypes.renderParamExpression exprSpec.Expression 0
+                // the parameters the expression uses, at the values they have HERE: a sheet used
+                // in several places can be fine in all but one, and this is what says which
+                let at =
+                    ParameterTypes.paramNamesOfExpr exprSpec.Expression
+                    |> List.distinct
+                    |> List.choose (fun name ->
+                        Map.tryFind name bindings
+                        |> Option.map (fun value ->
+                            let (ParameterTypes.ParamName n) = name
+                            $"{n} = {ParameterTypes.renderParamExpression value 0}"))
+                    |> function
+                       | [] -> ""
+                       | values -> " (with " + String.concat ", " values + ")"
+                let (ComponentLabel label) = comp.Label
+                Error (componentError compId
+                    $"{label} is set by '{exprText}', which comes to {problem.Value} here{at}. {problem.Message}."))
 
     /// Resolve the parameters of one custom component instance and of the sheet inside it.
     /// A failure here is a failure of the whole simulation: silently keeping the unresolved

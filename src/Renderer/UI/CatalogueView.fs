@@ -616,6 +616,46 @@ let private paramBoxValues (dialog: PopupDialogData) (boxes: CreationParam list)
                     Value = box.Default })
     |> Helpers.ResultList.sequence
 
+/// What was typed into a box, where anything has been: a constant's symbol draws it, in the notation
+/// it was typed in (ComponentSlots.valueText).
+let private typedText (dialog: PopupDialogData) (box: CreationParam) : string option =
+    dialog.DialogState
+    |> Option.bind (Map.tryFind (ParameterTypes.paramBoxKey None box.Slot))
+    |> Option.map (fun state -> state.Text)
+
+/// What every box holds, as paramBoxValues - and then the component those values make, checked as
+/// a whole (ComponentSlots.resolveComponent).
+///
+/// For a popup whose boxes bound EACH OTHER: a value has to fit the width typed in the box beside
+/// it. Each box checks itself as it is typed, against the other as it stood then, and keeps that
+/// verdict - so a value of 200 accepted at width 8 stayed accepted when the width was then changed
+/// to 4, and the component was placed with 200 on a 4-bit wire. This is the check made when the
+/// button is pressed, of the values together.
+///
+/// The value boxes should come FIRST in `boxes`: the first bound broken is the one reported, and
+/// "Constant value must fit in 4 bits" says more at that moment than the same fact seen from the
+/// width.
+let private componentBoxValues
+        (proto: ComponentType)
+        (dialog: PopupDialogData)
+        (boxes: CreationParam list)
+        : Result<NewParamCompSpec list, ParamError> =
+    paramBoxValues dialog boxes
+    |> Result.bind (fun specs ->
+        specs
+        |> List.map (fun spec -> spec.CompSlot, spec.Value)
+        |> fun slotValues -> ComponentSlots.resolveComponent slotValues proto
+        |> function
+           | Ok _ -> Ok specs
+           | Error problem -> Error problem.Message)
+
+/// The complaint componentBoxValues has about the component as a whole, for the popup to show:
+/// a box's own complaint is already shown beside the box, so only one about the boxes TOGETHER is.
+let private componentProblemNote (proto: ComponentType) (dialog: PopupDialogData) (boxes: CreationParam list) =
+    match paramBoxValues dialog boxes, componentBoxValues proto dialog boxes with
+    | Ok _, Error message -> span [Style [Color Red]] [str message]
+    | _ -> null
+
 /// Draw one box, against the dialog's own model.
 ///
 /// The value it currently comes out at is handed back to it so that an expression shows its answer
@@ -654,25 +694,33 @@ let private createInputPopup typeStr (compType: int * bigint option -> Component
             model.LastUsedDialogWidth
     // Unbounded here, deliberately. What bounds it is that it must fit the width, and the width is
     // the box above - possibly an expression, so there is no number to bound against while both are
-    // being typed. ComponentSlots.constraintsFor applies that bound to the value as it is written
-    // into the component, which is where it can be worked out.
+    // being typed. The two are checked together, as the component they make, when the button is
+    // pressed: see componentBoxValues.
     let defaultValue =
         { slotParam (compType (1, None)) InputDefault
               "If the input is undriven, what should the default value be?" 0 with
             // ComponentSlots would bound this by the width of the prototype above, which is not the
             // width being typed into the box before it. A bound taken from a stale width is worse
             // than none: widen the input and a value that now fits would still be refused. The
-            // bound that matters is applied where the value is written into the component.
+            // bound that matters is applied to the two boxes together: see componentBoxValues.
             Constraints = [] }
-    let boxes = [width; defaultValue]
+    let proto = compType (1, None)
+    // the default first, so that a clash is reported as the default not fitting the width; the
+    // specs come back in the order [width; default] the code below reads them in
+    let checkedValues (dialog: PopupDialogData) =
+        componentBoxValues proto dialog [defaultValue; width] |> Result.map List.rev
     let textBody = dialogPopupBodyOnlyText beforeText placeholder dispatch
     let body =
         fun (model': Model) ->
-            div [] [textBody model'; paramBox dispatch width model'; paramBox dispatch defaultValue model']
+            div [] [
+                textBody model'
+                paramBox dispatch width model'
+                paramBox dispatch defaultValue model'
+                componentProblemNote proto model'.PopupDialogData [defaultValue; width] ]
     let buttonText = "Add"
     let buttonAction =
         fun (model': Model) ->
-            match paramBoxValues model'.PopupDialogData boxes with
+            match checkedValues model'.PopupDialogData with
             | Error _ -> ()             // the button is disabled in this case
             | Ok specs ->
                 // TODO: format text for only uppercase and allowed chars (-, not number start)
@@ -693,7 +741,7 @@ let private createInputPopup typeStr (compType: int * bigint option -> Component
             let notGoodLabel =
                 getText model'.PopupDialogData
                 |> (fun s -> s = "" || not (String.startsWithLetter s))
-            notGoodLabel || (paramBoxValues model'.PopupDialogData boxes |> Result.isError)
+            notGoodLabel || (checkedValues model'.PopupDialogData |> Result.isError)
     dialogPopup title body buttonText buttonAction isDisabled [] dispatch
 
 
@@ -1287,16 +1335,10 @@ let constantValueMessage w (cVal:bigint) =
     let line2 = $"Hex value: %s{hVal}"
     span [] [str line1; br [] ; str line2; br [] ]
 
-/// two line message giving constant value
-let busCompareValueMessage w (cVal:bigint) =
-    let mask = 
-            (1I <<< w) - 1I
-    let uVal = cVal &&& mask
-    let sVal = if uVal &&& (1I <<< (w - 1)) = 0I then uVal else (1I <<< w) - uVal
-    let hVal = NumberHelpers.BigIntToPaddedString Constants.maxNumericCharsBeforeTruncation Hex w uVal
-    let line1 = $"Decimal value: {uVal} ({sVal} signed)"
-    let line2 = $"Hex value: %s{hVal}"
-    span [] [str line1; br [] ; str line2; br [] ]
+/// Two line message giving what a bus comparator compares against: the same reading as a
+/// constant's. It was a copy of constantValueMessage that worked the signed value out as
+/// 2^w - u rather than u - 2^w, so 200 in 8 bits read as "56 signed" instead of -56.
+let busCompareValueMessage w (cVal:bigint) = constantValueMessage w cVal
 
 /// check constant parameters and return two react lines with
 /// error message or value details.
@@ -1328,44 +1370,48 @@ let private createConstantPopup model dispatch =
         slotParam (Constant1 (1, 0I, "")) Buswidth
             ("How many bits has the wire carrying the constant?")
             intDefault
-    /// The width the value has to fit in, as the box evaluates to now - so a width typed as an
-    /// expression bounds the constant exactly as a number typed there would. The default stands in
-    /// while the box is empty or wrong, which is when the value's own complaint is not the one to
-    /// show.
-    let widthOf (dialog: PopupDialogData) =
-        match paramBoxValues dialog [width] with
-        | Ok specs -> intOfParamInt intDefault specs.Head.Value
-        | Error _ -> intDefault
-    /// The value box, bounded by the WIDTH box as it currently stands - so the bound tightens as
-    /// the width is typed rather than being frozen at the default. Built per render for that
-    /// reason, which is what a static Constraints list could not do.
-    let valueOf (dialog: PopupDialogData) =
-        slotParam (Constant1 (widthOf dialog, 0I, "")) (IO "value")
-            "Constant value (decimal, 0x hex, 0b binary, or a property expression)" 0
-    let boxesOf (dialog: PopupDialogData) = [width; valueOf dialog]
+    /// Unbounded by the width, deliberately, as an Input's default is (createInputPopup). It was
+    /// bounded by the width box as it stood when the value was typed, and a box keeps its verdict:
+    /// 200 typed at width 4 was refused, and stayed refused - with the button disabled - after the
+    /// width was changed to 8. What bounds the value is the width, and the two are judged together,
+    /// afresh each time the popup is drawn: see componentBoxValues.
+    let value =
+        { slotParam (Constant1 (1, 0I, "")) (IO "value")
+              "Constant value (decimal, 0x hex, 0b binary, or a property expression)" 0 with
+            Constraints = [] }
+    let boxesOf (_: PopupDialogData) = [width; value]
+    /// The two boxes checked TOGETHER, as the component they make - value first, so that a clash is
+    /// reported as the value not fitting the width. See componentBoxValues.
+    let checkedOf (dialog: PopupDialogData) =
+        componentBoxValues (Constant1 (1, 0I, "")) dialog [value; width] |> Result.map List.rev
     let body =
         fun (model': Model) ->
             let dialog = model'.PopupDialogData
             div [] [
                 paramBox dispatch width model'
-                paramBox dispatch (valueOf dialog) model'
+                paramBox dispatch value model'
                 // What the value comes to, signed, unsigned and in hex. It matters more than it
                 // did: the box now holds an expression rather than the notation it was typed in,
                 // so this is where the hex reading of a constant lives.
-                match paramBoxValues dialog (boxesOf dialog) with
-                | Ok [w; v] -> constantValueMessage (intOfParamInt intDefault w.Value) v.Value
+                // what the value comes to only when it fits: a value too wide for the width would
+                // be shown cut down to it, contradicting the complaint below
+                match paramBoxValues dialog (boxesOf dialog), checkedOf dialog with
+                | _, Ok [w; v] -> constantValueMessage (intOfParamInt intDefault w.Value) v.Value
+                // the boxes are each fine, but not together
+                | Ok _, Error message -> span [Style [Color Red]] [str message]
                 | _ -> null
             ]
     let buttonText = "Add"
     let buttonAction =
         fun (model': Model) ->
             let dialog = model'.PopupDialogData
-            match paramBoxValues dialog (boxesOf dialog) with
+            match checkedOf dialog with
             | Ok [w; v] ->
                 let widthInt = intOfParamInt intDefault w.Value
-                // the third field is what the symbol draws, so it says what the value IS
+                // the third field is what the symbol draws: the value as it was typed, so in
+                // whatever notation the designer chose, unless that is an expression in a property
                 createCompStdLabel
-                    (Constant1 (widthInt, v.Value, string v.Value))
+                    (Constant1 (widthInt, v.Value, ComponentSlots.valueText [typedText dialog value] v.Value))
                     (paramSlotsOf dispatch [w; v])
                     model
                     dispatch
@@ -1373,7 +1419,7 @@ let private createConstantPopup model dispatch =
             | _ -> ()                   // the button is disabled in this case
     let isDisabled =
         fun (model': Model) ->
-            paramBoxValues model'.PopupDialogData (boxesOf model'.PopupDialogData) |> Result.isError
+            checkedOf model'.PopupDialogData |> Result.isError
     dialogPopup title body buttonText buttonAction isDisabled [] dispatch
 
 let private createBusSelectPopup model dispatch =
@@ -1415,36 +1461,40 @@ let private createBusComparePopup (model:Model) dispatch =
         slotParam (BusCompare1 (1, 0I, "")) Buswidth
             ("How many bits width is the input bus?")
             intDefault
-    /// The width the comparison value has to fit in, as the box evaluates to now.
-    let widthOf (dialog: PopupDialogData) =
-        match paramBoxValues dialog [width] with
-        | Ok specs -> intOfParamInt intDefault specs.Head.Value
-        | Error _ -> intDefault
-    /// The value box, bounded by the WIDTH box as it currently stands - as in createConstantPopup,
-    /// and built per render for the same reason.
-    let valueOf (dialog: PopupDialogData) =
-        slotParam (BusCompare1 (widthOf dialog, 0I, "")) (IO "value")
-            "Compare with (decimal, 0x hex, 0b binary, or a property expression)" 0
-    let boxesOf (dialog: PopupDialogData) = [width; valueOf dialog]
+    /// Unbounded by the width, for the reason createConstantPopup's value is: the two are judged
+    /// together, afresh on every draw, rather than the value against a width that has since changed.
+    let value =
+        { slotParam (BusCompare1 (1, 0I, "")) (IO "value")
+              "Compare with (decimal, 0x hex, 0b binary, or a property expression)" 0 with
+            Constraints = [] }
+    let boxesOf (_: PopupDialogData) = [width; value]
+    /// The two boxes checked TOGETHER, as the component they make - value first, so that a clash is
+    /// reported as the value not fitting the width. See componentBoxValues.
+    let checkedOf (dialog: PopupDialogData) =
+        componentBoxValues (BusCompare1 (1, 0I, "")) dialog [value; width] |> Result.map List.rev
     let body =
         fun (model': Model) ->
             let dialog = model'.PopupDialogData
             div [] [
                 paramBox dispatch width model'
-                paramBox dispatch (valueOf dialog) model'
-                match paramBoxValues dialog (boxesOf dialog) with
-                | Ok [w; v] -> busCompareValueMessage (intOfParamInt intDefault w.Value) v.Value
+                paramBox dispatch value model'
+                // what the value comes to only when it fits: a value too wide for the width would
+                // be shown cut down to it, contradicting the complaint below
+                match paramBoxValues dialog (boxesOf dialog), checkedOf dialog with
+                | _, Ok [w; v] -> busCompareValueMessage (intOfParamInt intDefault w.Value) v.Value
+                // the boxes are each fine, but not together
+                | Ok _, Error message -> span [Style [Color Red]] [str message]
                 | _ -> null
             ]
     let buttonText = "Add"
     let buttonAction =
         fun (model': Model) ->
             let dialog = model'.PopupDialogData
-            match paramBoxValues dialog (boxesOf dialog) with
+            match checkedOf dialog with
             | Ok [w; v] ->
                 let widthInt = intOfParamInt intDefault w.Value
                 createCompStdLabel
-                    (BusCompare1 (widthInt, v.Value, string v.Value))
+                    (BusCompare1 (widthInt, v.Value, ComponentSlots.valueText [typedText dialog value] v.Value))
                     (paramSlotsOf dispatch [w; v])
                     model
                     dispatch
@@ -1452,7 +1502,7 @@ let private createBusComparePopup (model:Model) dispatch =
             | _ -> ()                   // the button is disabled in this case
     let isDisabled =
         fun (model': Model) ->
-            paramBoxValues model'.PopupDialogData (boxesOf model'.PopupDialogData) |> Result.isError
+            checkedOf model'.PopupDialogData |> Result.isError
     dialogPopup title body buttonText buttonAction isDisabled [] dispatch
 
 let private createRegisterPopup regType (model:Model) dispatch =

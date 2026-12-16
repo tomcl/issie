@@ -1,7 +1,13 @@
 name: Tests
 
+# push runs it on every branch here and in every fork; pull_request runs it on a PR from a fork,
+# whose own pushes report to the fork and not to the PR. Branch protection on master requires
+# test-suite, so a PR cannot merge until this has passed on it.
 on:
   push:
+  pull_request:
+    branches:
+      - master
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -14,9 +20,9 @@ jobs:
   # It blocks: no continue-on-error here. A failing test should stop a PR.
   #
   # GitHub Actions sets CI=true, and Main.fs reads that to skip the Issie.VerilogCompiler group,
-  # which spawns node per parse and is over a third of the suite's runtime. So this runs 385 of
-  # the 396 tests in well under a minute. Anything under src/Renderer/VerilogComponent/ still
-  # needs `dotnet run --project Tests/Issie.Tests -c Release -- --filter Issie.VerilogCompiler`
+  # which spawns node per parse. So this runs 892 of the 905 tests. Anything under
+  # src/Renderer/VerilogComponent/ still needs
+  # `dotnet run --project Tests/Issie.Tests -c Release -- --filter Issie.VerilogCompiler`
   # locally - see Tests/README.md.
   test-suite:
     runs-on: ubuntu-latest
@@ -90,7 +96,10 @@ jobs:
         path: report.xml
         overwrite: true
 
+  # Publishing a check run needs checks: write, which a PR from a fork is never given, so this
+  # would only fail there. The Windows build result is still in that run's log.
   report-wrap-up:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     needs: test-integration-windows
     steps:

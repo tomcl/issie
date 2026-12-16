@@ -42,12 +42,15 @@ const groups = [
     },
   },
   {
-    title: 'npm hooks (run for you, not by you)',
+    // Listed because every script must be, but the header above says "npm run <name>", and
+    // `npm run version` - which reads exactly like a release command - is not one: it runs the
+    // hook without raising the version. Each line says so, and the hooks refuse to run that way.
+    title: 'npm hooks - npm runs these for you; do not run them yourself',
     scripts: {
       predist: 'Runs `audit` before every `npm run dist`.',
-      preversion: 'Before `npm version`: checks a release can be made from here.',
-      version: 'During `npm version`: copies the new version into Version.fs.',
-      postversion: 'After `npm version`: verifies the sync and pushes master and the tag, which starts the CI release.',
+      preversion: 'Part of `npm version` (see Releases): checks a release can be made from here.',
+      version: 'Part of `npm version` (see Releases): copies the new version into Version.fs. NOT a release command: `npm run version` refuses.',
+      postversion: 'Part of `npm version` (see Releases): verifies the release commit and tag, then pushes them, which starts the CI release.',
     },
   },
   {
@@ -74,7 +77,9 @@ for (const group of groups) {
 }
 
 console.log(color(1, 'Releases'));
-console.log(`  ${color(36, 'npm version patch|minor|major'.padEnd(width))}  On master only: bump, sync, commit, tag and push; CI publishes.`);
+const release = 'npm version patch|minor|major';
+console.log(`  ${color(36, release.padEnd(width))}  On master only: bump, sync, commit, tag and push; CI publishes.`);
+console.log(`  ${''.padEnd(Math.max(width, release.length))}  ${color(1, 'npm version')}, not ${color(1, 'npm run version')} - that runs one hook and releases nothing.`);
 console.log();
 
 const documented = new Set(groups.flatMap((g) => Object.keys(g.scripts)));

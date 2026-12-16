@@ -26,6 +26,14 @@
 // trusting stat, so `git add` cannot be fooled that way again. And --verify checks the
 // result rather than assuming it: a release that did not record its own version stops on
 // the machine that made it, where the fix is one amend, rather than on the release page.
+//
+// WHY THE HOOKS REFUSE TO RUN ON THEIR OWN. `npm run version` is a different command from
+// `npm version patch`: it runs these hooks without raising the version. That was done once
+// (after v6.3.16), and --verify then found the existing v6.3.16 tag on an older commit and
+// printed the amend repair above - which, followed, would have moved the tag of a PUBLISHED
+// release onto newer code and rebuilt "6.3.16" from it. npm says which command it is running
+// in npm_command, so the hooks stop at once unless it is `npm version`; and --verify tells a
+// version that was never raised apart from a release commit that lost its bump.
 
 const fs = require('fs');
 const path = require('path');
@@ -44,6 +52,22 @@ const versionFsVersion = (src) => {
   const m = src.match(/^let VERSION = \[([^\]]*)\]/m);
   return m ? m[1].split(';').map((s) => s.trim().replace(/"/g, '')).join('.') : null;
 };
+
+// Run by `npm run ...` (or any npm command but `npm version`): nothing has been bumped, so
+// there is nothing here to release. Run directly with node, npm_command is unset, which is
+// left alone - re-running --verify by hand after a repair is a reasonable thing to do.
+const npmCommand = process.env.npm_command;
+if (npmCommand && npmCommand !== 'version') {
+  console.error(`
+'npm ${npmCommand} ${process.env.npm_lifecycle_event}' runs one of the release hooks on its own. It does
+not raise the version, so it cannot make a release. Nothing has been changed.
+
+To make a release, on master:
+
+  npm version patch      (or minor / major / an explicit X.Y.Z)
+`);
+  process.exit(1);
+}
 
 if (process.argv.includes('--preflight')) {
   const branch = git('rev-parse --abbrev-ref HEAD').trim();
@@ -78,6 +102,30 @@ if (process.argv.includes('--verify')) {
     problems.push(`there is no tag ${tag}`);
   }
   const head = git('rev-parse HEAD').trim();
+
+  // The tag on an EARLIER commit of this branch means this version was released before and has
+  // not been raised since. No amend repairs that: moving the tag would rebuild a published
+  // release from different code.
+  const isAncestor = (older, newer) => {
+    try {
+      execSync(`git merge-base --is-ancestor ${older} ${newer}`, { cwd: root, stdio: 'ignore' });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (tagged && tagged !== head && isAncestor(tagged, head)) {
+    console.error(`
+${tag} was already released, on ${tagged.slice(0, 9)}, and the version has not been raised since.
+Nothing has been pushed, and nothing should be moved: ${tag} is a published release.
+
+To release what has been committed since, raise the version:
+
+  npm version patch      (or minor / major / an explicit X.Y.Z)
+`);
+    process.exit(1);
+  }
+
   if (tagged && tagged !== head) {
     problems.push(`${tag} is on ${tagged.slice(0, 9)}, not on HEAD (${head.slice(0, 9)})`);
   }

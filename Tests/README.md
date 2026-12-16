@@ -1,7 +1,7 @@
 # Issie tests
 
 ```bash
-npm run test        # the whole suite: 672 tests, ~70s (659 tests, ~34s with VerilogCompiler excluded)
+npm run test        # the whole suite: 905 tests, ~95s (892 tests, ~80s with VerilogCompiler excluded)
 ```
 
 That runs `dotnet run --project Tests/Issie.Tests -c Release`. It is `dotnet run`, not
@@ -20,15 +20,21 @@ Group runtimes (Release, warm build; add ~2s of startup per invocation):
 
 | Group (`--filter Issie.<name>`) | Time |
 |---|---:|
-| `VerilogCompiler` | **36s** |
-| `SimpleDesign` | 16s |
-| `WireQuality` | 6.6s |
-| `GoldenModel` | 5.1s |
-| `ComponentSemantics` | 4.5s |
-| `WaveSelection` | 4.5s |
-| `Persistence` | 3.4s |
-| `SimulationBudget` | 2.0s |
-| everything else, 25 groups | under 1.5s each |
+| `SimpleDesign` | **37s** |
+| `VerilogCompiler` | 23s |
+| `Persistence` | 15s |
+| `WireQuality` | 13s |
+| `GoldenModel` | 9.1s |
+| `SimulationBudget` | 7.0s |
+| `WaveSelection` | 5.1s |
+| `Carrier` | 3.8s |
+| `ComponentSemantics` | 3.7s |
+| `ArraySheets` | 2.1s |
+| `Properties` | 1.6s |
+| everything else, 32 groups | under 1.5s each |
+
+Run one at a time these add up to more than the whole suite (~130s against ~95s), because each run
+pays the start-up and the JIT that a whole-suite run pays once.
 
 These are what the tests DO. They were once ten times this, all of it in one place: a build used to
 take a 256MB step-array slab whatever it was building, so a suite of a few thousand small
@@ -36,13 +42,13 @@ simulations spent eight of its twelve minutes allocating and zeroing memory it d
 suite is ever slow again, measure a group before suspecting the tests - that one was a fault in the
 simulator, and it was costing every build in the app too.
 
-`VerilogCompiler` dominates: it spawns **node** for every parse (the real nearley parser, the
-same one the editor runs), so it needs node on PATH and costs over a third of the suite. Because
-of that it is **skipped whenever the `CI` environment variable is set** (GitHub Actions sets
+`VerilogCompiler` spawns **node** for every parse (the real nearley parser, the same one the
+editor runs), so it needs node on PATH and costs about 15s of a whole-suite run. Because of that it
+is **skipped whenever the `CI` environment variable is set** (GitHub Actions sets
 `CI=true`) — see `Main.fs`. To skip it locally the same way:
 
 ```bash
-CI=true npm run test          # 629 tests, ~20s
+CI=true npm run test          # 892 tests, ~80s
 ```
 
 Run `Issie.VerilogCompiler` explicitly when touching anything under
@@ -56,28 +62,36 @@ simulation, parameter resolution, persistence, the draw block and UI-module help
 
 | File | Tests | Covers |
 |---|---|---|
-| `ComponentSemantics.fs` | 51 | Every component type simulated in a minimal circuit and compared against an independent reference. Exhaustive over all inputs at width 3. |
+| `ComponentSemantics.fs` | 71 | Every component type simulated in a minimal circuit and compared against an independent reference. Exhaustive over all inputs at width 3. |
 | `VerilogOutput.fs` | 45 | The Verilog text `Verilog.getVerilog` emits: structural invariants over every component, emitted expressions evaluated against the simulator's own reference, and constructs that were once emitted wrongly. |
-| `AlgebraTests.fs` | 32 | Truth-table algebraic simulation: the `evalExp` simplifier, append handling, and symbolic simulation end to end. |
+| `AlgebraTests.fs` | 33 | Truth-table algebraic simulation: the `evalExp` simplifier, append handling, and symbolic simulation end to end. |
 | `NumberHelpersTests.fs` | 32 | The numeric conversions and width validation every value-entry path goes through — step simulator inputs, constant and bus-compare dialogs, the memory editor, `.ram` loading, Verilog. |
-| `InstanceSignatures.fs` | 31 | What a custom component instance's ports are, and keeping instances in step with the sheet inside them: per-instance signatures, port add/delete/rename, slot identity across a rename, and the out-of-date flag for parameter-only edits. |
-| `TruthTableSimTests.fs` | 27 | The `FData` ("truth table") simulation, a second implementation of every reducer, run against the uint32/bigint one on the same circuit so the two cannot silently drift apart. |
-| `Properties.fs` | 23 | FsCheck properties: the parameter expression language against a reference evaluator and through render/parse, plus its name rule, unary minus and constraint checking; number conversions; the >32-bit bigint simulation paths. |
-| `MarkdownTests.fs` | 22 | The markdown parser, and every in-app help message in `AppMessages` parsed — so a malformed table or unclosed link fails here rather than rendering oddly months later. |
-| `ParameterScenarios.fs` | 19 | Parameterised sheets instantiated at different bindings and simulated: per-instance resolution, propagation down a hierarchy, what is saved while computed values are displayed, and error reporting. |
+| `InstanceSignatures.fs` | 39 | What a custom component instance's ports are, and keeping instances in step with the sheet inside them: per-instance signatures, port add/delete/rename, slot identity across a rename, and the out-of-date flag for parameter-only edits. |
+| `TruthTableSimTests.fs` | 37 | The `FData` ("truth table") simulation, a second implementation of every reducer, run against the uint32/bigint one on the same circuit so the two cannot silently drift apart. |
+| `Properties.fs` | 50 | FsCheck properties: the parameter expression language against a reference evaluator and through render/parse, plus its name rule, unary minus and constraint checking; number conversions; the >32-bit bigint simulation paths. |
+| `MarkdownTests.fs` | 25 | The markdown parser, and every in-app help message in `AppMessages` parsed — so a malformed table or unclosed link fails here rather than rendering oddly months later. |
+| `ParameterScenarios.fs` | 27 | Parameterised sheets instantiated at different bindings and simulated: per-instance resolution, propagation down a hierarchy, what is saved while computed values are displayed, and error reporting. |
 | `SheetDescriptionTests.fs` | 18 | The sheet-description DSL and the layout that realises it — port resolution, error messages, placement, parameters, and a save/reload round trip. |
-| `WaveSelection.fs` | 17 | Which waveforms the schematic's right-click menu offers for a component: a sheet instantiated twice holds two of everything, and a subsheet Input or Output holds no wave of its own. |
-| `ParameterUI.fs` | 15 | The two gates that decide how much of the parameter feature the UI shows, and the totality of instance bindings, as pure functions of the loaded components. |
-| `VerilogCompiler.fs` | 11 | The Verilog *input* compiler end to end: real nearley parse via node, semantic checks, synthesis to a sheet, and the simulated behaviour of that sheet. Needs `node`; skipped when `CI` is set. |
-| `PersistenceTests.fs` | 10 | Project names and directories, the recent list, a canvas through the `.dgm` save path and back in through the load path, and every demo project loaded by `FilesIO`. |
-| `KeyBindingTests.fs` | 10 | The shortcut table: every `ShortcutId` bound, nothing shadowed, nothing that can never fire, and one chord per action across platforms — all invisible at runtime otherwise. |
-| `DrawBlockTests.fs` | 11 | Symbols built and wires routed with nothing running, plus the .NET text-width reconstruction checked against widths recorded from a real browser. |
-| `WireQuality.fs` | 10 | What "the wiring looks good" means as numbers - wire drawn, bends, crossings, cross-net overlap - over a corpus of the sheets that are hard to route, with the current scores recorded so a change to routing or separation has to argue for itself. |
+| `WaveSelection.fs` | 52 | Which waveforms the schematic's right-click menu offers for a component: a sheet instantiated twice holds two of everything, and a subsheet Input or Output holds no wave of its own. |
+| `ParameterUI.fs` | 53 | The two gates that decide how much of the parameter feature the UI shows, and the totality of instance bindings, as pure functions of the loaded components. |
+| `VerilogCompiler.fs` | 13 | The Verilog *input* compiler end to end: real nearley parse via node, semantic checks, synthesis to a sheet, and the simulated behaviour of that sheet. Needs `node`; skipped when `CI` is set. |
+| `PersistenceTests.fs` | 29 | Project names and directories, the recent list, a canvas through the `.dgm` save path and back in through the load path, and every demo project loaded by `FilesIO`. |
+| `KeyBindingTests.fs` | 13 | The shortcut table: every `ShortcutId` bound, nothing shadowed, nothing that can never fire, and one chord per action across platforms — all invisible at runtime otherwise. |
+| `DrawBlockTests.fs` | 19 | Symbols built and wires routed with nothing running, plus the .NET text-width reconstruction checked against widths recorded from a real browser. |
+| `WireQuality.fs` | 21 | What "the wiring looks good" means as numbers - wire drawn, bends, crossings, cross-net overlap - over a corpus of the sheets that are hard to route, with the current scores recorded so a change to routing or separation has to argue for itself. |
 | `ReadOnlySheetTests.fs` | 7 | The invariant behind viewing a library sheet: whatever the draw block becomes, what the sheet would be *saved* as is unchanged, while display-only fields are left alone. |
-| `GoldenModel.fs` | 6 | Whole fixture projects simulated for many cycles, every output and clocked value compared against a stored golden file — including reference-versus-compiled-reducer agreement. |
+| `GoldenModel.fs` | 11 | Whole fixture projects simulated for many cycles, every output and clocked value compared against a stored golden file — including reference-versus-compiled-reducer agreement. |
 | `RomComments.fs` | 5 | Comments written against locations in a `.ram` file, and their appearance on the waveform of a ROM reading those locations. |
-| `LibraryTests.fs` | 4 | What a library sheet shows of itself in the sheet trees, and every shipped `.ldgm` read and its sheet loaded. |
-| `SourceHygiene.fs` | 3 | What the compiler cannot check about the source: no unconditional `printf` outside a short allowlist, so console output stays behind `Log.fs`. |
+| `LibraryTests.fs` | 16 | What a library sheet shows of itself in the sheet trees, and every shipped `.ldgm` read and its sheet loaded. |
+| `SourceHygiene.fs` | 5 | What the compiler cannot check about the source: no unconditional `printf` outside a short allowlist, so console output stays behind `Log.fs`. |
+
+Not yet described above, with their test counts: `RamStoreTests.fs` (60), `ArraySheets.fs` (52),
+`SimulationBudget.fs` (27), `SheetHierarchy.fs` (25), `PathHelperTests.fs` (24), `SimpleDesignTests.fs` (21),
+`LookupArrayTests.fs` (10), `MemoryParameters.fs` (9), `ExceptionBuffer.fs` (7), `StaleSheetName.fs` (6),
+`RecentProjects.fs` (6), `InputDefaults.fs` (6), `SheetIdentity.fs` (4), `ListPairsTests.fs` (4),
+`CustomOutputExtraction.fs` (4), `ComponentSlotTests.fs` (4), `WidthInference.fs` (3), `RamBenchmark.fs` (3),
+`SimBenchmark.fs` (1), `CarrierTests.fs` (1), and 9 in `Main.fs` itself. A count for any file is
+`dotnet run --project Tests/Issie.Tests -c Release -- --list-tests`, grouped by the name after `Issie.`.
 
 Support files, which hold no tests: `TestFixtures.fs` loads fixture projects from disk, through
 `FilesIO` exactly as the app does — so a fixture that loads is itself evidence the production

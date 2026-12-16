@@ -110,7 +110,7 @@ the npm scripts directly - they are much faster:
 * `npm run dev:once` - compile once and start the app, with no watcher: the fastest way to just
   run Issie from source.
 * `npm run debug` - dev mode with runtime assertions enabled; noticeably slower.
-* `npm run test` - the Expecto test suite: 396 tests in about a hundred seconds, covering
+* `npm run test` - the Expecto test suite: 905 tests in about a hundred seconds, covering
   simulation, parameter resolution, the Verilog subsystem and the draw block, all under plain .NET
   with no Electron. `npm run test -- --filter Issie.<GroupName>` runs one group, which is usually a
   couple of seconds - see [Tests/README.md](Tests/README.md) for the per-group timings.
@@ -119,7 +119,8 @@ the npm scripts directly - they are much faster:
 * `npm run dist` - production binaries for your platform, under `dist/`.
 * `npm version patch|minor|major` - (maintainers, on master) make a release: syncs the version
   in `package.json` and `Version.fs`, commits, tags and pushes; CI then builds all platforms and
-  publishes the GitHub release.
+  publishes the GitHub release. Note `npm version`, not `npm run version`: the latter runs one of
+  its hooks on its own, raises nothing, and refuses.
 
 Other points:
 
@@ -214,7 +215,8 @@ them, grouped by when you would use it.
 
 Some of those names are npm's own hooks rather than things you invoke: `predist` runs
 automatically before `dist`, and `preversion`, `version` and `postversion` are the three hooks npm
-runs around `npm version`, which is what makes a release one command. `npm run test` and
+runs around `npm version`, which is what makes a release one command. They are not commands
+themselves: `npm run version` refuses rather than half-make a release. `npm run test` and
 `npm run typecheck` are the two checks to run before a PR. CI runs the test suite on every push
 (`tests.yml`, minus the `Issie.VerilogCompiler` group, which is skipped whenever `CI` is set) and
 separately checks that Fable still compiles on Windows — but a local run is quicker than waiting
@@ -296,7 +298,7 @@ If you've built the docs and want to access the server again, you can run `dotne
 
 ### `Tests` folder
 
-The Expecto test suite: `npm run test` (which runs `dotnet run --project Tests/Issie.Tests -c Release` — Expecto uses `dotnet run`, **not** `dotnet test`). It compiles the whole renderer project under .NET, so simulation, parameter resolution, the draw block and UI helpers are all testable without Electron or a browser — 396 tests in about a hundred seconds, of which over a third is the `Issie.VerilogCompiler` group (it spawns node per parse, and is skipped when the `CI` environment variable is set, so `CI=true npm run test` is 385 tests in ~26s). To add a test file, list it in `Tests/Issie.Tests/Issie.Tests.fsproj` **and** add its `tests` value to the list in `Main.fs`; missing either fails silently.
+The Expecto test suite: `npm run test` (which runs `dotnet run --project Tests/Issie.Tests -c Release` — Expecto uses `dotnet run`, **not** `dotnet test`). It compiles the whole renderer project under .NET, so simulation, parameter resolution, the draw block and UI helpers are all testable without Electron or a browser — 905 tests in about a hundred seconds, of which the `Issie.VerilogCompiler` group is about 15s (it spawns node per parse, and is skipped when the `CI` environment variable is set, so `CI=true npm run test` is 892 tests in ~80s). To add a test file, list it in `Tests/Issie.Tests/Issie.Tests.fsproj` **and** add its `tests` value to the list in `Main.fs`; missing either fails silently.
 
 
 ### `Static` folder

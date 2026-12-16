@@ -28,7 +28,7 @@ CLAUDE.md is right: this file is a summary, and a summary drifts.
   PRODUCTION define.
 - `npm run build`: production bundle via Webpack, into `build/`.
 - `npm run dist` / `npm run pack`: build distributables with electron-builder.
-- `npm version patch|minor|major` (on master): release — syncs Version.fs with package.json,
+- `npm version patch|minor|major` (on master, and not `npm run version`): release — syncs Version.fs with package.json,
   commits, tags `vX.Y.Z` and pushes; the tag push makes CI build and publish the GitHub release.
 - `run-tests.cmd` (Windows) / `run-tests.sh` (Unix): restore, then run the suite and type-check.
 
@@ -37,14 +37,13 @@ by an actual Fable run, so compile with Fable before trusting a change to one.
 
 ## Testing Guidelines
 - Expecto, with FsCheck for property tests. Run with `dotnet run`, **not** `dotnet test`.
-- `npm run test` runs 396 tests in about a hundred seconds and reaches all of `Renderer.fsproj`:
+- `npm run test` runs 905 tests in about a hundred seconds and reaches all of `Renderer.fsproj`:
   simulation, parameter resolution, the draw block, and UI-module helpers.
 - **Run one group, not the suite** — seconds instead of a hundred; timings per group are in
   `Tests/README.md`:
   `dotnet run --project Tests/Issie.Tests -c Release -- --filter Issie.DrawBlock`
-- `Issie.VerilogCompiler` needs node and is over a third of the suite's runtime; it is skipped when
-  the `CI` env var is set, so `CI=true npm run test` is the fast everything-else run (385 tests,
-  ~26s).
+- `Issie.VerilogCompiler` needs node; it is skipped when the `CI` env var is set, so
+  `CI=true npm run test` is the everything-else run (892 tests, ~80s).
 - Adding a test file takes two edits and missing either fails silently: list it in
   `Tests/Issie.Tests/Issie.Tests.fsproj` (compile order matters) and add its `tests` value to the
   list in `Main.fs`.

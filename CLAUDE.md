@@ -18,6 +18,7 @@ npm run debug      # includes assertions - slower
 npm run dist       # production binaries
 npm run typecheck  # dotnet build of Renderer.fsproj: F# type check without Fable
 npm version patch  # release (master only): sync Version.fs, commit, tag, push - CI publishes
+                   # (NOT `npm run version`: that runs one hook, raises nothing, and refuses)
 ```
 
 There is no lint command; the F# compiler is the check.
@@ -56,14 +57,14 @@ It reaches the whole of `Renderer.fsproj`, so simulation, parameter resolution, 
 even UI-module helpers can all be tested. Use it: a fix to simulation or parameter behaviour can
 be pinned by a test rather than argued about.
 
-**Don't run the whole suite by default — it is 642 tests and ~90s, and one group is seconds.**
+**Don't run the whole suite by default — it is 905 tests and ~95s, and one group is seconds.**
 Per-group timings and what to run when are in [Tests/README.md](Tests/README.md);
 `--filter Issie.<Group>` runs one group:
-`dotnet run --project Tests/Issie.Tests -c Release -- --filter Issie.DrawBlock`. Over a third of
-the suite's time is `Issie.VerilogCompiler`, which spawns node per parse — run it when touching
-`src/Renderer/VerilogComponent/`, and note it is skipped automatically when the `CI` environment
-variable is set (so CI runners never pay for it, and `CI=true npm run test` is the fast
-full-suite run locally: 629 tests, ~20s).
+`dotnet run --project Tests/Issie.Tests -c Release -- --filter Issie.DrawBlock`. The slowest
+groups are `Issie.SimpleDesign` (~37s alone) and `Issie.VerilogCompiler` (~23s alone), which
+spawns node per parse — run the latter when touching `src/Renderer/VerilogComponent/`, and note it
+is skipped automatically when the `CI` environment variable is set (so CI runners never pay for it,
+and `CI=true npm run test` is the everything-else run locally: 892 tests, ~80s).
 
 Adding a test file takes two edits, and missing either fails silently: list it in
 `Tests/Issie.Tests/Issie.Tests.fsproj` (compile order matters) and add its `tests` value to the

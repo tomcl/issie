@@ -1212,6 +1212,16 @@ let private instanceCountOf (sheetName: string) (project: Project) =
             | _ -> false)
         |> List.length)
 
+/// Why a sheet cannot be given a property of this name, where the name is in use on it already.
+let takenNameProblem (name: string) (ldc: LoadedComponent) : string option =
+    match ldc.ArrayInfo with
+    // it would hide the property, which could then never be used
+    | Some info when info.LoopParam = ParamName name ->
+        Some $"{name} is this array component's loop variable, so cannot be a property name."
+    | _ when Map.containsKey (ParamName name) (getDefaultParamDefs ldc) ->
+        Some $"This sheet already has a property called {name}. Edit that one to change its value."
+    | _ -> None
+
 /// Creates a popup that allows a parameter integer value to be added.
 let addParameterBox model dispatch =
     match model.CurrentProj with
@@ -1245,23 +1255,17 @@ let addParameterBox model dispatch =
                     ]
 
         let defaultVal = 1I
-        /// The parameters this sheet already declares. Read from `project` rather than from the
-        /// dialog's own model so that it is the sheet being edited, not whatever is open later.
-        let declaredNames =
+        /// Read from `project` rather than from the dialog's own model so that it is the sheet being
+        /// edited, not whatever is open later.
+        let takenProblem name =
             project.LoadedComponents
             |> List.tryFind (fun lc -> lc.Name = project.OpenFileName)
-            // and the loop variable of an array component, which would hide a property of its name
-            |> Option.map (fun lc ->
-                (getDefaultParamDefs lc |> Map.toList |> List.map fst)
-                @ (lc.ArrayInfo |> Option.map (fun info -> info.LoopParam) |> Option.toList)
-                |> List.map (fun (ParamName n) -> n))
-            |> Option.defaultValue []
-        let nameIsTaken name = List.contains name declaredNames
+            |> Option.bind (takenNameProblem name)
         let body =
             dialogPopupBodyTextDescriptionAndInt
                 textPrompt "example: x"
                 descriptionPrompt "example: width of the data bus in bits"
-                intPrompt defaultVal nameIsTaken dispatch
+                intPrompt defaultVal takenProblem dispatch
         let buttonText = "Add Property"
 
         // Update the parameter value then close the popup
@@ -1305,7 +1309,7 @@ let addParameterBox model dispatch =
             fun (model': Model) ->
                  let newParamName = getText model'.PopupDialogData
                  not (ParameterTypes.isValidParamName newParamName)
-                 || nameIsTaken newParamName
+                 || (takenProblem newParamName).IsSome
                  || getText2 model'.PopupDialogData = ""
                  || model'.PopupDialogData.Int2.IsNone
 

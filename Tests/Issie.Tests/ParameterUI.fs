@@ -888,4 +888,12 @@ let tests =
             Expect.equal (set "N" 200I) (Constant1(8, 200I, "200")) "an expression is drawn as its value"
             Expect.equal (set "9999" 9999I) constant.Type "9999 does not fit 8 bits"
         }
+
+        test "a new property cannot take the name of another, or of the loop variable" {
+            let sheet = { widthSheet "arr" with ArrayInfo = Some { LoopParam = ParamName "i"; Copies = 4 } }
+            let problem name = ParameterView.takenNameProblem name sheet |> Option.defaultValue ""
+            Expect.stringContains (problem "i") "loop variable" "said to be what it is, not a property to edit"
+            Expect.stringContains (problem "W") "already has a property" "W is declared"
+            Expect.equal (problem "n") "" "a name not in use"
+        }
     ]

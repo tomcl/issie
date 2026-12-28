@@ -18,7 +18,7 @@ The parameter system in Issie allows users to define symbolic integer parameters
 - **Expression Language**: Use arithmetic expressions and the built-in functions `clog2`, `min` and
   `max` (`WIDTH + 1`, `SIZE * 8`, `max(clog2(N),1)`) to calculate values
 - **Hierarchical Scoping**: Parameters defined at sheet level, overridable per component instance
-- **Constraint System**: Define min/max constraints on parameter values with custom error messages
+- **Constraint System**: A value is checked against the bounds of the field it goes into, with an error message written for that field. The bounds come from the field; users do not set them
 - **Custom Component Support**: Pass parameters between sheets through custom components
 - **Real-time Evaluation**: Expressions evaluated dynamically as parameters change
 

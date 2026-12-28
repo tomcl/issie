@@ -688,10 +688,10 @@ let paramValueError (dialogData: PopupDialogData) =
 /// sheet shows the user when it asks them for a value, so a parameter cannot be declared without
 /// one. Name goes to Text, description to Text2, value to Int2.
 ///
-/// `nameIsTaken` is asked whether the sheet already declares a parameter of that name. Passed in
-/// rather than worked out here, so that this file needs to know nothing about where a sheet keeps
+/// `takenProblem` says why the sheet cannot have another parameter of that name, where it cannot. Passed
+/// in rather than worked out here, so that this file needs to know nothing about where a sheet keeps
 /// its parameters.
-let dialogPopupBodyTextDescriptionAndInt beforeText placeholder beforeDescription descriptionPlaceholder beforeInt intDefault nameIsTaken dispatch =
+let dialogPopupBodyTextDescriptionAndInt beforeText placeholder beforeDescription descriptionPlaceholder beforeInt intDefault (takenProblem: string -> string option) dispatch =
 
     intDefault |> Some |> SetPopupDialogInt2 |> dispatch
     fun (model: Model) ->
@@ -707,7 +707,7 @@ let dialogPopupBodyTextDescriptionAndInt beforeText placeholder beforeDescriptio
         let reserved = ParameterTypes.isReservedParamName name
         // Adding a parameter under a name the sheet already uses replaced the declaration and its
         // description, and rebound every instance to the new value, without saying anything.
-        let taken = name <> "" && nameIsTaken name
+        let taken = takenProblem name
         // an empty description is only flagged once the user has started naming the parameter,
         // so the popup does not open already showing an error
         let describedOrUnstarted = getText2 dialogData <> "" || name = ""
@@ -721,7 +721,7 @@ let dialogPopupBodyTextDescriptionAndInt beforeText placeholder beforeDescriptio
             span [Style [FontStyle "Italic"; Color "Red"]; Hidden goodLabelStart] [str "Name must start with a letter."]
             span [Style [FontStyle "Italic"; Color "Red"]; Hidden (goodLabelLetters || reserved || not goodLabelStart)] [str "Name can only contain letters and numbers."]
             span [Style [FontStyle "Italic"; Color "Red"]; Hidden (not reserved)] [str $"{name} is a built-in function, so cannot be a property name."]
-            span [Style [FontStyle "Italic"; Color "Red"]; Hidden (not taken)] [str $"This sheet already has a property called {name}. Edit that one to change its value."]
+            span [Style [FontStyle "Italic"; Color "Red"]; Hidden taken.IsNone] [str (Option.defaultValue "" taken)]
             br []
             br []
             beforeDescription dialogData

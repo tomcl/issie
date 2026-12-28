@@ -408,6 +408,14 @@ type CopyEnvironment = {
     Bindings: ParamBindings
     }
 
+/// The bindings a sheet's components hold their values at: its properties and, on an array component,
+/// the loop variable at 0. Copy 0 is the copy a sheet is stored as, and the one that stands for the
+/// rest wherever the design is looked at without expanding it. The simulator expands every copy.
+let inCopyZero (array: CommonTypes.ArrayInfo option) (bindings: ParamBindings) : ParamBindings =
+    match array with
+    | None -> bindings
+    | Some info -> Map.add info.LoopParam (PInt 0I) bindings
+
 /// The environments the hardware of a sheet is built in: one per copy of an array component, the
 /// loop variable set to that copy, and the one environment of any other sheet.
 ///

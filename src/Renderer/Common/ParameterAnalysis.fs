@@ -124,11 +124,10 @@ let instanceBindingExprs (parentSlots: ComponentSlotExpr) (comp: Component) (cc:
 /// so a default expression referring to an instance-bound parameter agrees with elaboration.
 /// A binding that cannot be evaluated makes its parameter unknown, never a default.
 let private childParamValues
-        (parentValues: Map<ParamName, ParamInt option>)
+        (parentBindings: ParamBindings)
         (bindingExprs: ParamBindings)
         (childDefaults: ParamBindings)
         : Map<ParamName, ParamInt option> =
-    let parentBindings = knownBindings parentValues
     let merged =
         childDefaults
         |> Map.map (fun name defExpr ->
@@ -156,6 +155,8 @@ let private childParamValues
 /// Walk the instance tree under `topSheet` and collect the instances of every sheet with the
 /// parameter values they resolve to. This is the binding walk simulation elaboration performs,
 /// without building graphs.
+/// An array component is walked as its copy 0, which stands for the others: as everywhere at design
+/// time, one value is taken to speak for the rest, and elaboration sees every copy.
 /// The walk is memoised on (sheet name, parameter values): the subtree below an instance depends
 /// only on those, so a sheet tree recurring with the same values is descended once. The VALUE
 /// SETS this produces are complete - a skipped subtree resolves identically to the one already
@@ -187,6 +188,7 @@ let analyseUnderTop (ldcs: LoadedComponent list) (topSheet: string) : SheetInsta
             | true -> acc, visited
             | false ->
                 let visited = Set.add key visited
+                let bindings = ComponentSlots.inCopyZero ldc.ArrayInfo (knownBindings values)
                 ((acc, visited), customInstances ldc)
                 ||> List.fold (fun accVisited (comp, cc) ->
                     // a sheet containing itself is an illegal design; do not recurse for ever on it
@@ -195,7 +197,7 @@ let analyseUnderTop (ldcs: LoadedComponent list) (topSheet: string) : SheetInsta
                     | false, Some childLdc ->
                         let bindingExprs = instanceBindingExprs (sheetParamSlots ldc) comp cc
                         let childDefaults = declaredParams childLdc
-                        let childValues = childParamValues values bindingExprs childDefaults
+                        let childValues = childParamValues bindings bindingExprs childDefaults
                         // a binding for a parameter the child no longer declares sets nothing, as
                         // in childParamValues and in elaboration
                         let childBound =
@@ -424,7 +426,8 @@ let propagateParameterValues (ldcs: LoadedComponent list) : LoadedComponent list
                 LCParameterSlots = Some newDefs
                 CanvasState =
                     ComponentSlots.resolveCanvasAtBindings
-                        (bindingsOf newBindings) newDefs.ParamSlots ldc.CanvasState})
+                        (ComponentSlots.inCopyZero ldc.ArrayInfo (bindingsOf newBindings))
+                        newDefs.ParamSlots ldc.CanvasState})
 
 //------------------------------------------------------------------------------------------------//
 //------------------------------ How much of the feature to show ---------------------------------//

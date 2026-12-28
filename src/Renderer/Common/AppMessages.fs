@@ -446,7 +446,7 @@ Property expressions can contain:
 
 **Values**: whole numbers of any size, and the name of any property this sheet declares. A name
 starts with a letter and continues with letters and digits. Capitals matter: `W` and `w` are different
-properties. In an array component the loop variable can be used too, and a value is checked in every copy.
+properties. In an array component the loop variable can be used too, and the simulation checks a value in every copy.
 
 **Bases**: a number may be written in hex as `0x1F` or in binary as `0b11111`, as well as in
 decimal. Useful in the boxes that take a value rather than a width - a constant's, and what a bus

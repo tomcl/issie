@@ -697,7 +697,7 @@ let tests =
                 "nothing on the child sheet depends on it"
         }
 
-        // --- the same checks on an array component, made in every copy ---
+        // --- the same checks on an array component ---
 
         test "a property of an array component can be set on an instance where a slot uses both" {
             // i was missing from the environment, so every value of w was refused as naming
@@ -708,13 +708,32 @@ let tests =
                 "i is what makes one copy differ from the next, not an undefined property"
         }
 
-        test "a value that is right in copy 0 and wrong in a later one is refused, naming the copy" {
+        test "an instance of an array component is checked in copy 0, which stands for the rest" {
             let child = arrayOf 8 [ 1, IO "SEL", "W-1-i" ] [ makeComp 1 1 1 (BusSelection(1, 0)) "SEL" ]
             let problemAt value =
                 ParameterView.instanceBindingProblem [ child ] "arr" (childBaseline child) (ParamName "W") value
-            Expect.isOk (problemAt 8I) "8 copies select bits 7 down to 0"
-            Expect.equal (problemAt 4I) (Error "In copy 4 (i = 4): LSB position must be non-negative")
-                "copy 4 would select bit -1"
+            Expect.equal (problemAt 0I) (Error "LSB position must be non-negative") "copy 0 would select bit -1"
+            Expect.isOk (problemAt 4I) "copy 4 would, which is found when the copies are made, to simulate"
+        }
+
+        test "a sheet inside an array component takes the value copy 0 gives it" {
+            // the loop variable had no value here, so the binding was taken to set nothing: the sheet
+            // was said to have no instance that set it, and was drawn at a value it never has
+            let child = widthSheet "child"
+            let array =
+                arrayOf 3 [ 1, CustomCompParam "W", "W+i+1" ] [ makeComp 1 0 1 (customOf child [] [ "O", 9 ] None) "C" ]
+            let settled =
+                ParameterAnalysis.propagateParameterValues [ array; child ] |> CanvasExtractor.syncInstancePorts
+            let widthOfArray =
+                ParameterAnalysis.declaredParams array
+                |> Map.find (ParamName "W")
+                |> function | PInt w -> w | other -> failtest $"not a number: {other}"
+            Expect.equal
+                (ParameterAnalysis.displayValues settled "arr" "child" |> Map.find (ParamName "W"))
+                (ParameterAnalysis.Values [ widthOfArray + 1I ]) "one value, copy 0's"
+            match (fst settled.Head.CanvasState).Head.Type with
+            | Custom cc -> Expect.equal cc.OutputLabels [ "O", int widthOfArray + 1 ] "and its instance has the ports to suit"
+            | other -> failtest $"not an instance: {other}"
         }
 
         test "more copies than the slots can take is a problem, in the component at fault" {

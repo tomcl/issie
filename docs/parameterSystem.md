@@ -751,13 +751,18 @@ about ONE sheet is checked when it is edited; one that depends on where the shee
 the simulator, whose walk sees every instance. The copies of an array component are the first kind:
 the copy count is a plain number on the sheet, so `ComponentSlots.componentsProblemInCopies` checks
 every copy, and stops at the first that fails: "In copy 4 (i = 4): LSB position must be
-non-negative". It is asked when a slot's box, a property's value, an instance's binding or the number
-of copies is edited, and not while drawing the sheet or the properties pane: its answer is kept with the text that was typed
+non-negative". It is asked when a slot's box, a property's value or the number of copies is edited, and not while drawing the sheet or the properties pane: its answer is kept with the text that was typed
 (`ParamBoxState.Spec`, `PopupDialogData.ValueProblem`, `ArrayCopiesEntry.Problem`).
 
-Only components with a slot that uses the loop variable are checked more than once. Where an array is
-placed inside an array the copies multiply, and past `ParameterView.Constants.maxNestedCopiesChecked`
-only the first and last of the outer copies are checked.
+Only components with a slot that uses the loop variable are checked more than once.
+
+**An instance is checked at one value.** What a sheet is given in each place it is used is the
+simulator's to check, and the copies of an array are no different from any other instances in that.
+Where the array component is the open sheet, a value given to an instance on it is checked in the copy
+the canvas shows, and in copy 0 because that is what is stored. An array component that is not the open
+sheet is taken at copy 0 (`ComponentSlots.inCopyZero`), whether it is the sheet inside the instance or
+the one that decides what a sheet inside it is shown at. So nothing at design time multiplies the copies
+of one array by those of another.
 
 ### Another copy can be looked at, and never stored
 

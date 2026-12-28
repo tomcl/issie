@@ -1050,5 +1050,154 @@ let private symbolTests =
         }
     ]
 
+//-------------------------------------------------------------------------------------------//
+//-------------------------------ARRAYS INSIDE ARRAYS----------------------------------------//
+//-------------------------------------------------------------------------------------------//
+
+/// An array component with the given loop variable, properties - each 0 where nothing sets it - and
+/// slots, laid out down the sheet.
+let private arraySheet name loop copies (props: string list) slots (comps, conns) =
+    let exprOf text = match parseExpression text with | Ok e -> e | Error msg -> failwith msg
+    let defs =
+        { DefaultBindings =
+            props |> List.map (fun p -> ParamName p, {Expression = PInt 0I; Description = p}) |> Map.ofList
+          ParamSlots =
+            slots
+            |> List.map (fun (compId, slot, text) ->
+                {CompId = ComponentId compId; CompSlot = slot}, {Expression = exprOf text; Constraints = []})
+            |> Map.ofList }
+    { makeLdc name (Some defs) (stacked comps, conns) with
+        ArrayInfo = Some { LoopParam = ParamName loop; Copies = copies } }
+
+/// An instance of the first of `sheets`, with one property set, its ports those of copy 0 of a sheet
+/// looping on `loop`: which is how one is drawn.
+let private instanceIn (loop: string) (sheets: LoadedComponent list) id label (prop: string, text: string) =
+    let child = List.head sheets
+    let bindings =
+        match parseExpression text with
+        | Ok expr -> Map [ ParamName prop, expr ]
+        | Error msg -> failwith msg
+    let env = Map [ ParamName loop, PInt 0I; ParamName "B", PInt 0I ]
+    let ins, outs = (CanvasExtractor.signatureOfInstance sheets env child.Name bindings).Value
+    makeComp id ins.Length outs.Length (customOf child ins outs (Some bindings)) label, ins, outs
+
+let private portAt label ports = ports |> List.findIndex (fun (l, _) -> l = label)
+
+/// Copy i of this drives B+i, on 8 bits.
+let private counting loop copies =
+    let k, q = makeComp 1 0 1 (Constant1(8, 0I, "0")) "K", makeComp 2 1 0 (BusOut 8) "Q"
+    arraySheet "leaf" loop copies [ "B" ] [ 1, IO "K", $"B+{loop}" ] ([ k; q ], [ conn k 0 q 0 ])
+
+/// An array of the first of `below`, copy i of it setting one property of that to `text`.
+let private arrayAround name loop copies below id (prop, text) =
+    let inner, _, outs = instanceIn loop below id "IN" (prop, text)
+    let q = makeComp (id + 1) 1 0 (BusOut (snd outs.Head)) "Q"
+    arraySheet name loop copies [ "B" ] [ id, CustomCompParam prop, text ] ([ inner; q ], [ conn inner 0 q 0 ])
+
+/// What an ordinary sheet holding one of the first of `sheets` puts out.
+let private outputOf (sheets: LoadedComponent list) binding =
+    let inner, _, outs = instanceIn "none" sheets 900 "A" binding
+    let o = makeComp 901 1 0 (Output (snd outs.Head)) "O"
+    (runParent (makeLdc "top" None (stacked [ inner; o ], [ conn inner 0 o 0 ])) sheets Map.empty)["O"]
+
+/// Bytes as one bus, the first least significant.
+let private packed (bytes: int seq) = bytes |> Seq.mapi (fun i b -> bigint b <<< (8 * i)) |> Seq.sum
+
+let private nestedTests =
+    testList "arrays inside arrays" [
+        test "each level's loop variable is its own, whatever it is called" {
+            for l1, l2, l3 in [ "i", "i", "i"; "i", "j", "k" ] do
+                let leaf = counting l1 3
+                let mid = arrayAround "mid" l2 4 [ leaf ] 10 ("B", $"B+{l2}*3")
+                let outer = arrayAround "outer" l3 2 [ mid; leaf ] 20 ("B", $"B+{l3}*12")
+                Expect.equal (outputOf [ mid; leaf ] ("B", "5")) (packed [ 5 .. 16 ]) $"4 of 3, on {l2} and {l1}"
+                Expect.equal (outputOf [ outer; mid; leaf ] ("B", "5")) (packed [ 5 .. 28 ])
+                    $"2 of 4 of 3, on {l3}, {l2} and {l1}"
+        }
+
+        test "a property may have the name of the loop variable outside" {
+            let k, q = makeComp 1 0 1 (Constant1(8, 0I, "0")) "K", makeComp 2 1 0 (BusOut 8) "Q"
+            let leaf = arraySheet "leaf" "j" 4 [ "i" ] [ 1, IO "K", "i*4+j" ] ([ k; q ], [ conn k 0 q 0 ])
+            let mid = arrayAround "mid" "i" 3 [ leaf ] 10 ("i", "i")
+            Expect.equal (outputOf [ mid; leaf ] ("B", "0")) (packed [ 0 .. 11 ]) "copy i of one sets i of the other"
+        }
+
+        test "an array of adders that are arrays of bits adds, the carry on one name throughout" {
+            let input id width label = makeComp id 0 1 (Input1(width, None)) label
+            for outer, inner in [ 2, 2; 3, 1; 1, 3 ] do
+                let bits = outer * inner
+                let a, b, cIn = input 1 8 "A", input 2 8 "B", makeComp 3 0 1 (JoinIn(1, 0)) "C"
+                let aBit, bBit = makeComp 4 1 1 (BusSelection(1, 0)) "AB", makeComp 5 1 1 (BusSelection(1, 0)) "BB"
+                let add = makeComp 6 3 2 (NbitsAdder 1) "FA"
+                let sum, cOut = makeComp 7 1 0 (BusOut 1) "S", makeComp 8 1 0 (JoinOut(1, 1)) "C"
+                let slice =
+                    arraySheet "slice" "i" inner [ "L" ]
+                        [ 4, IO "AB", "L+i"; 5, IO "BB", "L+i"; 3, JoinNum, "i"; 8, JoinNum, "i+1" ]
+                        ([ a; b; cIn; aBit; bBit; add; sum; cOut ],
+                         [ conn a 0 aBit 0; conn b 0 bBit 0; conn cIn 0 add 0; conn aBit 0 add 1
+                           conn bBit 0 add 2; conn add 0 sum 0; conn add 1 cOut 0 ])
+                let sl, slIns, slOuts = instanceIn "i" [ slice ] 30 "SL" ("L", $"i*{inner}")
+                let a, b, cIn = input 31 8 "A", input 32 8 "B", makeComp 33 0 1 (JoinIn(1, 0)) "C"
+                let sum, cOut = makeComp 34 1 0 (BusOut inner) "S", makeComp 35 1 0 (JoinOut(1, 1)) "C"
+                let adder =
+                    arraySheet "adder" "i" outer []
+                        [ 30, CustomCompParam "L", $"i*{inner}"; 33, JoinNum, "i"; 35, JoinNum, "i+1" ]
+                        ([ a; b; cIn; sl; sum; cOut ],
+                         [ conn a 0 sl (portAt "A" slIns); conn b 0 sl (portAt "B" slIns)
+                           conn cIn 0 sl (portAt "C_in_0" slIns)
+                           conn sl (portAt "S" slOuts) sum 0; conn sl (portAt $"C_out_{inner}" slOuts) cOut 0 ])
+                let ad, ins, outs = instanceIn "none" [ adder; slice ] 40 "ADD" ("L", "0")
+                let x, y, ci = input 41 8 "X", input 42 8 "Y", input 43 1 "CI"
+                let o, co = makeComp 44 1 0 (Output bits) "O", makeComp 45 1 0 (Output 1) "CO"
+                let top =
+                    makeLdc "top" None
+                        (stacked [ x; y; ci; ad; o; co ],
+                         [ conn x 0 ad (portAt "A" ins); conn y 0 ad (portAt "B" ins); conn ci 0 ad (portAt "C_in_0" ins)
+                           conn ad (portAt "S" outs) o 0; conn ad (portAt $"C_out_{outer}" outs) co 0 ])
+                let limit = (1 <<< bits) - 1
+                for p, q, c in [ 0, 0, 1; limit, 0, 1; limit, limit, 0; limit, limit, 1; 5 % (limit + 1), 6 % (limit + 1), 0 ] do
+                    let got = runParent top [ adder; slice ] (Map [ "X", bigint p; "Y", bigint q; "CI", bigint c ])
+                    let total = p + q + c
+                    Expect.equal (got["O"], got["CO"]) (bigint (total &&& limit), bigint (total >>> bits))
+                        $"{outer} of {inner} bits: {p} + {q} + {c}"
+        }
+
+        test "the sheet inside may be a different width in every copy" {
+            // copy i holds an array of 2 whose copies each drive i+1 on i+1 bits
+            let k, q = makeComp 1 0 1 (Constant1(1, 1I, "1")) "K", makeComp 2 1 0 (BusOut 1) "Q"
+            let leaf =
+                arraySheet "leaf" "i" 2 [ "W" ] [ 1, IO "K", "W"; 1, Buswidth, "W"; 2, IO "Q", "W" ]
+                    ([ k; q ], [ conn k 0 q 0 ])
+            let inner, _, _ = instanceIn "i" [ leaf ] 50 "IN" ("W", "i+1")
+            let same, q = makeComp 51 1 1 (BusCompare1(2, 0I, "0")) "E", makeComp 52 1 0 (BusOut 1) "Q"
+            let varying =
+                arraySheet "varying" "i" 4 [ "B" ]
+                    [ 50, CustomCompParam "W", "i+1"; 51, Buswidth, "2*(i+1)"; 51, IO "E", "(i+1)*((1<<(i+1))+1)" ]
+                    ([ inner; same; q ], [ conn inner 0 same 0; conn same 0 q 0 ])
+            Expect.equal (outputOf [ varying; leaf ] ("B", "0")) 15I "all four copies compare equal"
+        }
+
+        test "an array that contains itself is a loop, and one too big to hold is refused" {
+            let errorOf (sheets: LoadedComponent list) =
+                let inner = makeComp 900 0 0 (customOf sheets.Head [] [] None) "A"
+                let top = makeLdc "top" None ([ inner ], [])
+                match Simulator.startCircuitSimulation maxArraySize top.Name top.CanvasState (top :: sheets) with
+                | Error e -> e.ErrType
+                | Ok _ -> failtest "it was simulated"
+            let holding name copies (child: LoadedComponent) id =
+                arraySheet name "i" copies [] [] ([ makeComp id 0 0 (customOf child [] [] None) "IN" ], [])
+            let empty = arraySheet "itself" "i" 2 [] [] ([], [])
+            match errorOf [ holding "itself" 2 empty 1 ] with
+            | CycleDetected _ -> ()
+            | other -> failtest $"not reported as a loop: {other}"
+            let k, v = makeComp 1 0 1 (Constant1(1, 1I, "1")) "K", makeComp 2 1 0 (Viewer 1) "V"
+            let leaf = arraySheet "leaf" "i" 1024 [] [] ([ k; v ], [ conn k 0 v 0 ])
+            let mid = holding "mid" 1024 leaf 10
+            match errorOf [ holding "outer" 1024 mid 20; mid; leaf ] with
+            | GenericSimError message -> Expect.stringContains message "components" "it says how big it would be"
+            | other -> failtest $"not refused for its size: {other}"
+        }
+    ]
+
 let tests =
-    testList "ArraySheets" [ joinTests; outlineTests; expansionTests; refusalTests; instanceTests; symbolTests ]
+    testList "ArraySheets" [ joinTests; outlineTests; expansionTests; nestedTests; refusalTests; instanceTests; symbolTests ]

@@ -508,7 +508,8 @@ let syncInstancePorts (ldcs: LoadedComponent list) : LoadedComponent list =
     ldcs
     |> List.map (fun parentLdc ->
         let defs = parametersOf parentLdc
-        let parentBindings = bindingsOf defs.DefaultBindings
+        let parentBindings =
+            bindingsOf defs.DefaultBindings |> ComponentSlots.inCopyZero parentLdc.ArrayInfo
         let comps, conns = parentLdc.CanvasState
         let resize (comp: Component) =
             match comp.Type with

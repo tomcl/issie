@@ -67,15 +67,7 @@ let defaultBindingsOfModel_ = lcParameterInfoOfModel_ >?> defaultBindings_
 /// defaults: setting a property evaluates every slot against the value just typed, and doing that
 /// without the loop variable skipped exactly the slots the array feature exists for.
 let withLoopVariable (model: Model) (bindings: ParamBindings) : ParamBindings =
-    match model.CurrentProj with
-    | None -> bindings
-    | Some proj ->
-        proj.LoadedComponents
-        |> List.tryFind (fun ldc -> ldc.Name = proj.OpenFileName)
-        |> Option.bind (fun ldc -> ldc.ArrayInfo)
-        |> function
-           | None -> bindings
-           | Some info -> bindings |> Map.add info.LoopParam (PInt 0I)
+    ComponentSlots.inCopyZero (ModelHelpers.openSheetArrayInfo model) bindings
 
 let paramBindingsOfModel (model: Model) : ParamBindings =
     model
@@ -83,11 +75,6 @@ let paramBindingsOfModel (model: Model) : ParamBindings =
     |> Option.defaultValue Map.empty
     |> bindingsOf
     |> withLoopVariable model
-
-module Constants =
-    /// The most copies of an array component inside another that are checked as a value is typed:
-    /// the copies of the one times the copies of the other. See instanceExprProblem.
-    let maxNestedCopiesChecked = 4096
 
 let modelToSymbols = sheet_ >-> SheetT.wire_ >-> BusWireT.symbol_ >-> SymbolT.symbols_
 
@@ -314,16 +301,19 @@ let instanceBindingProblem
             |> Map.ofList
         // as elsewhere, only the first problem: one bad value usually breaks the same bound on
         // several components, and a column of repeated sentences reads as noise
-        match ComponentSlots.componentsProblemInCopies
-                childLdc.ArrayInfo bindings (ParameterTypes.slotsUsingParam name slots) slots
+        match ComponentSlots.componentsProblem
+                (ComponentSlots.inCopyZero childLdc.ArrayInfo bindings)
+                (ParameterTypes.slotsUsingParam name slots) slots
                 (fun compId -> Map.tryFind compId typeOfComp) with
         | None -> Ok ()
-        | Some (_, err) -> Error err
+        | Some err -> Error err
 
-/// As instanceBindingProblem, for the EXPRESSION an instance on the open sheet binds a parameter
-/// to. Where the open sheet is an array component the expression may name its loop variable, so
-/// each copy may give the child a different value and every one is checked - but only once for each
-/// different set of values, which for an expression that does not use the loop variable is one.
+/// As instanceBindingProblem, for the EXPRESSION an instance on the open sheet binds a parameter to.
+///
+/// Where the open sheet is an array component the expression may name its loop variable. It is checked
+/// in the copy the canvas shows, which is the one the user is looking at, and in copy 0, which is the
+/// one the sheet is stored as. Not in every copy: what an instance is given in each place it is used
+/// is the simulator's to check, for copies as for any other instances.
 ///
 /// `childBindingsAt` is what the child sheet resolves at, given the environment of one copy.
 let instanceExprProblem
@@ -334,39 +324,29 @@ let instanceExprProblem
         (name: ParamName)
         (expr: ParamExpression)
         : Result<unit, ParamError> =
-    let childCopies =
-        ldcs
-        |> List.tryFind (fun ldc -> ldc.Name = childSheet)
-        |> Option.bind (fun ldc -> ldc.ArrayInfo)
-        |> Option.map copiesOfArray
-        |> Option.defaultValue 1
-    let candidates =
-        ComponentSlots.copyEnvironments (ModelHelpers.openSheetArrayInfo model) (paramBindingsOfModel model)
-        |> Seq.map (fun env ->
-            env, ParameterTypes.evaluateParamExpression env.Bindings expr, childBindingsAt env.Bindings)
-        |> List.ofSeq
-        |> List.distinctBy (fun (_, value, bindings) -> value, Map.toList (Map.remove name bindings))
-    // An array inside an array multiplies the two counts. Past a point only the first and last
-    // copies out here are checked, which is where a value that grows or shrinks goes wrong; the
-    // simulator's walk sees the rest.
-    let checkedHere =
-        match List.length candidates * childCopies > Constants.maxNestedCopiesChecked with
-        | true -> [List.head candidates; List.last candidates]
-        | false -> candidates
+    let environments: ComponentSlots.CopyEnvironment list =
+        let bindings = paramBindingsOfModel model
+        match ModelHelpers.arrayCopyShown model with
+        | None -> [{Copy = None; Bindings = bindings}]
+        | Some (info, shown) ->
+            List.distinct [shown; 0]
+            |> List.map (fun copy ->
+                { Copy = Some (info.LoopParam, copy)
+                  Bindings = Map.add info.LoopParam (PInt (bigint copy)) bindings })
+    /// named where the copies differ: an expression without the loop variable is wrong in them all
     let describe env message =
-        match candidates with
-        | [_] -> message
-        | _ -> ComponentSlots.inCopy env message
-    checkedHere
-    |> List.tryPick (fun (env, value, bindings) ->
-        value
-        |> Result.bind (instanceBindingProblem ldcs childSheet bindings name)
+        match ModelHelpers.openSheetArrayInfo model with
+        | Some info when List.contains info.LoopParam (ParameterTypes.paramNamesOfExpr expr) ->
+            ComponentSlots.inCopy env message
+        | _ -> message
+    environments
+    |> List.tryPick (fun env ->
+        ParameterTypes.evaluateParamExpression env.Bindings expr
+        |> Result.bind (instanceBindingProblem ldcs childSheet (childBindingsAt env.Bindings) name)
         |> function
            | Ok () -> None
-           | Error message -> Some (describe env message))
-    |> function
-       | None -> Ok ()
-       | Some message -> Error message
+           | Error message -> Some (Error (describe env message)))
+    |> Option.defaultValue (Ok ())
 
 /// The open sheet's slots, without those of components that have been deleted from it: a slot whose
 /// component has gone stays, in case the deletion is undone, until the sheet is saved.

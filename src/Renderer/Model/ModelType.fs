@@ -113,6 +113,14 @@ type ImportDecision =
     | Overwrite
     | Rename
 
+/// What is being typed in an array component's Copies box, until it is entered.
+type ArrayCopiesEntry = {
+    /// The sheet it is being typed on
+    OnSheet: string
+    Typed: string
+    Problem: string option
+}
+
 /// Possible fields that may (or may not) be used in a dialog popup.
 type PopupDialogData = {
     Text : string option;
@@ -137,6 +145,13 @@ type PopupDialogData = {
     IntList: int list option;
     IntList2: int list option;
     DialogState: ParamBoxDialogState option
+    /// What is wrong with the value typed in the Edit property dialog, worked out when it is typed:
+    /// on an array component it is checked in every copy, which is not work for a redraw.
+    ValueProblem: string option
+    /// The properties of an instance being placed whose "Connect" button has been pressed. What
+    /// that takes on the enclosing sheets is done when the instance is placed, so that cancelling
+    /// changes nothing.
+    PropertiesToConnect: Set<ParameterTypes.ParamName>
 }
 
 let text_ = Lens.create (fun a -> a.Text) (fun s a -> {a with Text = s})
@@ -160,6 +175,8 @@ let verilogErrors_ = Lens.create (fun a -> a.VerilogErrors) (fun s a -> {a with 
 let badLabel_ = Lens.create (fun a -> a.BadLabel) (fun s a -> {a with BadLabel = s})
 let intlist_ = Lens.create (fun a -> a.IntList) (fun s a -> {a with IntList = s})
 let intlist2_ = Lens.create (fun a -> a.IntList2) (fun s a -> {a with IntList2 = s})
+let valueProblem_ = Lens.create (fun a -> a.ValueProblem) (fun s a -> {a with ValueProblem = s})
+let propertiesToConnect_ = Lens.create (fun a -> a.PropertiesToConnect) (fun s a -> {a with PropertiesToConnect = s})
 let paramCompSpec_ = Lens.create (fun a -> a.DialogState) (fun s a -> {a with DialogState = s})
 /// Which dropdown on the renderer's own menu bar is open.
 /// Edit and View hold what used to be on the Electron menus of the same names.
@@ -832,6 +849,8 @@ type Msg =
     /// (SimulateWithProgressBar), which nothing can interleave with.
     | StartStepRun of SimulationProgress
     | SetSelectedComponentMemoryLocation of bigint * bigint
+    /// A paste the user has agreed to in the popup PasteCheck.ask put up instead of doing it.
+    | PasteConfirmed of DrawModelType.SheetT.Msg
     | CloseDiagramNotification
     | SetSimulationNotification of ((Msg -> unit) -> ReactElement)
     | CloseSimulationNotification
@@ -998,6 +1017,18 @@ type RunData = {
 type DragAddition =
     | PlacedFromCatalogue of ComponentId list
     | PastedFromClipboard of ComponentId list
+
+/// What is copied along with components besides their symbols: the expressions their properties
+/// were set to, and what the names in those meant on the sheet they were on.
+///
+/// As they were when copied, because by the time it is pasted the original may have been edited or
+/// deleted, and the sheet it was on need not be the open one. See PasteCheck.
+type CopiedParams = {
+    Slots: ParameterTypes.ComponentSlotExpr
+    Bindings: ParameterTypes.ParamBindings
+    /// the loop variable, where that sheet was an array component
+    LoopParam: ParameterTypes.ParamName option
+}
 
 /// What a catalogue drag draws following the cursor.
 type DragGhost =
@@ -1178,6 +1209,11 @@ type Model = {
     /// How the components of an in-progress drag were added, if they were. Set when the drag
     /// starts and consumed when it settles; None the rest of the time.
     PendingDragAddition : DragAddition option
+    /// The parameter side of the draw block's clipboard. Written by UpdateHelpers.sheetMsg.
+    CopiedParams : CopiedParams
+    /// Which copy of an array component the canvas draws. View state only: 0 whenever a sheet is
+    /// opened, and never saved. Read it through ModelHelpers.arrayCopyShown.
+    ArrayCopyToShow : int
     /// A catalogue item being dragged onto the canvas, or the position one was dropped at. None
     /// whenever no such gesture is in flight, which is nearly always.
     DragPlacement : DragPlacement option
@@ -1209,7 +1245,10 @@ type Model = {
     ///
     /// The sheet's name goes with the text so that a half-typed number cannot be shown on some
     /// other sheet's box: leaving a sheet is not something the box gets told about.
-    ArrayCopiesTyped : (string * string) option
+    ///
+    /// What is wrong with the number goes with it, worked out as it is typed: it is checked in
+    /// every copy the sheet would then have, which is not work for a redraw.
+    ArrayCopiesTyped : ArrayCopiesEntry option
     /// Whether the sheets of placed library components appear in the Sheets menu. False at
     /// startup and not settable from the ordinary UI: a library component is meant to be one
     /// thing, and seeing its innards listed beside the user's own sheets is confusing rather
@@ -1383,6 +1422,8 @@ let userData_ = Lens.create (fun a -> a.UserData) (fun s a -> {a with UserData =
 let uISheetTrail_ = Lens.create (fun a -> a.UISheetTrail) (fun s a -> {a with UISheetTrail = s})
 let savedSheetIsOutOfDate_ = Lens.create (fun a -> a.SavedSheetIsOutOfDate) (fun s a -> {a with SavedSheetIsOutOfDate = s})
 let pendingDragAddition_ = Lens.create (fun a -> a.PendingDragAddition) (fun s a -> {a with PendingDragAddition = s})
+let copiedParams_ = Lens.create (fun a -> a.CopiedParams) (fun s a -> {a with CopiedParams = s})
+let arrayCopyToShow_ = Lens.create (fun a -> a.ArrayCopyToShow) (fun s a -> {a with ArrayCopyToShow = s})
 let dragPlacement_ = Lens.create (fun a -> a.DragPlacement) (fun s a -> {a with DragPlacement = s})
 let projectBrowser_ = Lens.create (fun a -> a.ProjectBrowser) (fun s a -> {a with ProjectBrowser = s})
 let topSheetChoiceDeclined_ = Lens.create (fun a -> a.TopSheetChoiceDeclined) (fun s a -> {a with TopSheetChoiceDeclined = s})

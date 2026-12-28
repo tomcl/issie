@@ -264,7 +264,7 @@ let constraintsFor (slot: CompSlotName) (compType: ComponentType) : ParamConstra
         // buses like any other - so both take the ordinary width bounds, named so that a message
         // says which of the two was too large.
         | MemoryAddressWidth, _ -> widthConstraints "Address width"
-        | MemoryWordWidth, _ -> widthConstraints "Word width"
+        | MemoryWordWidth, _ -> widthConstraints "Data width"
         // which channel a join uses. Non-negative, and that is the whole bound: a channel number is
         // not a width, 0 is an ordinary value for one, and a number past the last copy is how a
         // chain's far end is left unmatched. Refusing negatives here is what keeps every derived
@@ -343,6 +343,44 @@ let resolveComponent
        | None -> Ok resolved
        | Some problem -> Error problem
 
+/// What componentsProblem and componentsProblemInCopies ask of one environment: the component at
+/// fault, and the bound it breaks. The slots are sorted into components before the bindings are
+/// given, so that asking it of every copy of an array sorts them once.
+let private problemsAt
+        (reached: (ParamSlot * ConstrainedExpr) list)
+        (allSlots: ComponentSlotExpr)
+        (typeOf: ComponentId -> ComponentType option)
+        : ParamBindings -> (ComponentId * string) option =
+    let reachedIds = reached |> List.map (fun (slot, _) -> slot.CompId) |> List.distinct
+    let slotsByComp = allSlots |> Map.toList |> List.groupBy (fun (slot, _) -> slot.CompId) |> Map.ofList
+    let components =
+        reachedIds
+        |> List.choose (fun compId ->
+            typeOf compId
+            |> Option.map (fun compType ->
+                compId, compType, Map.tryFind compId slotsByComp |> Option.defaultValue []))
+    fun bindings ->
+        // an expression the box's value makes impossible to work out is itself the problem
+        let unevaluable =
+            reached
+            |> List.tryPick (fun (slot, exprSpec) ->
+                match evaluateParamExpression bindings exprSpec.Expression with
+                | Error err -> Some (slot.CompId, $"This value could not be worked out. {err}")
+                | Ok _ -> None)
+        let outOfBounds () =
+            components
+            |> List.tryPick (fun (compId, compType, slots) ->
+                slots
+                |> List.choose (fun (slot, exprSpec) ->
+                    evaluateParamExpression bindings exprSpec.Expression
+                    |> Result.toOption
+                    |> Option.map (fun value -> slot.CompSlot, value))
+                |> fun slotValues -> resolveComponent slotValues compType
+                |> function
+                   | Ok _ -> None
+                   | Error problem -> Some (compId, problem.Message))
+        unevaluable |> Option.orElseWith outOfBounds
+
 /// The first bound broken, at these bindings, by a component that `reached` names a slot of - in the
 /// words its author wrote. None when every one of those components can take its values.
 ///
@@ -361,34 +399,64 @@ let componentsProblem
         (allSlots: ComponentSlotExpr)
         (typeOf: ComponentId -> ComponentType option)
         : string option =
-    // an expression the box's value makes impossible to work out is itself the problem
-    let unevaluable =
-        reached
-        |> List.tryPick (fun (_, exprSpec) ->
-            match evaluateParamExpression bindings exprSpec.Expression with
-            | Error err -> Some $"This value could not be worked out. {err}"
-            | Ok _ -> None)
-    let outOfBounds () =
-        reached
-        |> List.map (fun (slot, _) -> slot.CompId)
-        |> List.distinct
-        |> List.tryPick (fun compId ->
-            typeOf compId
-            |> Option.bind (fun compType ->
-                allSlots
-                |> Map.toList
-                |> List.filter (fun (slot, _) -> slot.CompId = compId)
-                |> List.choose (fun (slot, exprSpec) ->
-                    evaluateParamExpression bindings exprSpec.Expression
-                    |> Result.toOption
-                    |> Option.map (fun value -> slot.CompSlot, value))
-                |> fun slotValues -> resolveComponent slotValues compType
-                |> function
-                   | Ok _ -> None
-                   | Error problem -> Some problem.Message))
-    match unevaluable with
-    | Some message -> Some message
-    | None -> outOfBounds ()
+    problemsAt reached allSlots typeOf bindings |> Option.map snd
+
+/// Which copy of an array component an environment is for: None on an ordinary sheet, which has
+/// only itself.
+type CopyEnvironment = {
+    Copy: (ParamName * int) option
+    Bindings: ParamBindings
+    }
+
+/// The environments the hardware of a sheet is built in: one per copy of an array component, the
+/// loop variable set to that copy, and the one environment of any other sheet.
+///
+/// A sequence, so that a check which stops at the first copy that fails builds no more of them.
+let copyEnvironments (array: CommonTypes.ArrayInfo option) (bindings: ParamBindings) : CopyEnvironment seq =
+    match array with
+    | None -> Seq.singleton {Copy = None; Bindings = bindings}
+    | Some info ->
+        // a count out of range is reported as itself; it must not be walked
+        let copies = CommonTypes.copiesOfArray info |> max 1 |> min CommonTypes.Constants.maxArrayCopies
+        Seq.init copies (fun copy ->
+            { Copy = Some (info.LoopParam, copy)
+              Bindings = Map.add info.LoopParam (PInt (bigint copy)) bindings })
+
+/// A complaint, saying which copy it is about.
+let inCopy (env: CopyEnvironment) (message: string) : string =
+    match env.Copy with
+    | None -> message
+    | Some (ParamName loop, copy) -> $"In copy {copy} ({loop} = {copy}): {message}"
+
+/// As componentsProblem, for a sheet that may be an array component: every copy is checked, and
+/// the component at fault is named.
+///
+/// Design-time, because it is a fact about ONE sheet: the copy count is a plain number on it, so
+/// nothing here walks the design. What values an instance further up gives is the simulator's
+/// walk to check, as it is for every sheet. A component none of whose slots uses the loop variable
+/// is the same in every copy, so it is checked once. Run on an edit, never while drawing.
+let componentsProblemInCopies
+        (array: CommonTypes.ArrayInfo option)
+        (bindings: ParamBindings)
+        (reached: (ParamSlot * ConstrainedExpr) list)
+        (allSlots: ComponentSlotExpr)
+        (typeOf: ComponentId -> ComponentType option)
+        : (ComponentId * string) option =
+    match array with
+    | None -> problemsAt reached allSlots typeOf bindings
+    | Some info ->
+        let varyingIds =
+            slotsUsingParam info.LoopParam allSlots |> List.map (fun (slot, _) -> slot.CompId) |> Set.ofList
+        let varying, steady = reached |> List.partition (fun (slot, _) -> Set.contains slot.CompId varyingIds)
+        problemsAt steady allSlots typeOf (Map.add info.LoopParam (PInt 0I) bindings)
+        |> Option.orElseWith (fun () ->
+            match varying with
+            | [] -> None
+            | _ ->
+                let check = problemsAt varying allSlots typeOf
+                copyEnvironments array bindings
+                |> Seq.tryPick (fun env ->
+                    check env.Bindings |> Option.map (fun (compId, message) -> compId, inCopy env message)))
 
 /// A sheet's canvas with every parameterised slot resolved at the given bindings, and the components
 /// that could not be resolved because a value broke a bound of its slot.

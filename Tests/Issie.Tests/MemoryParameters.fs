@@ -77,7 +77,7 @@ let tests =
             Expect.isTrue (messages addressBounds |> List.forall (fun m -> m.Contains "Address width"))
                 "and a message names which of the two widths it is about"
             let wordBounds = ComponentSlots.constraintsFor MemoryWordWidth (RAM1 (mem 4 8 []))
-            Expect.isTrue (messages wordBounds |> List.forall (fun m -> m.Contains "Word width"))
+            Expect.isTrue (messages wordBounds |> List.forall (fun m -> m.Contains "Data width"))
                 "as does the other"
         }
 

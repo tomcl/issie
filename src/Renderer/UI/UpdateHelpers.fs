@@ -191,6 +191,7 @@ let shortDisplayMsg (msg:Msg) =
     | SimulateWithProgressBar _ -> None
     | StartStepRun p -> Some $"StartStepRun {p.InitialClock}->{p.FinalClock}"
     | SetSelectedComponentMemoryLocation _ -> Some "SetSelectedComponentMemoryLocation"
+    | PasteConfirmed _
     | CloseDiagramNotification
     | SetSimulationNotification _ 
     | CloseSimulationNotification
@@ -1084,7 +1085,13 @@ let getLastMouseMsg msgQueue =
 
 let sheetMsg sMsg model =
     let sModel, sCmd = SheetUpdate.update sMsg model
-    let model' = {sModel with SavedSheetIsOutOfDate = currentSheetIsOutOfDate sModel}
+    let model' =
+        {sModel with SavedSheetIsOutOfDate = currentSheetIsOutOfDate sModel}
+        |> match sMsg, model.ReadOnlyBaseline with
+           // nothing is copied out of a read-only sheet, so the clipboard still holds what it did
+           | SheetT.KeyPress SheetT.KeyboardMsg.CtrlC, None ->
+               set copiedParams_ (PasteCheck.paramsOfCopy model.Sheet.SelectedComponents model)
+           | _ -> id
     // A placement or paste is committed when the drag-and-drop action settles back to idle:
     // the one funnel through which every way of adding components passes. Custom component
     // instances added this way may have unbound parameters worth offering to bind to the top,
@@ -1099,7 +1106,8 @@ let sheetMsg sMsg model =
         | previous, SheetT.DragAndDrop when (match previous with | SheetT.DragAndDrop -> false | _ -> true) ->
             let pending =
                 match sMsg with
-                | SheetT.KeyPress SheetT.KeyboardMsg.CtrlV ->
+                | SheetT.KeyPress SheetT.KeyboardMsg.CtrlV
+                | SheetT.PasteArray _ ->
                     Some (PastedFromClipboard model'.Sheet.SelectedComponents)
                 | _ ->
                     // an existing selection re-entered drag-and-drop (error revert, undo
@@ -1111,20 +1119,28 @@ let sheetMsg sMsg model =
             // pasteSymbols creates its new symbols from copiedSymbolsInPasteOrder and returns
             // their ids in that same order, so the two lists pair up positionally; if that ever
             // stops holding, the length check leaves the copies unparameterised rather than
-            // giving them the wrong expressions.
+            // giving them the wrong expressions. An array is that list once for each copy.
             // A catalogue placement needs nothing here: its parameters were asked for before the
             // component was created.
             let pasteCmd =
                 match model'.PendingDragAddition with
                 | Some (PastedFromClipboard pastedIds) ->
                     let sourceIds = BlockHelpers.getCopiedSymbols model'.Sheet.Wire.Symbol
-                    match List.length sourceIds = List.length pastedIds with
+                    match sourceIds.Length > 0 && pastedIds.Length % sourceIds.Length = 0 with
                     | false -> Cmd.none
                     | true ->
-                        List.zip sourceIds pastedIds
-                        |> ParameterView.copyParamSlotsToPastedComponents
-                        |> UpdateModel
-                        |> Cmd.ofMsg
+                        let copySlots =
+                            pastedIds
+                            |> List.chunkBySize sourceIds.Length
+                            |> List.collect (List.zip sourceIds)
+                            |> PasteCheck.copyParamSlotsToPastedComponents
+                            |> UpdateModel
+                            |> Cmd.ofMsg
+                        // A component arrives at the values it had when it was copied, and its
+                        // expressions may come to something else here and now.
+                        match Map.isEmpty model'.CopiedParams.Slots with
+                        | true -> copySlots
+                        | false -> Cmd.batch [copySlots; Cmd.ofMsg PropagateParameters]
                 | _ -> Cmd.none
             model' |> set pendingDragAddition_ None, pasteCmd
         | _ -> model', Cmd.none

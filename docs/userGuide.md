@@ -336,14 +336,14 @@ Building the same sheet twice at two different bus widths is a waste. Instead, g
 
 - De-select everything and open the **Properties** tab. This shows the properties of the sheet
   itself rather than of a component.
-- Click `Add Parameter`, give it a name (say `WIDTH`), say what it means, and give it a default
+- Click `Add Property` (Issie calls a parameter a **property** of the sheet), give it a name (say `WIDTH`), say what it means, and give it a default
   value. The description is compulsory — the whole point is that the next person to use your sheet
   can tell what the parameter is for.
 - Now, in the properties of any component on the sheet, an integer field such as a bus width or a
   constant value can be written as an expression in the parameters: `WIDTH`, `WIDTH + 1`,
   `WIDTH * 2`. The sheet is drawn at the values its parameters currently take.
-- You can attach minimum and maximum constraints, each with your own wording for what a user should
-  do if they violate it.
+- Issie checks every value against what the component can take - a width must be at least 1, a
+  constant must fit its width - and says what is wrong beside the box.
 
 When the sheet is placed as a custom component in another sheet, ISSIE asks what values that
 **instance** should use. Two instances of the same sheet may legitimately have different port
@@ -367,10 +367,15 @@ count and loop variable, and the two can then be changed apart.
 Once made, an array component is placed like any other sheet, from **This project** in the
 Catalogue: it is a sheet, and its array settings are a property of that sheet.
 
-It then has a sheet of its own, in the Sheets menu, which is where you draw the one copy. Its
+It then has a sheet of its own, in the Sheet menu, which is where you draw the one copy. Its
 Properties pane holds the number of **Copies**, and its loop variable - `i` by default - counts from
 0 to one less than that. Write `i` in any property box and one copy differs from the next: copy 3
-selects bit 3 of a bus where copy 0 selects bit 0. The sheet pill says how many copies it is.
+selects bit 3 of a bus where copy 0 selects bit 0.
+
+At the top right of the canvas is how many copies there are, and which one you are looking at. Choose
+another from the list and the sheet shows that copy's values, with its wires in red if their widths do
+not match in that copy. This changes only what is shown: there is one drawing, and an edit changes
+every copy.
 
 The copies have to join up, and while an array component is the sheet you are looking at, the
 **Array components** section of the Catalogue grows four more components for saying how:
@@ -395,6 +400,10 @@ Two components you already know change meaning on an array component: an ordinar
 Place the array component on another sheet from the Catalogue, and it has all of those ports. In the
 waveform viewer it appears as its own ports plus one instance per copy, which you can open and probe
 like any other sub-sheet.
+
+If you paste components onto a sheet that does not define a name used in one of their property boxes -
+the loop variable, say, on an ordinary sheet - ISSIE lists the expressions affected and the number each
+would become, and asks before pasting.
 
 Two rules worth knowing before you meet them as error messages. A channel number may mention the
 loop variable and nothing else - which joins are left loose decides the component's ports, so it

@@ -236,6 +236,12 @@ let openSheetArrayInfo (model: Model) : ArrayInfo option =
         |> List.tryFind (fun ldc -> ldc.Name = p.OpenFileName)
         |> Option.bind (fun ldc -> ldc.ArrayInfo))
 
+/// Which copy of the open sheet the canvas is showing, with its array settings, where it is an array
+/// component. The last copy where there are now fewer than the one chosen.
+let arrayCopyShown (model: Model) : (ArrayInfo * int) option =
+    openSheetArrayInfo model
+    |> Option.map (fun info -> info, model.ArrayCopyToShow |> min (copiesOfArray info - 1) |> max 0)
+
 /// Whether a component type may only be placed on an array design sheet, and so must be refused
 /// anywhere else. The four of them are the IO that says how an array sheet's copies join up; on an
 /// ordinary sheet there are no copies for them to mean anything about.

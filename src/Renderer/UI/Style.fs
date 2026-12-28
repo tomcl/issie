@@ -235,6 +235,64 @@ let canvasSheetKindStyle (colours: SheetKindColours) = Style [
     WhiteSpace WhiteSpaceOptions.Nowrap
 ]
 
+/// The two top corners of the canvas: what kind of sheet it is on the left, and the array copy
+/// control on the right.
+let canvasTopCornersStyle = Style [
+    AlignSelf AlignSelfOptions.Stretch
+    Display DisplayOptions.Flex
+    JustifyContent "space-between"
+    AlignItems AlignItemsOptions.FlexStart
+]
+
+/// The array copy control. Unlike the rest of what is over the top of the canvas it is something to
+/// press, so it takes the mouse, and its background is nearly solid: it is read as well as glanced
+/// at.
+let canvasArrayCopyStyle = Style [
+    CSSProp.PointerEvents "auto"
+    Display DisplayOptions.Flex
+    AlignItems AlignItemsOptions.Center
+    Padding "3px 4px 3px 8px"
+    BorderRadius "4px"
+    FontSize "12px"
+    FontWeight "600"
+    Color arraySheetColours.Text
+    BackgroundColor "rgba(236,230,248,0.94)"
+    Border ("1px solid " + arraySheetColours.Border)
+    WhiteSpace WhiteSpaceOptions.Nowrap
+]
+
+/// The control with what is wrong in that copy, if anything, under it. The margin on the right clears
+/// the canvas's scroll bar.
+let canvasArrayCopyColumnStyle = Style [
+    Display DisplayOptions.Flex
+    FlexDirection "column"
+    AlignItems AlignItemsOptions.FlexEnd
+    MarginTop "6px"
+    MarginRight "26px"
+]
+
+let canvasArrayCopyProblemStyle = Style [
+    MarginTop "4px"
+    MaxWidth "360px"
+    Padding "3px 8px"
+    BorderRadius "4px"
+    FontSize "12px"
+    Color "#a11212"
+    BackgroundColor "rgba(255,236,236,0.94)"
+    Border "1px solid rgba(200,40,40,0.5)"
+]
+
+let canvasArrayCopySelectStyle = Style [
+    MarginLeft "5px"
+    Padding "1px 2px"
+    BorderRadius "3px"
+    FontSize "12px"
+    FontWeight "600"
+    Color arraySheetColours.Text
+    BackgroundColor "white"
+    Border ("1px solid " + arraySheetColours.Border)
+]
+
 let canvasSmallMenuStyle = Style [
     Display DisplayOptions.Block
     Position PositionOptions.Absolute // Required to work.

@@ -66,9 +66,9 @@ Pressing the button applies the fix **and restarts the simulation**, so the loop
 
 **The same care outside simulation.** Sheet names, labels, bus widths and parameter values are
 validated as you type, with the reason shown next to the box, and the OK button stays disabled
-until the value is legal. Parameter constraints carry *author-written* error text, so a library
-component can say *"address width must be at least 2 or the register file has one entry"* in its
-own words. Verilog components are compiled as you type, and the Save button unlocks only when the
+until the value is legal. A parameter value is checked against every component it
+reaches on its sheet, and the message says what is wrong in that component's terms: *"Address width
+must be positive"*. Verilog components are compiled as you type, and the Save button unlocks only when the
 code is good.
 
 ---

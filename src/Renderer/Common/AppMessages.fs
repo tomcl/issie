@@ -383,12 +383,12 @@ module Fields =
                 labels; use this to change the size."
 
             // ---- values ----
-            "Enter constant value in decimal, hex, or binary:",
-                "The value this component drives, in decimal, hex or binary: 42, 0x2a or 0b101010. The \
-                 schematic shows the value as you typed it."
-            "Enter bus compare value in decimal, hex, or binary:",
+            "Constant value (decimal, 0x hex or 0b binary)",
+                "The value this component drives, in decimal, hex or binary: 42, 0x2a or 0b101010, or an \
+                 expression using the sheet's properties. The schematic shows a number as you typed it."
+            "Compare with (decimal, 0x hex or 0b binary)",
                 "The output is 1 when the input bus equals this value and 0 otherwise. Enter decimal, \
-                 hex or binary: 42, 0x2a or 0b101010."
+                 hex or binary: 42, 0x2a or 0b101010, or an expression using the sheet's properties."
 
             // ---- the sheet itself ----
             "Sheet Description",
@@ -445,19 +445,20 @@ property changes, so a width written as `w*2` follows `w`.
 Property expressions can contain:
 
 **Values**: whole numbers of any size, and the name of any property this sheet declares. A name
-starts with a letter and continues with letters and digits.
+starts with a letter and continues with letters and digits. Capitals matter: `W` and `w` are different
+properties. In an array component the loop variable can be used too, and a value is checked in every copy.
 
 **Bases**: a number may be written in hex as `0x1F` or in binary as `0b11111`, as well as in
 decimal. Useful in the boxes that take a value rather than a width - a constant's, and what a bus
-comparator compares against. A value is always shown back in decimal, whichever base it was
-written in.
+comparator compares against. A constant or comparison value written as a number is shown as
+you typed it. A number inside an expression that uses a property is shown back in decimal.
 
 **Operators**: `+`, `-`, `*`, `/`, `%`, `<<`, `>>`, and brackets. Division and remainder are
 whole-number: `7/2` is `3`. `*`, `/` and `%` bind tighter than `+` and `-`, which bind tighter than
 the shifts `<<` and `>>` - so `w+1<<2` shifts the sum, as it would in Verilog.
 
 **Shifts**: `a<<b` doubles `a` `b` times, and `a>>b` halves it `b` times, so `1<<w` is the number of
-values a `w`-bit bus can take. Halving rounds negatively, and keeps the sign: `-5>>1` is `-3`, `5>>1` is `2`. The number
+values a `w`-bit bus can take. Halving rounds down, and keeps the sign: `-5>>1` is `-3`, `5>>1` is `2`. The number
 of places may not be negative.
 
 **Functions**: `clog2(n)` is the number of bits needed to count `n` things - the address width of

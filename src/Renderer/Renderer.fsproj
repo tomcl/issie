@@ -180,6 +180,8 @@
     <Compile Include="UI\BuildView.fs" />
     <Compile Include="UI\PropertiesHelp.fs" />
     <Compile Include="UI\ParameterView.fs" />
+    <Compile Include="UI\PasteCheck.fs" />
+    <Compile Include="UI\ArrayCopyView.fs" />
     <Compile Include="UI\ArraySheetView.fs" />
     <Compile Include="UI\CatalogueView.fs" />
     <Compile Include="UI\SelectedComponentView.fs" />

@@ -547,7 +547,7 @@ let rec private resolveSheet
                     | Ok value -> Ok ((slot.CompSlot, value) :: values)
                     | Error msg ->
                         let exprText = ParameterTypes.renderParamExpression expr.Expression 0
-                        Error (componentError compId $"Parameter expression '{exprText}' could not be evaluated. {msg}")))
+                        Error (componentError compId $"Property expression '{exprText}' could not be evaluated. {msg}")))
             |> Result.map List.rev
 
         evaluated
@@ -607,7 +607,7 @@ let rec private resolveSheet
                             | Error msg ->
                                 let (ParameterTypes.ParamName paramName) = name
                                 Error {
-                                    ErrType = GenericSimError $"Parameter '{paramName}' of {cc.Name} could not be evaluated. {msg}"
+                                    ErrType = GenericSimError $"Property '{paramName}' of {cc.Name} could not be evaluated. {msg}"
                                     InDependency = Some currDiagramName
                                     ComponentsAffected = [compId]
                                     ConnectionsAffected = [] }))

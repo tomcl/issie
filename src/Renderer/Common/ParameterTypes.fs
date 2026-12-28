@@ -630,6 +630,8 @@ let parseExpression (text: string) : Result<ParamExpression, ParamError> =
         /// and parseExpressionTokens stops at `,` and `)` and hands them back, so a call needs no
         /// precedence level of its own.
         let parseCall (name: string) (arity: int) (form: string) (tokens: string list) =
+            let values = if arity = 1 then "1 value" else $"{arity} values"
+            let wrongCount = $"{name} takes {values}: write {form}"
             let rec parseArgs remaining args =
                 match parseExpressionTokens remaining with
                 | Error e -> Error e
@@ -638,8 +640,11 @@ let parseExpression (text: string) : Result<ParamExpression, ParamError> =
                     match rest with
                     | "," :: more when List.length args < arity -> parseArgs more args
                     | ")" :: more when List.length args = arity -> Ok (List.rev args, more)
-                    | _ -> Error $"{name} takes {arity} values: write {form}"
+                    // everything asked for is there, so what is missing is the bracket
+                    | [] when List.length args = arity -> Error $"{name} needs a closing bracket: write {form}"
+                    | _ -> Error wrongCount
             match tokens with
+            | "(" :: ")" :: _ -> Error wrongCount
             | "(" :: rest -> parseArgs rest []
             | _ -> Error $"{name} is a built-in function: write {form}"
 
@@ -667,6 +672,10 @@ let parseExpression (text: string) : Result<ParamExpression, ParamError> =
             let funcName = binFuncName func
             parseCall funcName 2 $"{funcName}(a,b)" rest
             |> Result.map (fun (args, remaining) -> PBinFunc (func, args.[0], args.[1]), remaining)
+        // An operator where a value should be. Without this it too would become a property, named
+        // "*", or be read as the end of the expression.
+        | operator :: _ when List.contains operator ["+"; "*"; "/"; "%"; "<<"; ">>"] ->
+            Error $"'{operator}' needs a value on each side"
         | operand :: rest -> Ok (toOperand operand, rest)
 
     // Parses multiplication, division, and modulo (higher precedence)
@@ -771,6 +780,11 @@ let parseExpression (text: string) : Result<ParamExpression, ParamError> =
     /// What is wrong with the tokens themselves, before any of them is parsed.
     let malformedToken (tokens: string list) =
         match numberRunIntoName tokens with
+        // a base prefix with no digits of that base after it: 0x, 0xG, 0b2
+        | Some ("0", name) when name.ToLowerInvariant().StartsWith "x" ->
+            Some $"'0{name}' is not a number: hex is written 0x followed by digits 0-9 and A-F"
+        | Some ("0", name) when name.ToLowerInvariant().StartsWith "b" ->
+            Some $"'0{name}' is not a number: binary is written 0b followed by digits 0 and 1"
         | Some (number, name) ->
             Some $"'{number}{name}' is neither a number nor a property name: a property name \
                    must start with a letter, and a multiplication must be written out as \

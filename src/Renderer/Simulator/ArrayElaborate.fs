@@ -43,7 +43,7 @@ module Constants =
     /// for one, since the expansion is priced properly by GraphMerger's budget check, but a copy
     /// count is a small number by nature and a mistyped one should be a message rather than a
     /// design Issie tries to build. It is also what makes a select width an int calculation.
-    let maxArrayCopies = 1024
+    let maxArrayCopies = CommonTypes.Constants.maxArrayCopies
 
     /// The most copies an array component may have before the waveform selector stops offering
     /// every copy's ports at once.

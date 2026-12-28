@@ -84,7 +84,73 @@ let paramBindingsOfModel (model: Model) : ParamBindings =
     |> bindingsOf
     |> withLoopVariable model
 
+module Constants =
+    /// The most copies of an array component inside another that are checked as a value is typed:
+    /// the copies of the one times the copies of the other. See instanceExprProblem.
+    let maxNestedCopiesChecked = 4096
+
 let modelToSymbols = sheet_ >-> SheetT.wire_ >-> BusWireT.symbol_ >-> SymbolT.symbols_
+
+/// The kind of component this is, in the words a user would use for it.
+///
+/// Not Symbol.getComponentLegend, which is the text drawn inside the symbol: that bakes in bit
+/// counts and rotation, and the pane shows the width in its own box right below.
+/// Legacy types are named rather than refused. This renders above everything else in the pane, so
+/// a component that cannot be named must not take the whole pane down with it.
+let componentTypeName (ct: ComponentType) : string =
+    match ct with
+    | Input1 _ | Input _ -> "Input"
+    | Output _ -> "Output"
+    | BusOut _ -> "Bus output"
+    | MuxOut _ -> "Array output"
+    | JoinOut _ -> "Join out"
+    | JoinIn _ -> "Join in"
+    // never selected on a canvas: made by expanding an array sheet, and named here because the
+    // waveform viewer shows them and this match is what names a component to the user
+    | ArrayMerge _ -> "Array bus merge"
+    | ArrayMux _ -> "Array multiplexer"
+    | Viewer _ -> "Viewer"
+    | IOLabel -> "Net label"
+    | NotConnected -> "Not connected"
+    | Constant1 _ | Constant _ -> "Constant"
+    | BusSelection _ -> "Bus selection"
+    | BusCompare _ | BusCompare1 _ -> "Bus compare"
+    | Not -> "Not gate"
+    | GateN (gateType, n) ->
+        let gate = $"{gateType}"
+        $"{n}-input {gate[0..0].ToUpper() + gate[1..]} gate"
+    | Decode4 -> "Decoder"
+    | Mux2 | Mux4 | Mux8 -> "Multiplexer"
+    | Demux2 | Demux4 | Demux8 -> "Demultiplexer"
+    | NbitsAdder _ | NbitsAdderNoCin _ | NbitsAdderNoCout _ | NbitsAdderNoCinCout _ -> "Adder"
+    | NbitsXor (_, Some Multiply) -> "Multiplier"
+    | NbitsXor _ -> "Xor-N block"
+    | NbitsAnd _ -> "And-N block"
+    | NbitsOr _ -> "Or-N block"
+    | NbitsNot _ -> "Not-N block"
+    | NbitSpreader _ -> "Bus spreader"
+    | MergeWires | MergeN _ -> "Merge"
+    | SplitWire _ | SplitN _ -> "Split"
+    | DFF -> "D flip-flop"
+    | DFFE -> "D flip-flop with enable"
+    | Register _ -> "Register"
+    | RegisterE _ -> "Register with enable"
+    | Counter _ | CounterNoLoad _ | CounterNoEnable _ | CounterNoEnableLoad _ -> "Counter"
+    | AsyncROM1 _ | AsyncROM _ -> "Asynchronous ROM"
+    | ROM1 _ | ROM _ -> "Synchronous ROM"
+    | RAM1 _ | RAM _ -> "Synchronous RAM"
+    | AsyncRAM1 _ -> "Asynchronous-read RAM"
+    | Shift (_, _, LSL) -> "Shift left"
+    | Shift (_, _, LSR) -> "Shift right"
+    | Shift (_, _, ASR) -> "Arithmetic shift right"
+    | Custom custom -> custom.Name
+
+/// What to call a component in a message: its label or, for the kinds that are usually given none
+/// (a bus select, a splitter), what kind of component it is.
+let componentName (comp: Component) : string =
+    match comp.Label with
+    | "" -> componentTypeName comp.Type
+    | label -> label
 
 /// Evaluates a list of constraints got from slots against a set of parameter bindings to
 /// check what values of param are allowed.
@@ -248,10 +314,114 @@ let instanceBindingProblem
             |> Map.ofList
         // as elsewhere, only the first problem: one bad value usually breaks the same bound on
         // several components, and a column of repeated sentences reads as noise
-        match ComponentSlots.componentsProblem
-                bindings (ParameterTypes.slotsUsingParam name slots) slots (fun compId -> Map.tryFind compId typeOfComp) with
+        match ComponentSlots.componentsProblemInCopies
+                childLdc.ArrayInfo bindings (ParameterTypes.slotsUsingParam name slots) slots
+                (fun compId -> Map.tryFind compId typeOfComp) with
         | None -> Ok ()
-        | Some err -> Error err
+        | Some (_, err) -> Error err
+
+/// As instanceBindingProblem, for the EXPRESSION an instance on the open sheet binds a parameter
+/// to. Where the open sheet is an array component the expression may name its loop variable, so
+/// each copy may give the child a different value and every one is checked - but only once for each
+/// different set of values, which for an expression that does not use the loop variable is one.
+///
+/// `childBindingsAt` is what the child sheet resolves at, given the environment of one copy.
+let instanceExprProblem
+        (model: Model)
+        (ldcs: LoadedComponent list)
+        (childSheet: string)
+        (childBindingsAt: ParamBindings -> ParamBindings)
+        (name: ParamName)
+        (expr: ParamExpression)
+        : Result<unit, ParamError> =
+    let childCopies =
+        ldcs
+        |> List.tryFind (fun ldc -> ldc.Name = childSheet)
+        |> Option.bind (fun ldc -> ldc.ArrayInfo)
+        |> Option.map copiesOfArray
+        |> Option.defaultValue 1
+    let candidates =
+        ComponentSlots.copyEnvironments (ModelHelpers.openSheetArrayInfo model) (paramBindingsOfModel model)
+        |> Seq.map (fun env ->
+            env, ParameterTypes.evaluateParamExpression env.Bindings expr, childBindingsAt env.Bindings)
+        |> List.ofSeq
+        |> List.distinctBy (fun (_, value, bindings) -> value, Map.toList (Map.remove name bindings))
+    // An array inside an array multiplies the two counts. Past a point only the first and last
+    // copies out here are checked, which is where a value that grows or shrinks goes wrong; the
+    // simulator's walk sees the rest.
+    let checkedHere =
+        match List.length candidates * childCopies > Constants.maxNestedCopiesChecked with
+        | true -> [List.head candidates; List.last candidates]
+        | false -> candidates
+    let describe env message =
+        match candidates with
+        | [_] -> message
+        | _ -> ComponentSlots.inCopy env message
+    checkedHere
+    |> List.tryPick (fun (env, value, bindings) ->
+        value
+        |> Result.bind (instanceBindingProblem ldcs childSheet bindings name)
+        |> function
+           | Ok () -> None
+           | Error message -> Some (describe env message))
+    |> function
+       | None -> Ok ()
+       | Some message -> Error message
+
+/// The open sheet's slots, without those of components that have been deleted from it: a slot whose
+/// component has gone stays, in case the deletion is undone, until the sheet is saved.
+let paramSlotsOnCanvas (model: Model) : ComponentSlotExpr =
+    model
+    |> get paramSlotsOfModel_
+    |> Option.defaultValue Map.empty
+    |> Map.filter (fun slot _ -> Map.containsKey slot.CompId model.Sheet.Wire.Symbol.Symbols)
+
+/// What is wrong with the slots of the open sheet, in any copy where it is an array component,
+/// naming the component. `array` and `bindings` are what the sheet would have.
+let private slotsProblemAt (model: Model) (array: ArrayInfo option) (bindings: ParamBindings) : string option =
+    let symbols = model.Sheet.Wire.Symbol.Symbols
+    let slots = paramSlotsOnCanvas model
+    ComponentSlots.componentsProblemInCopies array bindings (Map.toList slots) slots
+        (fun compId -> Map.tryFind compId symbols |> Option.map (fun sym -> sym.Component.Type))
+    |> Option.map (fun (compId, message) -> $"{componentName symbols[compId].Component}: {message}")
+
+/// What would be wrong with the slots of the open sheet if its array settings were these.
+let sheetSlotsProblem (model: Model) (array: ArrayInfo option) : string option =
+    slotsProblemAt model array (paramBindingsOfModel model)
+
+/// What would be wrong with a component of an array component, in any copy, if these of its slots
+/// were set to these expressions: None on an ordinary sheet, where the box's own checks say
+/// everything.
+///
+/// The component is checked whole, since one slot bounds another. So a component that was already
+/// wrong in some copy complains whichever of its boxes is edited, and a complaint it had before the
+/// edit is not held against the edit: refusing it would refuse the way out.
+let private editProblemInCopies
+        (model: Model)
+        (comp: Component)
+        (edits: (CompSlotName * ParamExpression) list)
+        : string option =
+    match ModelHelpers.openSheetArrayInfo model with
+    | None -> None
+    | Some info ->
+        let problemOf (slots: ComponentSlotExpr) =
+            ComponentSlots.componentsProblemInCopies
+                (Some info) (paramBindingsOfModel model) (Map.toList slots) slots (fun _ -> Some comp.Type)
+            |> Option.map snd
+        let before =
+            model
+            |> get paramSlotsOfModel_
+            |> Option.defaultValue Map.empty
+            |> Map.filter (fun slot _ -> slot.CompId = comp.Id)
+        let after =
+            (before, edits)
+            ||> List.fold (fun slots (compSlot, expr) ->
+                ParameterTypes.addSlot
+                    {CompId = comp.Id; CompSlot = compSlot} {Expression = expr; Constraints = []} slots)
+        match problemOf after with
+        | None -> None
+        | found when found = problemOf before -> None
+        | found -> found
 
 /// Every join on the open sheet carrying the given channel name, whichever direction it faces.
 ///
@@ -614,7 +784,7 @@ let heldBoxesFreedBy
         (model: Model)
         (bindings: ParamBindings)
         (comp: Component)
-        (editedSlot: CompSlotName, editedValue: ParamInt)
+        (editedSlot: CompSlotName, editedExpr: ParamExpression, editedValue: ParamInt)
         : (CompSlotName * ConstrainedExpr * ParamInt * string) list =
     match comp.Type with
     | Custom _ -> []
@@ -625,7 +795,7 @@ let heldBoxesFreedBy
             |> Map.toList
             |> List.filter (fun (key, state) ->
                 key.CompId = comp.Id && key.CompSlot <> editedSlot && Result.isError state.Spec)
-        (([editedSlot, editedValue], []), held)
+        (([editedSlot, editedExpr, editedValue], []), held)
         ||> List.fold (fun (accepted, freed) (key, state) ->
             let tried =
                 ParameterTypes.parseExpression state.Text
@@ -633,9 +803,13 @@ let heldBoxesFreedBy
                     ParameterTypes.evaluateParamExpression bindings expr
                     |> Result.map (fun value -> expr, value))
                 |> Result.bind (fun (expr, value) ->
-                    ComponentSlots.resolveComponent (accepted @ [key.CompSlot, value]) comp.Type
-                    |> Result.map (fun resolved -> expr, value, resolved)
-                    |> Result.mapError (fun problem -> problem.Message))
+                    let edits = accepted @ [key.CompSlot, expr, value]
+                    ComponentSlots.resolveComponent (edits |> List.map (fun (slot, _, value) -> slot, value)) comp.Type
+                    |> Result.mapError (fun problem -> problem.Message)
+                    |> Result.bind (fun resolved ->
+                        match editProblemInCopies model comp (edits |> List.map (fun (slot, expr, _) -> slot, expr)) with
+                        | None -> Ok (expr, value, resolved)
+                        | Some message -> Error message))
             match tried with
             | Ok (expr, value, resolved) ->
                 let exprSpec = {
@@ -647,7 +821,7 @@ let heldBoxesFreedBy
                     Constraints = exprSpec.Constraints
                     Value = value }
                 dispatch <| AddPopupDialogParamSpec (key, {Text = state.Text; Spec = Ok spec})
-                accepted @ [key.CompSlot, value], freed @ [key.CompSlot, exprSpec, value, state.Text]
+                accepted @ [key.CompSlot, expr, value], freed @ [key.CompSlot, exprSpec, value, state.Text]
             | Error err ->
                 // still refused, but perhaps for a different reason: the message must be true now
                 dispatch <| AddPopupDialogParamSpec (key, {state with Spec = Error err})
@@ -669,9 +843,9 @@ let paramInputField
     (constraints: ParamConstraint list)
     // A check the value must pass that cannot be written as a ParamConstraint, because its bounds
     // are not expressions in THIS sheet's parameters. The one such case is a custom component
-    // instance's binding, whose bounds belong to the sheet inside it: see instanceBindingProblem.
+    // instance's binding, whose bounds belong to the sheet inside it: see instanceExprProblem.
     // None where the constraint list says everything.
-    (extraCheck: (ParamInt -> Result<unit, ParamError>) option)
+    (extraCheck: (ParamExpression -> Result<unit, ParamError>) option)
     (comp: Component option)
     (compSlotName: CompSlotName)
     (dispatch: Msg -> unit)
@@ -714,19 +888,36 @@ let paramInputField
                 // Update existing component - and every other component this slot governs, which
                 // for a join's width is the whole channel - together with any other box of this
                 // component that this edit frees. See applySlotEdits and heldBoxesFreedBy.
-                let freed = heldBoxesFreedBy dispatch model paramBindings c (compSlotName, value)
+                let freed = heldBoxesFreedBy dispatch model paramBindings c (compSlotName, expr, value)
                 applySlotEdits dispatch model c
                     ((compSlotName, {Expression = expr; Constraints = constraints}, value, inputExpr) :: freed)
             | None -> ()
 
-        /// The box's own constraints are checked above; this is the check that needed the value
-        /// rather than an expression in this sheet's parameters.
-        let passesExtraCheck value =
-            extraCheck |> Option.map (fun check -> check value) |> Option.defaultValue (Ok ())
+        /// The box's own constraints are checked above, in the first copy where this is an array
+        /// component. This is what they cannot see: the other copies, and the sheet inside an
+        /// instance.
+        let passesExtraCheck expr =
+            let array = ModelHelpers.openSheetArrayInfo model
+            match extraCheck, comp with
+            | Some check, _ -> check expr
+            | None, Some c ->
+                match editProblemInCopies model c [compSlotName, expr] with
+                | None -> Ok ()
+                | Some message -> Error message
+            // a component not placed yet: its box is all there is of it
+            | None, None ->
+                ComponentSlots.copyEnvironments array paramBindings
+                |> Seq.tryPick (fun env ->
+                    match evaluateConstraints env.Bindings [{Expression = expr; Constraints = constraints}] with
+                    | Error ((MinVal (_, err) | MaxVal (_, err)) :: _) -> Some (ComponentSlots.inCopy env err)
+                    | _ -> None)
+                |> function
+                   | None -> Ok ()
+                   | Some message -> Error message
 
         match newVal, constraintCheck, exprResult with
         | Ok value, Ok (), Ok expr ->
-            match passesExtraCheck value with
+            match passesExtraCheck expr with
             | Ok () -> useExpr expr value
             // as with a broken constraint: the text stays in the box with the message, and
             // nothing reaches the component
@@ -744,10 +935,8 @@ let paramInputField
         |> Map.tryFind boxKey
 
     let slots = model |> getCurrentSheet |> getParamSlots
-    /// What the box shows: the text being typed where there is any, otherwise the value the
-    /// component is actually at. Same shape as the Constant box, which shows
-    /// `PopupDialogData.Text` and falls back to the component's own stored text.
-    let committedString =
+    /// The expression this field is set to, where it is set to one.
+    let committedExpr =
         // tryFindSlot, not Map.tryFind: an IO slot created before the component was renamed is
         // stored under the old label and is still this field's slot, so a rename must not blank
         // the expression out of the box. See ParameterTypes.sameSlot.
@@ -759,6 +948,12 @@ let paramInputField
         // of the sheet it sits on, and the box must show what the value IS either way: a binding
         // that reads as a number cannot be told from one the user typed
         |> Option.orElse currentExpr
+
+    /// What the box shows: the text being typed where there is any, otherwise the value the
+    /// component is actually at. Same shape as the Constant box, which shows
+    /// `PopupDialogData.Text` and falls back to the component's own stored text.
+    let committedString =
+        committedExpr
         |> Option.map (fun expr -> ParameterTypes.renderParamExpression expr 0)
         // a constant's value as it was typed - 0xC8 rather than 200 - which is what its symbol
         // draws too: see ComponentSlots.valueText
@@ -767,6 +962,21 @@ let paramInputField
 
     let inputString =
         boxState |> Option.map (fun s -> s.Text) |> Option.defaultValue committedString
+
+    /// What the expression works out to. Where it depends on the loop variable of an array component
+    /// that is a different value in each copy, so it is the value in the copy the canvas is showing,
+    /// and says so.
+    let shownValue =
+        match committedExpr, ModelHelpers.arrayCopyShown model with
+        | Some expr, Some (info, copy) when List.contains info.LoopParam (ParameterTypes.paramNamesOfExpr expr) ->
+            let bindings = paramBindingsOfModel model |> Map.add info.LoopParam (PInt (bigint copy))
+            ParameterTypes.evaluateParamExpression bindings expr
+            |> Result.toOption
+            |> Option.map (fun value -> $"= {value} in copy {copy}")
+        | _ ->
+            currentValue
+            |> Option.filter (fun value -> string value <> inputString)
+            |> Option.map (fun value -> $"= {value}")
 
     let errText =
         boxState
@@ -806,12 +1016,9 @@ let paramInputField
             // What the expression works out to, shown only when the box does not already say it -
             // a plain number needs no restating. Written as "= 8" rather than a bare "8", which
             // beside a box reading "W" looked like a second field rather than its value.
-            if currentValue.IsSome && string currentValue.Value <> inputString then
-                Control.p [] [
-                    Button.a [Button.Option.IsStatic true] [
-                        str $"= {currentValue.Value}"
-                    ]
-                ]
+            match shownValue with
+            | None -> ()
+            | Some text -> Control.p [] [ Button.a [Button.Option.IsStatic true] [ str text ] ]
         ]
         div [Class "propertyMessage"] [str errText]
         // under the message rather than above it: what is wrong with what was typed comes before
@@ -912,85 +1119,34 @@ let propagateParameters (model: Model) (dispatch: Msg -> unit) : unit =
         updateComponents (withLoopVariable model openBindings) model dispatch
 
 
-/// Give each pasted component the parameter slot expressions of the component it was copied from,
-/// so that a pasted copy stays parameterised rather than freezing at whatever value it was
-/// showing. Slots are keyed by component id, and a paste mints new ids, so without this the
-/// parameterisation is silently lost.
-/// A slot is only copied when every parameter it refers to is declared on this sheet: pasting
-/// into a sheet that does not declare them would otherwise leave a slot referring to nothing,
-/// which breaks the invariant that every parameter used on a sheet is defined on it.
-let copyParamSlotsToPastedComponents (pairs: (ComponentId * ComponentId) list) (model: Model) : Model =
-    let slots = model |> get paramSlotsOfModel_ |> Option.defaultValue Map.empty
-    let declared = model |> get defaultBindingsOfModel_ |> Option.defaultValue Map.empty
-    let isDeclaredHere name = Map.containsKey name declared
-    let pastedIds = pairs |> List.map snd |> Set.ofList
+/// What a slot is called where the user has to recognise it: the field of the component that the
+/// expression fills. Written once, because the messages that name a field and the table of
+/// parameterised components all name the same thing and had drifting copies of this.
+///
+/// "Width", not "Buswidth": the properties box it names is labelled "Width (bits)", and the
+/// developer's word for the slot means nothing to whoever is being asked to go and change it. The
+/// component's type is needed because an IO slot is a width on some and a value on others: see
+/// ComponentSlots.trySetSlotValue.
+let slotFieldName (compType: ComponentType option) (slot: CompSlotName) : string =
+    match slot, compType with
+    | IO _, Some (BusSelection _) -> "LSB"
+    | IO _, Some (Constant1 _) -> "Constant value"
+    | IO _, Some (BusCompare _ | BusCompare1 _) -> "Comparison value"
+    | (Buswidth | IO _), _ -> "Width"
+    | SplitNWidth idx, _ -> $"Output {idx} width"
+    | SplitNLSB idx, _ -> $"Output {idx} LSB"
+    | CustomCompParam paramName, _ -> $"Property {paramName}"
+    | InputDefault, _ -> "Default value"
+    | MemoryAddressWidth, _ -> "Address width"
+    | MemoryWordWidth, _ -> "Data width"
+    | JoinNum, _ -> "Channel number"
 
-    // 1. the slot expressions, keyed by component id, copied onto the new ids
-    let copied =
-        pairs
-        |> List.collect (fun (sourceId, pastedId) ->
-            slots
-            |> Map.toList
-            |> List.filter (fun (slot, exprSpec) ->
-                slot.CompId = sourceId
-                && ParameterTypes.paramNamesOfSlot exprSpec |> List.forall isDeclaredHere)
-            |> List.map (fun (slot, exprSpec) -> {slot with CompId = pastedId}, exprSpec))
-    let withSlots =
-        match copied with
-        | [] -> model
-        | _ ->
-            let slots' = (slots, copied) ||> List.fold (fun acc (slot, exprSpec) -> Map.add slot exprSpec acc)
-            set paramSlotsOfModel_ slots' model
-
-    // 2. a custom component instance stores its bindings twice: in the CustomCompParam slot above
-    // and on the component itself. The component was copied verbatim, so drop from it any binding
-    // whose expression names a parameter this sheet does not declare - the instance then
-    // elaborates that parameter at the child sheet's default, which is the whole point of the
-    // default. Without this a paste into another sheet leaves a binding referring to nothing.
-    /// what a pasted instance loses, so that it can be reported rather than just happening
-    let droppedFrom (sym: SymbolT.Symbol) (bindings: ParamBindings) (kept: ParamBindings) =
-        bindings
-        |> Map.toList
-        |> List.map fst
-        |> List.filter (fun name -> not (Map.containsKey name kept))
-        |> List.map (fun (ParamName name) -> sym.Component.Label, name)
-
-    let pruneBindings _ (sym: SymbolT.Symbol) =
-        match Set.contains sym.Component.Id pastedIds, sym.Component.Type with
-        | true, Custom cc ->
-            let bindings = cc.ParameterBindings |> Option.defaultValue Map.empty
-            let kept =
-                bindings
-                |> Map.filter (fun _ expr -> ParameterTypes.paramNamesOfExpr expr |> List.forall isDeclaredHere)
-            match Map.count kept = Map.count bindings with
-            | true -> sym, []
-            | false ->
-                let cc' = {cc with ParameterBindings = if Map.isEmpty kept then None else Some kept}
-                {sym with Component = {sym.Component with Type = Custom cc'}}, droppedFrom sym bindings kept
-        | _ -> sym, []
-
-    let pruned = withSlots |> get modelToSymbols |> Map.map pruneBindings
-    let dropped = pruned |> Map.toList |> List.collect (snd >> snd)
-    let model' = withSlots |> set modelToSymbols (pruned |> Map.map (fun _ (sym, _) -> sym))
-
-    // Losing a binding changes what the instance means - it falls back to the default of the sheet
-    // inside it - so say so. Silently is how a pasted copy ends up quietly describing different
-    // hardware from the one it was copied from.
-    match dropped with
-    | [] -> model'
-    | _ ->
-        let described =
-            dropped
-            |> List.groupBy fst
-            |> List.map (fun (label, entries) ->
-                $"""{label} ({entries |> List.map snd |> String.concat ", "})""")
-            |> String.concat "; "
-        let sheetName = model.CurrentProj |> Option.map (fun p -> p.OpenFileName) |> Option.defaultValue "this sheet"
-        let message =
-            $"Pasted here, these components lost parameter bindings that {sheetName} does not \
-              declare, and now use the default values of the sheets inside them: {described}."
-        model' |> set (notifications_ >-> fromDiagram_) (Some (Notifications.warningNotification message CloseDiagramNotification))
-
+/// Human readable name of the slot a parameter expression fills, for use in messages.
+let describeSlot (model: Model) (slot: ParamSlot) =
+    match Map.tryFind slot.CompId model.Sheet.Wire.Symbol.Symbols with
+    | Some symbol ->
+        $"{componentName symbol.Component}: {slotFieldName (Some symbol.Component.Type) slot.CompSlot}"
+    | None -> $"[deleted component]: {slotFieldName None slot.CompSlot}"
 
 /// Declare a parameter on the open sheet, change what it is declared as, or delete it.
 ///
@@ -1074,7 +1230,7 @@ let addParameterBox model dispatch =
     | None -> Log.warn "addParameterBox called when no project is currently open"
     | Some project ->
         // Prepare dialog popup.
-        let title = "Add property"
+        let title = "Add Property"
 
         let textPrompt =
             fun _ ->
@@ -1106,7 +1262,11 @@ let addParameterBox model dispatch =
         let declaredNames =
             project.LoadedComponents
             |> List.tryFind (fun lc -> lc.Name = project.OpenFileName)
-            |> Option.map (getDefaultParamDefs >> Map.toList >> List.map (fst >> fun (ParamName n) -> n))
+            // and the loop variable of an array component, which would hide a property of its name
+            |> Option.map (fun lc ->
+                (getDefaultParamDefs lc |> Map.toList |> List.map fst)
+                @ (lc.ArrayInfo |> Option.map (fun info -> info.LoopParam) |> Option.toList)
+                |> List.map (fun (ParamName n) -> n))
             |> Option.defaultValue []
         let nameIsTaken name = List.contains name declaredNames
         let body =
@@ -1114,7 +1274,7 @@ let addParameterBox model dispatch =
                 textPrompt "example: x"
                 descriptionPrompt "example: width of the data bus in bits"
                 intPrompt defaultVal nameIsTaken dispatch
-        let buttonText = "Add property"
+        let buttonText = "Add Property"
 
         // Update the parameter value then close the popup
         let buttonAction =
@@ -1172,7 +1332,7 @@ let editParameterBox model parameterName dispatch   =
         // Prepare dialog popup.
         let currentSheet = project.LoadedComponents
                                    |> List.find (fun lc -> lc.Name = project.OpenFileName)
-        let title = "Edit property"
+        let title = "Edit Property"
         match getDefaultParamDefs currentSheet |> Map.tryFind (ParamName parameterName) with
         | None ->
             // the row was rendered from an older model in which the parameter still existed
@@ -1204,7 +1364,7 @@ let editParameterBox model parameterName dispatch   =
                     [
                         str $"Value of {parameterName} when this sheet has no instances:"
                         br []
-                        str $"(currently {currentValue})"
+                        str $"(currently {renderParamExpression currentValue 0})"
                         br []
                         str "Each instance of this sheet has a separate value, set in the instance \
                              properties."
@@ -1226,23 +1386,13 @@ let editParameterBox model parameterName dispatch   =
 
         /// What is wrong with the value in the box, in the words of whoever wrote the bound. Every
         /// component of this sheet with a parameterised slot is resolved at the edited bindings and
-        /// checked as a whole (ComponentSlots.componentsProblem), against the bounds it requires now
+        /// checked as a whole, in every copy of an array component, against the bounds it requires now
         /// rather than ones stored with the expression: a stored bound was computed from the width
         /// the box was showing when the expression was typed, and outlived it.
-        let valueProblem (model': Model) =
-            match model'.PopupDialogData.Int2 with
-            | None -> None // the value does not parse at all, which paramValueError already says
-            | Some _ ->
-                let slots = model' |> get paramSlotsOfModel_ |> Option.defaultValue Map.empty
-                ComponentSlots.componentsProblem
-                    (editedBindings model')
-                    (Map.toList slots)
-                    slots
-                    // a slot whose component has gone cannot be checked against anything; it is
-                    // pruned when the sheet is saved
-                    (fun compId ->
-                        Map.tryFind compId model'.Sheet.Wire.Symbol.Symbols
-                        |> Option.map (fun sym -> sym.Component.Type))
+        let valueProblem (value: ParamInt) =
+            getDefaultParams currentSheet
+            |> Map.add (ParamName parameterName) (PInt value)
+            |> slotsProblemAt model (ModelHelpers.openSheetArrayInfo model)
 
         // the existing description is seeded into the dialog so that editing the value alone
         // does not silently blank it
@@ -1270,35 +1420,34 @@ let editParameterBox model parameterName dispatch   =
             fun (model': Model) ->
                 model'.PopupDialogData.Int2.IsNone
                 || getText2 model'.PopupDialogData = ""
-                || (valueProblem model' |> Option.isSome)
+                || model'.PopupDialogData.ValueProblem.IsSome
 
         dialogPopup title body buttonText buttonAction isDisabled [] dispatch
 
 
-/// What a slot is called where the user has to recognise it: the field of the component that the
-/// expression fills. Written once, because the message that refuses to delete a property and the
-/// table of parameterised components both name the same thing and had drifting copies of this.
-///
-/// "Width", not "Buswidth": the properties box it names is labelled "Width (bits)", and the
-/// developer's word for the slot means nothing to whoever is being asked to go and change it.
-let slotFieldName (slot: CompSlotName) : string =
-    match slot with
-    | Buswidth -> "Width"
-    | IO label -> $"Input/output {label}"
-    | SplitNWidth idx -> $"SplitN output {idx} width"
-    | SplitNLSB idx -> $"SplitN output {idx} LSB"
-    | CustomCompParam paramName -> $"Property {paramName}"
-    | InputDefault -> "Default value"
-    | MemoryAddressWidth -> "Address width"
-    | MemoryWordWidth -> "Data width"
-    | JoinNum -> "Channel number"
-
-/// Human readable name of the slot a parameter expression fills, for use in messages.
-let describeSlot (model: Model) (slot: ParamSlot) =
-    let slotName = slotFieldName slot.CompSlot
-    match Map.tryFind slot.CompId model.Sheet.Wire.Symbol.Symbols with
-    | Some symbol -> $"{symbol.Component.Label}: {slotName}"
-    | None -> $"[deleted component]: {slotName}"
+/// Creates a popup that edits what a parameter is said to mean, and nothing else: for one whose
+/// value is set by the instances of the sheet, so that there is no value here to edit.
+let editParameterDescriptionBox model (parameterName: string) dispatch =
+    match model.CurrentProj with
+    | None -> Log.warn "editParameterDescriptionBox called when no project is currently open"
+    | Some project ->
+        let name = ParamName parameterName
+        let description =
+            getDefaultParamDefs (getCurrentSheet model)
+            |> Map.tryFind name
+            |> Option.map (fun def -> def.Description)
+        dispatch <| SetPopupDialogText description
+        let body =
+            dialogPopupBodyOnlyTextWithDefaultValue
+                (fun _ -> div [] [str $"What does {parameterName} mean?"; br []]) "" description dispatch
+        let buttonAction (model': Model) =
+            let newDescription = getText model'.PopupDialogData
+            modifyDeclaredParam project parameterName
+                (Map.map (fun key def -> if key = name then {def with Description = newDescription} else def))
+                dispatch
+            dispatch ClosePopup
+        let isDisabled (model': Model) = getText model'.PopupDialogData = ""
+        dialogPopup "Edit Description" body "Set description" buttonAction isDisabled [] dispatch
 
 /// A binding of a parameter of `sheetName` on an instance of that sheet no longer means anything
 /// once the parameter has gone, so drop it from every other sheet in the project.
@@ -1411,6 +1560,16 @@ let private makeParamsField model (comp:LoadedComponent) dispatch =
                     $"{largest} (also {listed}{ellipsis})"
             text, true
         | _ -> storedText, false
+    /// Why a value shown is only a placeholder. A sheet whose instances are all in some other
+    /// design than the one chosen as top has nothing setting its values either.
+    let placeholderReason =
+        match model.CurrentProj |> Option.map (instanceCountOf comp.Name) |> Option.defaultValue 0 with
+        | 0 ->
+            "This sheet has no instances, so this value is a placeholder. Each instance \
+             of the sheet sets a value for the property."
+        | _ ->
+            "No instance of this sheet in the current top-level design sets this value, so it is a \
+             placeholder. Each instance of the sheet sets a value for the property."
     /// Adding a parameter is the way in to the feature, so it is also where the feature gets
     /// explained - once per project, before the first parameter the user declares themselves.
     /// The condition is derived rather than recorded, so there is no flag to keep in step; a
@@ -1485,8 +1644,7 @@ let private makeParamsField model (comp:LoadedComponent) dispatch =
                         Class $"propertyValue isPlaceholder {Tooltip.ClassName} \
                                 {Tooltip.IsTooltipLeft} {Tooltip.IsMultiline}"
                         Tooltip.dataTooltip
-                            "This sheet has no instances, so this value is a placeholder. Each instance \
-                             of the sheet sets a value for the property."
+                            placeholderReason
                     ] [str paramVal]
             div [Key paramName; Class "propertyBlock"] [
                 div [Class "propertyFields"] (
@@ -1507,6 +1665,15 @@ let private makeParamsField model (comp:LoadedComponent) dispatch =
                               Fulma.Button.Disabled simIsOpen
                             ]
                             [str "Edit Property"]
+                    // what the property means is the sheet's own whoever sets the value
+                    else
+                        Button.button
+                            [ Fulma.Button.OnClick(fun _ -> editParameterDescriptionBox model paramName dispatch)
+                              Fulma.Button.Color IsInfo
+                              Fulma.Button.Size IsSmall
+                              Fulma.Button.Disabled simIsOpen
+                            ]
+                            [str "Edit Description"]
                     Button.button
                         [ Fulma.Button.OnClick(fun _ -> deleteParameterBox model (paramName) dispatch )
                           Fulma.Button.Color IsDanger
@@ -1568,12 +1735,12 @@ let private applyChainActionToLdc (action: ParameterAnalysis.ChainAction) (ldc: 
 /// memory is written through immediately; the open sheet (whose canvas belongs to the draw
 /// block) is marked as needing saving instead, so accepting an offer never silently commits
 /// unrelated circuit edits.
-let applyBindOffers (offers: ParameterAnalysis.BindOffer list) (model: Model) (dispatch: Msg -> unit) : unit =
+let private applyChainActions (chain: ParameterAnalysis.ChainAction list) (model: Model) (dispatch: Msg -> unit) : unit =
     match model.CurrentProj with
     | None -> ()
     | Some project ->
-        let actions = offers |> List.collect (fun offer -> offer.Actions) |> List.distinct
-        let modifiedSheets = offers |> List.collect ParameterAnalysis.sheetsModifiedByOffer |> Set.ofList
+        let actions = List.distinct chain
+        let modifiedSheets = ParameterAnalysis.sheetsModifiedBy actions |> Set.ofList
         let openName = project.OpenFileName
         let updateLdc (ldc: LoadedComponent) =
             match Set.contains ldc.Name modifiedSheets with
@@ -1604,6 +1771,7 @@ let applyBindOffers (offers: ParameterAnalysis.BindOffer list) (model: Model) (d
             |> Option.bind (fun ldc -> ldc.LCParameterSlots)
             |> Option.map (fun defs -> bindingsOf defs.DefaultBindings)
             |> Option.defaultValue Map.empty
+            |> withLoopVariable model
         actions
         |> List.choose (fun action ->
             match action with
@@ -1632,6 +1800,9 @@ let applyBindOffers (offers: ParameterAnalysis.BindOffer list) (model: Model) (d
         let sheetDispatch sMsg = dispatch (Sheet sMsg)
         model.Sheet.DoBusWidthInference sheetDispatch
 
+
+let applyBindOffers (offers: ParameterAnalysis.BindOffer list) (model: Model) (dispatch: Msg -> unit) : unit =
+    applyChainActions (offers |> List.collect (fun offer -> offer.Actions)) model dispatch
 
 let paramPrompt (nameStr: string) (definition: ParamDefinition) : string =
     match definition.Description with
@@ -1671,10 +1842,10 @@ let makeParamBindingEntryBoxes model (comp:Component) (custom:CustomComponentTyp
 
     /// The bindings the sheet inside this instance resolves at, as elaboration makes them. A
     /// candidate value for one property is checked against the child's slots at these, so the
-    /// other properties hold what this instance gives them - see instanceBindingProblem.
-    let childBindings =
+    /// other properties hold what this instance gives them - see instanceExprProblem.
+    let childBindingsAt (parentBindings: ParamBindings) =
         ParameterAnalysis.instanceBindingExprs slots comp custom
-        |> CanvasExtractor.effectiveInstanceBindings (bindingsOf childDefs) bindings
+        |> CanvasExtractor.effectiveInstanceBindings (bindingsOf childDefs) parentBindings
 
     /// What this instance sets one property to: the slot expression where there is one, otherwise
     /// the binding held on the instance itself. Every instance sets every property its sheet
@@ -1767,11 +1938,11 @@ let makeParamBindingEntryBoxes model (comp:Component) (custom:CustomComponentTyp
             //
             // The empty constraint list is not a missing check: the bounds this value must satisfy
             // belong to the CHILD sheet and are written in the child's own properties, so they are
-            // checked by resolving that sheet instead - see instanceBindingProblem.
+            // checked by resolving that sheet instead - see instanceExprProblem.
             paramInputField model ""
                 (Option.defaultValue 1I (valueOf key paramName)) (valueOf key paramName)
                 (exprOf paramName key) []
-                (Some (instanceBindingProblem ldcs custom.Name childBindings key))
+                (Some (instanceExprProblem model ldcs custom.Name childBindingsAt key))
                 (Some comp) (CustomCompParam paramName) dispatch
             div [Class "propertyControls"] [bindButton key def]
         ]
@@ -1807,10 +1978,11 @@ let private childDefaultValue (childDefs: ParamDefinitions) (name: ParamName) : 
 /// the stale-chain problem - so the choice is made explicitly instead. Where the sheet the
 /// instance is being placed on declares a parameter of the same name, a button binds to that
 /// parameter rather than entering a value, and the two then stay in step.
-/// `place` receives the bindings to put on the instance and the slots to create for it.
+/// `place` receives the model to place it in, the bindings to put on the instance and the slots to
+/// create for it.
 let customComponentParamPopup
         (childLdc: LoadedComponent)
-        (place: ParamBindings -> NewParamCompSpec list -> unit)
+        (place: Model -> (Msg -> unit) -> ParamBindings -> NewParamCompSpec list -> unit)
         (model: Model)
         (dispatch: Msg -> unit)
         : unit =
@@ -1827,8 +1999,7 @@ let customComponentParamPopup
         match childLdc.Form with
         | Some (Library (_, compName)) -> true, compName
         | _ -> false, childLdc.Name
-    let parentDefs = model |> get defaultBindingsOfModel_ |> Option.defaultValue Map.empty
-    let parentBindings = bindingsOf parentDefs
+    let parentBindings = paramBindingsOfModel model
     let parentSheet = model.CurrentProj |> Option.map (fun p -> p.OpenFileName) |> Option.defaultValue ""
     // the sheet being placed goes at the head, so that a library component just materialised into
     // the project is found whether or not the model has caught up with it - as in
@@ -1900,7 +2071,7 @@ let customComponentParamPopup
     /// The bindings the sheet inside would resolve at, given what the popup is currently set to.
     /// The instance does not exist yet, so its bindings are the boxes; everything else is as
     /// makeParamBindingEntryBoxes does it for one already placed.
-    let childBindings (model': Model) =
+    let childBindingsAt (model': Model) (parentBindings: ParamBindings) =
         childDefs
         |> Map.toList
         |> List.choose (fun (name, _) ->
@@ -1945,7 +2116,7 @@ let customComponentParamPopup
                 // they are checked by resolving it rather than by a constraint list here
                 paramInputField model' (paramPrompt nameStr definition)
                     (childDefaultValue childDefs name) None None []
-                    (Some (instanceBindingProblem ldcs childLdc.Name (childBindings model') name))
+                    (Some (instanceExprProblem model' ldcs childLdc.Name (childBindingsAt model') name))
                     None (slotOf name) dispatch
             let bindButton =
                 match boxIsEmpty, bindOffer name with
@@ -1957,7 +2128,9 @@ let customComponentParamPopup
                         Button.OnClick (fun _ ->
                             dispatch <| AddPopupDialogParamSpec (
                                 ParameterTypes.paramBoxKey None (slotOf name),
-                                {Text = nameStr; Spec = Ok (boundSpec name)}))
+                                {Text = nameStr; Spec = Ok (boundSpec name)})
+                            dispatch <| UpdateModel (
+                                Optic.map (popupDialogData_ >-> propertiesToConnect_) (Set.add name)))
                     ] [str $"Connect this property to property {bindsTo}.{nameStr}"]
             div [Key nameStr; Style [MarginBottom "12px"]] [
                 valueEntry
@@ -1984,7 +2157,22 @@ let customComponentParamPopup
                 match specOf model' name with
                 | Some (Ok spec) -> Map.add name spec.Expression acc
                 | _ -> acc)
-        place bindings specs
+        /// What the Connect buttons pressed take on the enclosing sheets: declaring the property on
+        /// the sheets in between, this one included, and binding their instances to it. Not for a
+        /// box that has been changed since.
+        let chain =
+            model'.PopupDialogData.PropertiesToConnect
+            |> Set.toList
+            |> List.filter (fun name -> Map.tryFind name bindings = Some (PParameter name))
+            |> List.choose bindOffer
+            |> List.collect snd
+        match chain with
+        | [] -> place model dispatch bindings specs
+        | _ ->
+            applyChainActions chain model' dispatch
+            // placed in a later message, in the model the chain has been added to: the instance's
+            // ports are sized by the property this sheet has only just been given
+            dispatch <| ExecFuncInMessage ((fun m dispatch' -> place m dispatch' bindings specs), dispatch)
         dispatch ClosePopup
 
     // any parameter whose expression does not parse or breaks a constraint blocks placement
@@ -2024,7 +2212,7 @@ let private makeSlotsField (model: ModelType.Model) (comp:LoadedComponent) dispa
         let symbol = Map.tryFind slot.CompId model.Sheet.Wire.Symbol.Symbols
         let name =
             match symbol with
-            | Some sym -> sym.Component.Label
+            | Some sym -> componentName sym.Component
             // slots are pruned when the sheet is saved or left, so this should not persist
             | None -> "[Nonexistent]"
         // the bounds the component requires now, not the ones stored with the expression: a stored
@@ -2038,7 +2226,7 @@ let private makeSlotsField (model: ModelType.Model) (comp:LoadedComponent) dispa
             td [] [
                 b [] [str name]
                 br []
-                str (slotFieldName slot.CompSlot)
+                str (slotFieldName (symbol |> Option.map (fun sym -> sym.Component.Type)) slot.CompSlot)
             ]
             td [] [str (ParameterTypes.renderParamExpression expr.Expression 0)]
             td [
@@ -2049,7 +2237,7 @@ let private makeSlotsField (model: ModelType.Model) (comp:LoadedComponent) dispa
 
     /// UI component to display parametrised Component slot definitions 
     /// on the properties panel of a design sheet.
-    /// This is read-only - changes can be made via the priperties of the component.
+    /// This is read-only - changes can be made via the properties of the component.
     let slotView (slotMap: ComponentSlotExpr) =
         div [Class "component-slots"] [
             label [Class "label"] [ str "Components using properties"]
@@ -2124,8 +2312,8 @@ let topSheetChoiceCheck (model: Model) : ((Msg -> unit) -> Model -> ReactElement
                           property values differ between designs. Choose the design whose values the \
                           editor should display."
                     br []; br []
-                    str "You can change this at any time by right-clicking a sheet in the Sheets \
-                         menu and choosing 'Set as top'. Cancelling shows the sheet with its \
+                    str "You can change this at any time by right-clicking a top-level sheet in the \
+                         Sheet menu and choosing 'Set as top'. Cancelling shows the sheet with its \
                          default property values."
                 ]
             let foot (dispatch: Msg -> unit) (_: Model) =

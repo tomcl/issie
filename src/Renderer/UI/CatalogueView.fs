@@ -307,14 +307,20 @@ let private placeCustomComponent
 /// each of them first: placing without asking would silently freeze the sheet's defaults into the
 /// instance, which is exactly the stale-chain problem.
 let startPlacingCustomComponent (loadedComponent: LoadedComponent) model dispatch =
+    let sheetName = model.CurrentProj |> Option.map (fun p -> p.OpenFileName) |> Option.defaultValue ""
+    match PasteCheck.containmentProblem (tryGetLoadedComponents model) sheetName loadedComponent.Name with
+    | Some problem ->
+        dispatch EndDragPlacement
+        PasteCheck.refusalPopup $"Cannot place {loadedComponent.Name} on {sheetName}" [problem] dispatch
+    | None ->
     match ParameterView.getDefaultParamDefs loadedComponent |> Map.isEmpty with
     | true -> placeCustomComponent loadedComponent Map.empty None model dispatch
     | false ->
-        let place bindings specs =
+        let place (model': Model) (dispatch': Msg -> unit) bindings specs =
             placeCustomComponent
                 loadedComponent bindings
-                (Some (ParameterView.addParamComponents specs dispatch))
-                model dispatch
+                (Some (ParameterView.addParamComponents specs dispatch'))
+                model' dispatch'
         ParameterView.customComponentParamPopup loadedComponent place model dispatch
 
 /// An instance of `loadedComponent` as it is drawn before any parameters have been chosen: the
@@ -635,7 +641,11 @@ let private typedText (dialog: PopupDialogData) (box: CreationParam) : string op
 /// The value boxes should come FIRST in `boxes`: the first bound broken is the one reported, and
 /// "Constant value must fit in 4 bits" says more at that moment than the same fact seen from the
 /// width.
+///
+/// On an array component the values are checked in every copy: see
+/// ComponentSlots.componentsProblemInCopies.
 let private componentBoxValues
+        (model: Model)
         (proto: ComponentType)
         (dialog: PopupDialogData)
         (boxes: CreationParam list)
@@ -646,13 +656,25 @@ let private componentBoxValues
         |> List.map (fun spec -> spec.CompSlot, spec.Value)
         |> fun slotValues -> ComponentSlots.resolveComponent slotValues proto
         |> function
-           | Ok _ -> Ok specs
-           | Error problem -> Error problem.Message)
+           | Error problem -> Error problem.Message
+           | Ok _ ->
+               // the component does not exist yet, so any id will do as long as it is one
+               let slots =
+                   specs
+                   |> List.map (fun spec ->
+                       {CompId = ComponentId 0; CompSlot = spec.CompSlot},
+                       {Expression = spec.Expression; Constraints = []})
+               ComponentSlots.componentsProblemInCopies
+                   (ModelHelpers.openSheetArrayInfo model) (ParameterView.paramBindingsOfModel model)
+                   slots (Map.ofList slots) (fun _ -> Some proto)
+               |> function
+                  | Some (_, message) -> Error message
+                  | None -> Ok specs)
 
 /// The complaint componentBoxValues has about the component as a whole, for the popup to show:
 /// a box's own complaint is already shown beside the box, so only one about the boxes TOGETHER is.
-let private componentProblemNote (proto: ComponentType) (dialog: PopupDialogData) (boxes: CreationParam list) =
-    match paramBoxValues dialog boxes, componentBoxValues proto dialog boxes with
+let private componentProblemNote (model: Model) (proto: ComponentType) (dialog: PopupDialogData) (boxes: CreationParam list) =
+    match paramBoxValues dialog boxes, componentBoxValues model proto dialog boxes with
     | Ok _, Error message -> span [Style [Color Red]] [str message]
     | _ -> null
 
@@ -708,7 +730,7 @@ let private createInputPopup typeStr (compType: int * bigint option -> Component
     // the default first, so that a clash is reported as the default not fitting the width; the
     // specs come back in the order [width; default] the code below reads them in
     let checkedValues (dialog: PopupDialogData) =
-        componentBoxValues proto dialog [defaultValue; width] |> Result.map List.rev
+        componentBoxValues model proto dialog [defaultValue; width] |> Result.map List.rev
     let textBody = dialogPopupBodyOnlyText beforeText placeholder dispatch
     let body =
         fun (model': Model) ->
@@ -716,7 +738,7 @@ let private createInputPopup typeStr (compType: int * bigint option -> Component
                 textBody model'
                 paramBox dispatch width model'
                 paramBox dispatch defaultValue model'
-                componentProblemNote proto model'.PopupDialogData [defaultValue; width] ]
+                componentProblemNote model proto model'.PopupDialogData [defaultValue; width] ]
     let buttonText = "Add"
     let buttonAction =
         fun (model': Model) ->
@@ -1383,7 +1405,7 @@ let private createConstantPopup model dispatch =
     /// The two boxes checked TOGETHER, as the component they make - value first, so that a clash is
     /// reported as the value not fitting the width. See componentBoxValues.
     let checkedOf (dialog: PopupDialogData) =
-        componentBoxValues (Constant1 (1, 0I, "")) dialog [value; width] |> Result.map List.rev
+        componentBoxValues model (Constant1 (1, 0I, "")) dialog [value; width] |> Result.map List.rev
     let body =
         fun (model': Model) ->
             let dialog = model'.PopupDialogData
@@ -1471,7 +1493,7 @@ let private createBusComparePopup (model:Model) dispatch =
     /// The two boxes checked TOGETHER, as the component they make - value first, so that a clash is
     /// reported as the value not fitting the width. See componentBoxValues.
     let checkedOf (dialog: PopupDialogData) =
-        componentBoxValues (BusCompare1 (1, 0I, "")) dialog [value; width] |> Result.map List.rev
+        componentBoxValues model (BusCompare1 (1, 0I, "")) dialog [value; width] |> Result.map List.rev
     let body =
         fun (model': Model) ->
             let dialog = model'.PopupDialogData

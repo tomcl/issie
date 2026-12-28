@@ -228,7 +228,7 @@ let private makeEditorHeader memory isDiff memoryEditorData dispatch =
             Level.item [ Level.Item.HasTextCentered ] [
                 str <| sprintf $"Number of elements: {decBignum (1I <<< memory.AddressWidth)}"
                 br []
-                str <| sprintf "Word width: %d bit(s)" memory.WordWidth
+                str <| sprintf "Data width: %d bit(s)" memory.WordWidth
             ]
             Level.item [ Level.Item.HasTextCentered ] [
                 str <| "First Location To View or Change"

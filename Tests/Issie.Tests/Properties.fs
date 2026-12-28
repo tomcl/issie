@@ -180,6 +180,19 @@ let tests =
             Expect.isTrue (isValidParamName "W") "the ordinary case"
         }
 
+        test "a mistake in an expression is described as the mistake it is" {
+            [ "w+*", "'*' needs a value on each side"
+              "+5", "'+' needs a value on each side"
+              "3+*2", "'*' needs a value on each side"
+              "clog2(1,2)", "clog2 takes 1 value: write clog2(expression)"
+              "clog2()", "clog2 takes 1 value: write clog2(expression)"
+              "min(3)", "min takes 2 values: write min(a,b)"
+              "min(3,4", "min needs a closing bracket: write min(a,b)"
+              "0x", "'0x' is not a number: hex is written 0x followed by digits 0-9 and A-F"
+              "0b2", "'0b2' is not a number: binary is written 0b followed by digits 0 and 1" ]
+            |> List.iter (fun (text, message) -> Expect.equal (parseExpression text) (Error message) text)
+        }
+
         test "a number run into a name says which of the two mistakes it is" {
             match parseExpression "2W" with
             | Ok e -> failtest $"expected an error, got {e}"
@@ -237,7 +250,7 @@ let tests =
             // by a name - which is the mistake numberRunIntoName exists to name.
             match parseExpression "0b" with
             | Ok e -> failtest $"expected an error, got {e}"
-            | Error err -> Expect.stringContains err "start with a letter" "0b alone is not a literal"
+            | Error err -> Expect.stringContains err "binary is written 0b" "0b alone is not a literal"
         }
 
         test "a based literal run into a name is reported as such" {

@@ -395,8 +395,16 @@ let private signatureIsExact
         (parentBindings: ParamBindings)
         (instanceBindings: ParamBindings)
         (effective: ParamBindings)
+        (childLdc: LoadedComponent)
         (slots: ComponentSlotExpr)
         : bool =
+    let portIds =
+        fst childLdc.CanvasState
+        |> List.choose (fun comp ->
+            match comp.Type with
+            | Input1 _ | Output _ | BusOut _ | MuxOut _ | JoinOut _ | JoinIn _ -> Some comp.Id
+            | _ -> None)
+        |> Set.ofList
     let bindingsUsable =
         childDefaults
         |> Map.forall (fun name _ ->
@@ -404,9 +412,18 @@ let private signatureIsExact
             match Map.tryFind name instanceBindings with
             | None -> true
             | Some expr -> evaluateParamExpression parentBindings expr |> Result.isOk)
+    // On an array component a slot may name the loop variable, which is not a property and so has no
+    // binding: which copy a bus select reads says nothing about a port. Counting such a slot as one
+    // that cannot be worked out left every instance of the array at its old port widths. The width
+    // of a port is the exception - one that differs from copy to copy is not a width the array has.
+    let scopeOf (slot: ParamSlot) =
+        match childLdc.ArrayInfo, slot.CompSlot with
+        | None, _ -> effective
+        | Some _, IO _ when Set.contains slot.CompId portIds -> effective
+        | Some info, _ -> Map.add info.LoopParam (PInt 0I) effective
     bindingsUsable
-    && (slots |> Map.forall (fun _ exprSpec ->
-            evaluateParamExpression effective exprSpec.Expression |> Result.isOk))
+    && (slots |> Map.forall (fun slot exprSpec ->
+            evaluateParamExpression (scopeOf slot) exprSpec.Expression |> Result.isOk))
 
 /// The signature an instance of `childSheet` has when it binds its parameters as given, and
 /// whether its widths are exact. The bindings are read as expressions in `parentBindings` - the
@@ -443,7 +460,7 @@ let signatureOfInstanceWithCertainty
         // leaves alone, and arrayOutlineOf evaluates it once per copy.
         parseDiagramSignatureFor childLdc.ArrayInfo childLdc.LCParameterSlots resolved,
         List.isEmpty refused
-        && signatureIsExact childDefaults parentBindings instanceBindings effective defs.ParamSlots)
+        && signatureIsExact childDefaults parentBindings instanceBindings effective childLdc defs.ParamSlots)
 
 /// The signature an instance of `childSheet` has when it binds its parameters as given.
 /// None when the child sheet is not in the project.

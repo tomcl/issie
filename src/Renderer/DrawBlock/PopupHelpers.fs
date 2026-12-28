@@ -40,6 +40,8 @@ open ModelType
 open CommonTypes
 open CodeEditorHelpers
 open System.Text.RegularExpressions
+open Optics
+open Optics.Operators
 
 module Constants =
     let infoSignUnicode = "\U0001F6C8"
@@ -655,13 +657,20 @@ let dialogPopupBodyTextAndInt beforeText placeholder beforeInt intDefault dispat
 /// ParamInt and so may be larger than any int: a parameter that gives a wide Constant its value is
 /// the case that needs it. The box is uncontrolled, so an unparseable entry stays on screen to be
 /// corrected while Int2 goes to None, which is what the red text and the disabled button read.
-let paramValueBox (valueDefault: ParameterTypes.ParamInt) dispatch =
+///
+/// `problemWith` is asked what is wrong with a value once, as it is typed, and the answer is kept.
+let paramValueBox
+        (problemWith: ParameterTypes.ParamInt -> string option)
+        (valueDefault: ParameterTypes.ParamInt)
+        dispatch =
     let onChange text =
         match System.Numerics.BigInteger.TryParse (text: string) with
         | true, value -> Some value
         | false, _ -> None
-        |> SetPopupDialogInt2
-        |> dispatch
+        |> fun valueOpt ->
+            dispatch <| UpdateModel (
+                Optic.set (popupDialogData_ >-> int2_) valueOpt
+                >> Optic.set (popupDialogData_ >-> valueProblem_) (Option.bind problemWith valueOpt))
     Input.text [
         Input.Props [OnPaste preventDefault; SpellCheck false; Style [Width "120px"]]
         Input.DefaultValue <| string valueDefault
@@ -726,7 +735,7 @@ let dialogPopupBodyTextDescriptionAndInt beforeText placeholder beforeDescriptio
             br []
             beforeInt dialogData
             br []
-            paramValueBox intDefault dispatch
+            paramValueBox (fun _ -> None) intDefault dispatch
             paramValueError dialogData
         ]
 
@@ -734,16 +743,17 @@ let dialogPopupBodyTextDescriptionAndInt beforeText placeholder beforeDescriptio
 /// existing sheet parameter whose name is fixed. The caller seeds Text2 with the current
 /// description so that editing only the value leaves it intact.
 ///
-/// `valueProblem` is asked what is wrong with the value now in the box, and its answer is shown.
+/// `valueProblem` is asked what is wrong with a value, once for each value typed, and its answer is
+/// kept in the dialog data and shown.
 /// The OK button is disabled when a slot of the sheet would break at the new value, and used to be
 /// disabled in silence - leaving the user to guess which component objected and why, when the
 /// constraint that failed carries a sentence written to explain exactly that.
 let dialogPopupBodyDescriptionAndInt beforeDescription currentDescription beforeInt intDefault valueProblem dispatch =
 
     intDefault |> Some |> SetPopupDialogInt2 |> dispatch
+    dispatch <| UpdateModel (Optic.set (popupDialogData_ >-> valueProblem_) (valueProblem intDefault))
     fun (model: Model) ->
         let dialogData = model.PopupDialogData
-        let problem = valueProblem model |> Option.defaultValue ""
         div [] [
             beforeDescription dialogData
             Input.text [
@@ -756,9 +766,9 @@ let dialogPopupBodyDescriptionAndInt beforeDescription currentDescription before
             br []
             beforeInt dialogData
             br []
-            paramValueBox intDefault dispatch
+            paramValueBox valueProblem intDefault dispatch
             paramValueError dialogData
-            p [Style [Color "Red"]] [str problem]
+            p [Style [Color "Red"]] [str (Option.defaultValue "" dialogData.ValueProblem)]
         ]
 
 /// Create the body of a dialog Popup with both text and int.

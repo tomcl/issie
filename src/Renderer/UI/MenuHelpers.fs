@@ -1091,6 +1091,9 @@ let setupProjectFromComponents
     | None -> ()
     | Some p ->
         dispatch EndSimulation // Message ends any running simulation.
+        // an array component always opens showing copy 0
+        if leavingProject || p.OpenFileName <> sheetName then
+            dispatch <| UpdateModel (Optics.Optic.set arrayCopyToShow_ 0)
         dispatch <|TruthTableMsg CloseTruthTable // Message closes any open Truth Table.
         // NOT unconditional, which is why the plain `dispatch EndWaveSim` that stood here was
         // commented out: a waveform simulation is meant to survive a sheet change, since

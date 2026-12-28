@@ -170,7 +170,11 @@ let updateUnpinned (msg : Msg) oldModel =
         exitApp model
         model, Cmd.none
 
-    | Sheet sMsg ->
+    // a paste that cannot be done as it stands, or that would change what is pasted
+    | Sheet sMsg when (PasteCheck.ask sMsg model).IsSome ->
+        model, Cmd.ofEffect (fun dispatch -> PasteCheck.ask sMsg model |> Option.iter (fun popup -> popup dispatch))
+
+    | Sheet sMsg | PasteConfirmed sMsg ->
         // There used to be two gates here. One dropped every KeyPress while a popup was open,
         // which covered only KeyPress and so let Rotate, Flip, Arrangement and RotateLabels
         // through into popups. The other stripped the arrow keys out and redirected them to the
@@ -957,6 +961,8 @@ let updateUnpinned (msg : Msg) oldModel =
                         Int = None;
                         Int2 = None;
                         DialogState = None;
+                        ValueProblem = None;
+                        PropertiesToConnect = Set.empty;
                         MemorySetup = None;
                         MemoryEditorData = None;
                         VerilogCode = None;

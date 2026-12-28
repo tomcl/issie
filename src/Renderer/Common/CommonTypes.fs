@@ -15,6 +15,10 @@ module Constants =
     /// width must satisfy is part of what a slot IS, and ComponentSlots.constraintsFor is where
     /// that now lives. NumberHelpers.Constants.maxIssieBusWidth aliases this one.
     let maxIssieBusWidth = 16384
+    /// The most copies an array component may have: see ArrayElaborate.Constants.maxArrayCopies,
+    /// which aliases this one. Here because the design-time checks of every copy, in
+    /// ComponentSlots, are compiled before ArrayElaborate.
+    let maxArrayCopies = 1024
 
 
 open Fable.Core               

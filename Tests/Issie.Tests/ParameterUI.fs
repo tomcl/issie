@@ -43,8 +43,32 @@ let private instance (child: LoadedComponent) (id: int) (binding: ParamExpressio
 let private sheetOf (name: string) (comps: Component list) =
     makeLdc name None (comps, [])
 
+/// Parameter slots from expressions as they would be typed.
+let private slotsOf (entries: (int * CompSlotName * string) list) : ComponentSlotExpr =
+    entries
+    |> List.map (fun (compId, slot, text) ->
+        match parseExpression text with
+        | Ok expr -> {CompId = ComponentId compId; CompSlot = slot}, { Expression = expr; Constraints = [] }
+        | Error message -> failwithf $"'{text}' does not parse: {message}")
+    |> Map.ofList
+
+/// An array component "arr", declaring W = 4, with these slots and components.
+let private arrayOf (copies: int) entries (comps: Component list) =
+    let defs = { DefaultBindings = Map [ declares "W" (PInt 4I) ]; ParamSlots = slotsOf entries }
+    { makeLdc "arr" (Some defs) (comps, []) with
+        ArrayInfo = Some { LoopParam = ParamName "i"; Copies = copies } }
+
 let private asLibrary (libName: string) (compName: string) (ldc: LoadedComponent) =
     { ldc with Form = Some (Library(libName, compName)) }
+
+let private loopOf (name: string) (copies: int) = { LoopParam = ParamName name; Copies = copies }
+
+/// What `comp`, copied from an array component looped on i with these slots, loses on a sheet.
+let private lostOn (sheet: string) (array: ArrayInfo option) entries (comp: Component) =
+    let copied: ModelType.CopiedParams =
+        { Slots = slotsOf entries; Bindings = Map [ ParamName "i", PInt 0I ]; LoopParam = Some (ParamName "i") }
+    let inScope = array |> Option.map (fun info -> info.LoopParam, PInt 0I) |> Option.toList |> Map.ofList
+    PasteCheck.lostExpressions sheet array inScope copied [ comp ]
 
 let tests =
     testList "ParameterUI" [
@@ -671,5 +695,167 @@ let tests =
                 (ParameterView.instanceBindingProblem [ child ] "child" (childBaseline child)
                      (ParamName "unused") 100000I)
                 "nothing on the child sheet depends on it"
+        }
+
+        // --- the same checks on an array component, made in every copy ---
+
+        test "a property of an array component can be set on an instance where a slot uses both" {
+            // i was missing from the environment, so every value of w was refused as naming
+            // a property that is not defined
+            let child = arrayOf 4 [ 1, IO "SEL", "i*W" ] [ makeComp 1 1 1 (BusSelection(1, 0)) "SEL" ]
+            Expect.isOk
+                (ParameterView.instanceBindingProblem [ child ] "arr" (childBaseline child) (ParamName "W") 8I)
+                "i is what makes one copy differ from the next, not an undefined property"
+        }
+
+        test "a value that is right in copy 0 and wrong in a later one is refused, naming the copy" {
+            let child = arrayOf 8 [ 1, IO "SEL", "W-1-i" ] [ makeComp 1 1 1 (BusSelection(1, 0)) "SEL" ]
+            let problemAt value =
+                ParameterView.instanceBindingProblem [ child ] "arr" (childBaseline child) (ParamName "W") value
+            Expect.isOk (problemAt 8I) "8 copies select bits 7 down to 0"
+            Expect.equal (problemAt 4I) (Error "In copy 4 (i = 4): LSB position must be non-negative")
+                "copy 4 would select bit -1"
+        }
+
+        test "more copies than the slots can take is a problem, in the component at fault" {
+            let child = arrayOf 4 [ 1, IO "SEL", "3-i" ] [ makeComp 1 1 1 (BusSelection(1, 0)) "SEL" ]
+            let slots = ParameterAnalysis.sheetParamSlots child
+            let problemWith copies =
+                ComponentSlots.componentsProblemInCopies
+                    (Some { LoopParam = ParamName "i"; Copies = copies }) Map.empty (Map.toList slots) slots
+                    (fun _ -> Some (BusSelection(1, 0)))
+            Expect.isNone (problemWith 4) "copies 0 to 3"
+            Expect.equal (problemWith 5)
+                (Some (ComponentId 1, "In copy 4 (i = 4): LSB position must be non-negative")) "copy 4 has no bit"
+        }
+
+        test "two slots of one component are checked against each other in the same copy" {
+            // the value is i and the width is what holds i: right in every copy, although neither
+            // is right beside the other's value in copy 0
+            let slots =
+                slotsOf [ 1, IO "K", "i"; 1, Buswidth, "max(clog2(i+1),1)" ]
+            Expect.isNone
+                (ComponentSlots.componentsProblemInCopies
+                    (Some { LoopParam = ParamName "i"; Copies = 32 }) Map.empty (Map.toList slots) slots
+                    (fun _ -> Some (Constant1(1, 0I, "0"))))
+                "each copy's constant fits its own width"
+        }
+
+        test "an instance of an array component has ports that follow its width" {
+            // a slot naming i made the whole signature inexact, and so nothing resized the instance
+            let comps = [ makeComp 1 1 1 (BusSelection(1, 0)) "SEL"; makeComp 2 1 0 (BusOut 4) "Q" ]
+            let child = arrayOf 4 [ 1, IO "SEL", "i"; 2, IO "Q", "W" ] comps
+            Expect.equal
+                (ParameterView.portWidthsOfInstance [ child ] Map.empty "arr" (Map [ ParamName "W", PInt 8I ]))
+                (Map [ "Q", 32 ]) "four copies of 8 bits"
+        }
+
+        test "a port whose width differs from copy to copy has no width to give an instance" {
+            let child = arrayOf 4 [ 2, IO "Q", "W+i" ] [ makeComp 2 1 0 (BusOut 4) "Q" ]
+            Expect.isEmpty
+                (ParameterView.portWidthsOfInstance [ child ] Map.empty "arr" (Map [ ParamName "W", PInt 8I ]))
+                "the instance keeps what it had, and the simulator reports the sheet"
+        }
+
+        test "no chain is offered through an array component whose loop variable has the name" {
+            let child = widthSheet "child"
+            let mid = { sheetOf "mid" [] with ArrayInfo = Some { LoopParam = ParamName "W"; Copies = 2 } }
+            let top =
+                makeLdc "top" (Some (paramDefs [ declares "W" (PInt 16I) ] []))
+                    ([ makeComp 9 0 0 (customOf mid [] [] None) "M" ], [])
+            Expect.isNone (ParameterAnalysis.bindOfferForPlacement [ top; mid; child ] "top" "mid" (ParamName "W"))
+                "declaring W on mid would hide it behind the loop variable"
+        }
+
+        test "every field that explains itself does so under the label it is shown with" {
+            [ "Constant value (decimal, 0x hex or 0b binary)"; "Compare with (decimal, 0x hex or 0b binary)" ]
+            |> List.iter (fun label ->
+                Expect.isTrue (Map.containsKey label AppMessages.Fields.tips) $"'{label}' has lost its tooltip")
+        }
+
+        test "a slot is called what its field is, not what its slot is" {
+            let nameOf compType = ParameterView.slotFieldName (Some compType) (IO "X")
+            Expect.equal (nameOf (BusSelection(1, 0))) "LSB" "a bus select's IO slot is its LSB"
+            Expect.equal (nameOf (Constant1(1, 0I, "0"))) "Constant value" "a constant's is its value"
+            Expect.equal (nameOf (Output 4)) "Width" "a port's is its width"
+        }
+
+        test "a component with no label is named by its kind" {
+            let named label = ParameterView.componentName (makeComp 1 1 1 (BusSelection(1, 0)) label)
+            Expect.equal (named "SEL") "SEL" "its label, where it has one"
+            Expect.equal (named "") "Bus selection" "a pasted bus select has none, and a message must still name it"
+        }
+
+        // --- What a paste would change, asked before it is done ---
+
+        test "a paste onto a sheet that defines every name loses nothing" {
+            let comp = makeComp 1 1 1 (BusSelection(1, 0)) "SEL"
+            Expect.isEmpty (lostOn "b" (Some (loopOf "i" 4)) [ 1, IO "SEL", "i" ] comp) "i is defined and every copy fits"
+        }
+
+        test "an expression naming something undefined is lost, at the value it was copied with" {
+            let comp = makeComp 1 1 1 (BusSelection(1, 0)) "SEL"
+            let lost = lostOn "plain" None [ 1, IO "SEL", "i+2" ] comp
+            Expect.equal (lost |> List.map (fun item -> item.Where, item.Value, item.Reason))
+                [ ("SEL", "LSB"), Some 2I, "i is not defined on plain" ] "copy 0's value, and why"
+        }
+
+        test "a component that does not fit in some copy loses its expressions, naming the copy" {
+            let lost = lostOn "b" (Some (loopOf "i" 8)) [ 1, IO "SEL", "3-i" ] (makeComp 1 1 1 (BusSelection(1, 0)) "SEL")
+            Expect.equal (lost |> List.map (fun item -> item.Value)) [ Some 3I ] "one expression, from copy 0"
+            Expect.stringContains lost.Head.Reason "copy 4" "the first copy it does not fit in"
+        }
+
+        test "an instance's binding is lost as its slot is" {
+            let child = widthSheet "child"
+            let lost = lostOn "plain" None [ 1, CustomCompParam "W", "i+2" ] (instance child 1 (Some (PParameter(ParamName "i"))))
+            Expect.equal (lost |> List.map (fun item -> item.Value)) [ Some 2I ] "once, although it is held in two places"
+        }
+
+        test "a sheet cannot go inside itself, at any depth" {
+            let leaf = sheetOf "leaf" []
+            let mid = sheetOf "mid" [ makeComp 1 0 0 (customOf leaf [] [] None) "L" ]
+            let top = sheetOf "top" [ makeComp 2 0 0 (customOf mid [] [] None) "M" ]
+            let path = PasteCheck.containmentPath [ leaf; mid; top ]
+            Expect.equal (path "leaf" "top") (Some [ "top"; "mid"; "leaf" ]) "through mid"
+            Expect.equal (path "top" "top") (Some [ "top" ]) "directly"
+            Expect.isNone (path "top" "leaf") "the right way round"
+        }
+
+        test "looking for a loop ends where the design already has one" {
+            let a = sheetOf "a" []
+            let b = sheetOf "b" [ makeComp 1 0 0 (customOf a [] [] None) "A" ]
+            let a = sheetOf "a" [ makeComp 1 0 0 (customOf b [] [] None) "B" ]
+            Expect.isNone (PasteCheck.containmentPath [ a; b; sheetOf "c" [] ] "c" "a") "a and b contain each other, not c"
+        }
+
+        test "array-only components are refused on an ordinary sheet only" {
+            let comps = [ makeComp 1 1 0 (BusOut 4) "Q"; makeComp 2 1 0 (Output 4) "O" ]
+            Expect.isEmpty (PasteCheck.refusals [] "arr" (Some (loopOf "i" 4)) comps) "an array component"
+            let refused = PasteCheck.refusals [] "plain" None comps
+            Expect.equal refused.Length 1 "one reason"
+            Expect.stringContains refused.Head "Q (" "naming the component"
+            Expect.isFalse (refused.Head.Contains "O (") "and not the ordinary output"
+        }
+
+        // --- Drawing one copy of an array component ---
+
+        test "a copy is drawn at its own values, and only what differs is redrawn" {
+            let comps = [ makeComp 1 1 1 (BusSelection(1, 0)) "SEL"; makeComp 2 1 0 (Output 4) "O" ]
+            let slots = slotsOf [ 1, IO "SEL", "i"; 2, IO "O", "W" ]
+            let inCopy (copy: int) =
+                ArrayCopyView.componentsInCopy [] slots (Map [ ParamName "W", PInt 4I; ParamName "i", PInt (bigint copy) ]) comps
+                |> List.map (fun comp -> comp.Label, comp.Type)
+            Expect.isEmpty (inCopy 0) "the sheet holds copy 0"
+            Expect.equal (inCopy 3) [ "SEL", BusSelection(1, 3) ] "bit 3, and the output untouched"
+        }
+
+        test "an instance in one copy has the ports that copy gives it" {
+            let child = widthSheet "child"
+            let slots = slotsOf [ 1, CustomCompParam "W", "i+1" ]
+            let drawn = ArrayCopyView.componentsInCopy [ child ] slots (Map [ ParamName "i", PInt 6I ]) [ instance child 1 None ]
+            match drawn |> List.map (fun comp -> comp.Type) with
+            | [ Custom cc ] -> Expect.equal cc.OutputLabels [ "O", 7 ] "W = 7 in copy 6"
+            | other -> failtest $"one instance expected, not {other}"
         }
     ]

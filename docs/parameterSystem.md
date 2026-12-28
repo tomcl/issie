@@ -84,6 +84,7 @@ type CompSlotName =
     | InputDefault          // Value an Input1 takes when undriven
     | MemoryAddressWidth    // Bits of a memory's address, so 2^n locations
     | MemoryWordWidth       // Bits a memory holds at each location
+    | JoinNum               // Channel a JoinOut or JoinIn of an array component is on
 ```
 
 A memory has two widths and neither is "the" width, so neither can be `Buswidth`: they have slots
@@ -372,7 +373,8 @@ The parameter expression parser supports:
 
 ### Syntax Elements
 - **Literals**: Decimal integer constants of any size (e.g., `8`, `32`, `1099511627776`).
-  Hexadecimal is **not** supported
+  Hex (`0x1F`) and binary (`0b11111`) are read too, and shown back in decimal once the
+  expression uses a parameter
 - **Variables**: Parameter names — a letter followed by letters and digits (e.g., `WIDTH`,
   `dataSize`, `W2X`), other than a built-in function name. See `isValidParamName` below
 - **Operators** (with precedence, tightest first):
@@ -420,7 +422,7 @@ comes next: **`max(clog2(N),1)`** is the idiom, since a width must never be 0.
 **Names are matched without regard to case**: `clog2`, `CLOG2` and `CLog2` are one function, as are
 `min` and `MIN`. They are written back in lower case, so `MAX(1,2)` re-renders as `max(1,2)`.
 Because the parser reads them as functions, they are reserved: a parameter may not be called
-`clog2`, `min` or `max` in any case, and the "Add parameter" dialog says so.
+`clog2`, `min` or `max` in any case, and the "Add Property" dialog says so.
 
 ### Example Expressions
 ```
@@ -455,7 +457,7 @@ one. The list of two-argument functions is derived from the `ParamBinFunc` DU by
 parser with no second edit; only `binFuncName` must then cover it, which the compiler requires.
 
 **One name rule.** `ParameterTypes.isValidParamName` (`[a-zA-Z][a-zA-Z0-9]*`, and not a built-in
-function name) is both what the "Add parameter" dialog accepts and what the tokeniser reads as a
+function name) is both what the "Add Property" dialog accepts and what the tokeniser reads as a
 name, because a name that cannot be written in an expression is of no use. Two rules diverging
 breaks it in both directions: a name the dialog takes but the tokeniser will not read can be
 declared and never referred to, and one the tokeniser reads but the dialog marks invalid is shown
@@ -531,7 +533,10 @@ Every box asks it rather than building a list of its own:
 
 | slot | bounds |
 |---|---|
-| any width | `1 .. CommonTypes.Constants.maxIssieBusWidth` |
+| any width | `1 .. CommonTypes.Constants.maxIssieBusWidth`, and wide enough for the constant, comparison or default value the component holds |
+| a `Constant1` or `BusCompare1` value | `-2^(w-1) .. 2^w - 1`: signed or unsigned, at the component's **current** width |
+| a `SplitN` LSB | `0 .. maxIssieBusWidth` |
+| `JoinNum` | `>= 0` |
 | `InputDefault`, and a `BusCompare` value | `0 .. 2^w - 1` at the component's **current** width |
 | a `BusSelection` LSB | `>= 0` — a bit position, with no width to exceed |
 | `CustomCompParam` | none *here*: see below |
@@ -554,8 +559,8 @@ The bounds on a `CustomCompParam` value belong to the **child** sheet, and are e
 list is evaluated in the parameters of the sheet the instance sits on.
 `ParameterView.instanceBindingProblem` therefore resolves the child sheet instead: it takes the
 bindings that instance gives (`CanvasExtractor.effectiveInstanceBindings`), substitutes the
-candidate value, and runs `evaluateConstraints` over the child's slots with their derived
-constraints — the same call `editParameterBox` makes for the open sheet. Only the slots that *use*
+candidate value, and runs `ComponentSlots.componentsProblemInCopies` over the child's slots — the
+same call `editParameterBox` makes for the open sheet. Only the slots that *use*
 the parameter are checked, so a complaint can never name a box the user is not editing.
 
 ### Memory contents and memory widths
@@ -710,7 +715,7 @@ It is named by the array settings and is absent from `DefaultBindings`. That is 
 the rest of the parameter system without a special case anywhere: the properties list does not show
 it, `bindParamOnInstances` does not fill it in, no instance binds it, and `propagateParameterValues`
 never sees it. It needs to be in scope in exactly one place — `ParameterView.paramBindingsOfModel`,
-where a properties box is evaluated — at 0, the value the sheet is drawn at.
+where a properties box is evaluated — at 0, the value the sheet is stored at.
 
 Where it IS an ordinary declared property is on the **body** sheet the expansion generates, because
 binding it per copy is how one copy differs from the next.
@@ -734,6 +739,54 @@ property the array sheet declares straight through by name, plus the loop variab
 wrapper's own outline ports carry the width expressions of the array components they come from — the
 `BusOut`'s multiplied by the copy count — so an instance binding a width resizes the copies and the
 array's own ports together. `resolveSheet` resolves all of it without knowing any of this happened.
+
+### Every copy of an array component is checked as a value is typed
+
+Whether a check is made at design time or at simulation turns on what it is a fact about. A fact
+about ONE sheet is checked when it is edited; one that depends on where the sheet is used is left to
+the simulator, whose walk sees every instance. The copies of an array component are the first kind:
+the copy count is a plain number on the sheet, so `ComponentSlots.componentsProblemInCopies` checks
+every copy, and stops at the first that fails: "In copy 4 (i = 4): LSB position must be
+non-negative". It is asked when a slot's box, a property's value, an instance's binding or the number
+of copies is edited, and not while drawing the sheet or the properties pane: its answer is kept with the text that was typed
+(`ParamBoxState.Spec`, `PopupDialogData.ValueProblem`, `ArrayCopiesEntry.Problem`).
+
+Only components with a slot that uses the loop variable are checked more than once. Where an array is
+placed inside an array the copies multiply, and past `ParameterView.Constants.maxNestedCopiesChecked`
+only the first and last of the outer copies are checked.
+
+### Another copy can be looked at, and never stored
+
+A sheet's components hold the values of copy 0: that is what is saved, extracted for simulation and
+written back when a box is edited. The control at the top right of the canvas chooses the copy that is
+**drawn**. `Model.ArrayCopyToShow` holds the number, set to 0 whenever a sheet is opened, and
+`ArrayCopyView.sheetAsDrawn` derives the sheet to draw from the real one on every render: components
+whose slots use the loop variable resolved at that copy, instances resized, wire widths inferred again.
+Nothing else reads the result, except the value beside a properties box and an instance's list of ports.
+
+Keep it that way. `ParameterView.paramBindingsOfModel` feeds what is *written* as well as what is
+shown, so putting the chosen copy into it would store copy 3's values on the sheet.
+
+A wire width that is wrong only in some other copy is not found by the checks above, which look at one
+component at a time. It is found by simulating, and by looking: that copy is drawn with its wires red
+and the reason under the control.
+
+### A paste asks before it changes anything
+
+`PasteCheck.ask` is given every paste before it starts, and the rule is that an action which would
+change what a circuit means is refused or asked about, never done and then reported:
+
+- Refused: components that work only on an array component, pasted onto an ordinary sheet; and an
+  instance of a sheet pasted onto that sheet, or onto one it contains. Placing such an instance from
+  the Catalogue is refused by the same function.
+- Asked about: an expression that names something the sheet does not define, or a component that would
+  not fit in some copy. The popup lists each with the number it would become.
+
+The expressions are those the components had when copied (`Model.CopiedParams`), whatever has happened
+to the originals since. A name is never translated: a loop variable `j` is not taken to be `i`.
+
+For the same reason an array component cannot be made an ordinary sheet while an expression still uses
+its loop variable.
 
 ## Component Support
 
@@ -759,11 +812,12 @@ one.
 - Hierarchical parameter passing
 
 #### I/O Components
-- Input port widths (`Input`, `Input1`)
+- Input port widths (`Input`, `Input1`), and the default value of an `Input1`
 - Output port widths (`Output`)
+- Array component IO (`BusOut`, `MuxOut`, `JoinOut`, `JoinIn`): the width, and a join's channel number
 
 #### Constants
-- Bit width specification (`Constant`, `Constant1`)
+- Bit width (`Constant`, `Constant1`), and the value of a `Constant1`
 
 ### Adding Parameter Support to New Components
 
@@ -791,7 +845,7 @@ one.
 ```fsharp
 // User adds parameter "WIDTH" with value 8
 1. Open sheet properties panel
-2. Click "Add Parameter"
+2. Click "Add Property"
 3. Enter name: "WIDTH"          // a letter, then letters and digits
 4. Enter description: "width of the data bus in bits"   // compulsory
 5. Enter value: 8               // used when this sheet is simulated on its own
@@ -825,7 +879,7 @@ asks them for a value — the one place the parameter has to be understood.
 ```fsharp
 // Address decoder with calculated ranges
 1. Define parameters: baseAddr = 4096, blockSize = 256
-   (decimal only — the expression language has no hex, and no underscore in a name)
+   (a name has no underscore in it)
 2. Create comparator with expression: "baseAddr + (blockSize * 4)"
 3. System evaluates to 5120
 ```
@@ -1025,10 +1079,9 @@ instanceBindingProblem: LoadedComponent list -> string -> ParamBindings -> Param
   `checkCustomComponentForOkIOs` compares port names but not widths in that case. This is
   deliberate — the alternative is failing correct designs — but it means a genuine width error of
   that shape is caught at simulation rather than at load.
-- A pasted non-custom component whose width was parameterised freezes at its resolved value when
-  pasted onto another sheet, and nothing reports it: neither `Model.Clipboard` nor
-  `SymbolT.Model.CopiedSymbols` records which sheet the copy came from. A custom component instance
-  that loses bindings the same way *does* warn.
+- A component pasted where its expression names something the sheet does not define can only become
+  the number copied. The paste asks first — see
+  [A paste asks before it changes anything](#a-paste-asks-before-it-changes-anything).
 - An input count is not a slot — the number of inputs of a gate or a merge sets how many ports a
   symbol has, so a computed value would make `SymbolInfo.PortOrder` name ports the saved type does
   not have.
@@ -1047,7 +1100,8 @@ Smaller rough edges are in [dev/openIssues.md](dev/openIssues.md).
    `clog2`, `min` or `max`, which are functions
 2. **Write the description for the person choosing the value**, not for yourself: it is what an
    instance of the sheet shows where the value is entered
-3. **Define constraints early**: Prevent invalid values at input time
+3. **Heed the message beside the box**: bounds come from the component a value goes into, and are
+   not something a sheet's author sets
 4. **Test edge cases**: Min/max values, zero, negative numbers
 5. **Keep expressions simple**: Complex logic in simulation, not parameters
 6. **Use consistent naming**: Across sheets and components. A same-named parameter on an ancestor
@@ -1064,14 +1118,13 @@ Smaller rough edges are in [dev/openIssues.md](dev/openIssues.md).
 ### Expression Parse Error
 - Check for typos in operators
 - Verify parentheses are balanced
-- Use only supported operators (+, -, *, /, %)
+- Use only supported operators (+, -, *, /, %, <<, >>)
 - A built-in function must be written as a call: `clog2(x)`, `min(x,y)`, `max(x,y)`. A comma
   belongs only between the two arguments of `min` or `max`
 
 ### Constraint Violation
-- Review constraint definitions
 - Check calculated values against limits
-- Adjust parameter values or constraints
+- Adjust the parameter values: the limits themselves are fixed by the component
 
 ### Simulation Failure
 - Verify all parameters resolve to valid integers

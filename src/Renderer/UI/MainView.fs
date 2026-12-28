@@ -220,30 +220,58 @@ let private openSheetIsLibraryComponent (model: Model) =
 /// corner - the opposite corner from the editing buttons, and the same idea: something that is
 /// always in the one place, over the schematic rather than taking room from it.
 ///
-/// Always there rather than shown once on opening, because neither fact is drawn on the sheet and
-/// both change what the sheet means. An array component's copies are not on the canvas - what is
-/// drawn is ONE of them - so nothing else on screen says the hardware is N of it, and a library
-/// component's sheet looks like any other sheet. A chip each, rather than one line, since a sheet
-/// can be both.
+/// Always there rather than shown once on opening, because it is not drawn on the sheet and
+/// changes what the sheet means: a library component's sheet looks like any other sheet.
 let private sheetKindLegend (model: Model) =
-    let chip colours text = div [ canvasSheetKindStyle colours ] [ str text ]
-    let arrayChip =
-        ModelHelpers.openSheetArrayInfo model
-        |> Option.map (fun info -> chip arraySheetColours $"array sheet × {info.Copies}")
-        |> Option.toList
-    let libraryChip =
-        if openSheetIsLibraryComponent model
-        then [ chip librarySheetColours "library component sheet" ]
-        else []
-    arrayChip @ libraryChip
+    match openSheetIsLibraryComponent model with
+    | true -> div [ canvasSheetKindStyle librarySheetColours ] [ str "library component sheet" ]
+    | false -> div [] []
+
+/// On an array component, what the sheet is and which copy of it is drawn, at the top right of the
+/// canvas.
+///
+/// One control and not a label with a control beside it, because they are one statement: what is
+/// drawn is ONE of these copies, and it is this one. Always there, since nothing else on the canvas
+/// says that the hardware is N of what is drawn.
+///
+/// A drop-down rather than a number box: it can only hold a copy there is, a long list scrolls, and
+/// typing a number while it has the focus goes to that copy. Its entries are bare numbers for that
+/// reason - the browser matches what is typed against the start of an entry.
+let private arrayCopyControl (model: Model) (problem: string option) (dispatch: Msg -> unit) =
+    match ModelHelpers.arrayCopyShown model with
+    | None -> null
+    | Some (info, copy) ->
+        let (ParameterTypes.ParamName loop) = info.LoopParam
+        let control =
+            div [
+                HTMLAttr.Id "ArrayCopyControl"
+                canvasArrayCopyStyle
+                Title $"This sheet draws one copy of the array. Choose the copy whose values are shown. Any \
+                        edit changes every copy."
+            ] [
+                str $"Array component × {copiesOfArray info}, showing {loop} ="
+                select [
+                    canvasArrayCopySelectStyle
+                    Value (string copy)
+                    OnChange (fun ev ->
+                        match System.Int32.TryParse (JSHelpers.getTextEventValue ev) with
+                        | true, chosen -> dispatch <| UpdateModel (Optics.Optic.set arrayCopyToShow_ chosen)
+                        | _ -> ())
+                ] (List.init (copiesOfArray info) (fun n -> option [ Key (string n); Value (string n) ] [ str (string n) ]))
+            ]
+        div [ canvasArrayCopyColumnStyle ] [
+            control
+            match problem with
+            | None -> ()
+            | Some message -> div [ canvasArrayCopyProblemStyle ] [ str $"In copy {copy}: {message}" ]
+        ]
 
 /// Everything laid over the top of the canvas that describes the sheet below it, stacked in the
 /// one container so that the legend does not have to know how tall the banner is - or whether
 /// there is one.
-let viewCanvasTopOverlay (model: Model) =
-    match readOnlyBanner model @ sheetKindLegend model with
-    | [] -> null
-    | items -> div [ canvasTopOverlayStyle model ] items
+let viewCanvasTopOverlay (model: Model) (copyProblem: string option) (dispatch: Msg -> unit) =
+    let corners = div [ canvasTopCornersStyle ] [ sheetKindLegend model; arrayCopyControl model copyProblem dispatch ]
+    div [ canvasTopOverlayStyle model ] (readOnlyBanner model @ [ corners ])
 
 //------------------Buttons overlaid on Draw2D Diagram----------------------------------//
 //--------------------------------------------------------------------------------------//
@@ -328,6 +356,8 @@ let init() = {
     LastCreatedComponent = None
     SavedSheetIsOutOfDate = false
     PendingDragAddition = None
+    CopiedParams = { Slots = Map.empty; Bindings = Map.empty; LoopParam = None }
+    ArrayCopyToShow = 0
     DragPlacement = None
     ProjectBrowser = None
     TopSheetChoiceDeclined = Set.empty
@@ -377,6 +407,8 @@ let init() = {
         VerilogCode = None
         VerilogErrors = []
         BadLabel = false
+        ValueProblem = None
+        PropertiesToConnect = Set.empty
         IntList = None
         IntList2 = None
     }
@@ -747,6 +779,8 @@ let displayView model dispatch =
             // them: the drag starts over the catalogue and ends over the canvas.
             CatalogueView.viewDragGhost model
 
+            let sheetDrawn, copyProblem = ArrayCopyView.sheetAsDrawn model
+
             /// Which pane the keyboard follows, changed only by clicking in one.
             let claimKeyFocus pane =
                 if model.KeyFocusPane <> pane then
@@ -756,7 +790,7 @@ let displayView model dispatch =
                 div [
                     OnMouseDown (fun _ -> claimKeyFocus LeftPane)
                 ] [
-                    SheetDisplay.view model.Sheet headerHeight (canvasVisibleStyleList model)
+                    SheetDisplay.view sheetDrawn headerHeight (canvasVisibleStyleList model)
                         (Probe.view model) (WaveSimWaveforms.hoveredHighlight model) sheetDispatch
                 ]
 
@@ -773,7 +807,7 @@ let displayView model dispatch =
                 TopMenuView.viewTopMenu model dispatch
 
                 // says what kind of sheet is below, and whether it can be changed
-                viewCanvasTopOverlay model
+                viewCanvasTopOverlay model copyProblem dispatch
 
                 // editing buttons overlaid bottom-left on canvas
                 viewOnDiagramButtons model dispatch

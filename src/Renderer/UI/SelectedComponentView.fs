@@ -116,60 +116,6 @@ let private floatFormField name (width:string) defaultValue minValue onChange =
 /// The one sentence eight clocked components used to repeat word for word.
 let private clockNote = "Implicitly connected to the global clock."
 
-/// The kind of component this is, in the words a user would use for it.
-///
-/// Not Symbol.getComponentLegend, which is the text drawn inside the symbol: that bakes in bit
-/// counts and rotation, and the pane shows the width in its own box right below.
-/// Legacy types are named rather than refused. This renders above everything else in the pane, so
-/// a component that cannot be named must not take the whole pane down with it.
-let componentTypeName (ct: ComponentType) : string =
-    match ct with
-    | Input1 _ | Input _ -> "Input"
-    | Output _ -> "Output"
-    | BusOut _ -> "Bus output"
-    | MuxOut _ -> "Array output"
-    | JoinOut _ -> "Join out"
-    | JoinIn _ -> "Join in"
-    // never selected on a canvas: made by expanding an array sheet, and named here because the
-    // waveform viewer shows them and this match is what names a component to the user
-    | ArrayMerge _ -> "Array bus merge"
-    | ArrayMux _ -> "Array multiplexer"
-    | Viewer _ -> "Viewer"
-    | IOLabel -> "Net label"
-    | NotConnected -> "Not connected"
-    | Constant1 _ | Constant _ -> "Constant"
-    | BusSelection _ -> "Bus selection"
-    | BusCompare _ | BusCompare1 _ -> "Bus compare"
-    | Not -> "Not gate"
-    | GateN (gateType, n) ->
-        let gate = $"{gateType}"
-        $"{n}-input {gate[0..0].ToUpper() + gate[1..]} gate"
-    | Decode4 -> "Decoder"
-    | Mux2 | Mux4 | Mux8 -> "Multiplexer"
-    | Demux2 | Demux4 | Demux8 -> "Demultiplexer"
-    | NbitsAdder _ | NbitsAdderNoCin _ | NbitsAdderNoCout _ | NbitsAdderNoCinCout _ -> "Adder"
-    | NbitsXor (_, Some Multiply) -> "Multiplier"
-    | NbitsXor _ -> "Xor-N block"
-    | NbitsAnd _ -> "And-N block"
-    | NbitsOr _ -> "Or-N block"
-    | NbitsNot _ -> "Not-N block"
-    | NbitSpreader _ -> "Bus spreader"
-    | MergeWires | MergeN _ -> "Merge"
-    | SplitWire _ | SplitN _ -> "Split"
-    | DFF -> "D flip-flop"
-    | DFFE -> "D flip-flop with enable"
-    | Register _ -> "Register"
-    | RegisterE _ -> "Register with enable"
-    | Counter _ | CounterNoLoad _ | CounterNoEnable _ | CounterNoEnableLoad _ -> "Counter"
-    | AsyncROM1 _ | AsyncROM _ -> "Asynchronous ROM"
-    | ROM1 _ | ROM _ -> "Synchronous ROM"
-    | RAM1 _ | RAM _ -> "Synchronous RAM"
-    | AsyncRAM1 _ -> "Asynchronous-read RAM"
-    | Shift (_, _, LSL) -> "Shift left"
-    | Shift (_, _, LSR) -> "Shift right"
-    | Shift (_, _, ASR) -> "Arithmetic shift right"
-    | Custom custom -> custom.Name
-
 /// A sheet or component name written as a heading.
 ///
 /// Issie lowercases a sheet name when the sheet is created, so a custom component is called "alu"
@@ -198,7 +144,7 @@ let private makeComponentHeader (comp: Component) =
             | Some (Library (libName, compName)) -> asHeading compName, Some $"library · {libName}"
             | Some (Verilog vName) -> asHeading vName, Some "Verilog"
             | _ -> asHeading custom.Name, Some "instance of sheet"
-        | ct -> componentTypeName ct, None
+        | ct -> ParameterView.componentTypeName ct, None
     div [Style [
             Display DisplayOptions.Flex
             AlignItems AlignItemsOptions.Baseline
@@ -257,7 +203,7 @@ let private memoryFacts (mem1: Memory1) cType model : ReactElement list =
         br []
         bSpan $"Number of elements: {1UL <<< mem1.AddressWidth}"
         br []
-        bSpan $"Word width: {mem1.WordWidth} bit(s)"
+        bSpan $"Data width: {mem1.WordWidth} bit(s)"
         br []
         sourceLine
     ]
@@ -1036,7 +982,7 @@ let private describeComponent (comp:Component) model : ReactElement list =
 /// Kept in the body of the pane rather than behind the About disclosure: on a parameterised
 /// component these widths move whenever a value moves, so they are the first thing to check after
 /// an edit.
-let private makePortSummary model (custom:CustomComponentType) =
+let private makePortSummary model (comp: Component) (custom:CustomComponentType) =
     /// A port, written as it would be in Verilog or on a wire label: a single wire is just its
     /// name, and a bus carries the range of bit numbers it actually has. This was "NAME 3", a
     /// number whose meaning had to be known rather than read - and on the common single-wire port
@@ -1064,6 +1010,11 @@ let private makePortSummary model (custom:CustomComponentType) =
                 custom.Name
                 (custom.ParameterBindings |> Option.defaultValue Map.empty)
             |> Option.defaultValue (custom.InputLabels, custom.OutputLabels)
+    // on an array component, in the copy the canvas is showing
+    let inputLabels, outputLabels =
+        match ModelHelpers.arrayCopyShown model, (ArrayCopyView.componentAsDrawn model comp).Type with
+        | Some (_, copy), Custom drawn when copy > 0 -> drawn.InputLabels, drawn.OutputLabels
+        | _ -> inputLabels, outputLabels
     let group name (labels: (string * int) list) =
         match labels with
         | [] -> null
@@ -1190,7 +1141,7 @@ let private makeExtraInfo model (comp:Component) text dispatch : ReactElement =
                 ] [str $"Open sheet {custom.Name}"]
         div [] [
             ParameterView.makeParamBindingEntryBoxes model comp custom dispatch
-            makePortSummary model custom
+            makePortSummary model comp custom
             openSheetButton
             makeVerilogEditButton model custom dispatch
             makeVerilogDeleteButton model custom dispatch

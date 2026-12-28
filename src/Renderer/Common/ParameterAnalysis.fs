@@ -696,9 +696,9 @@ type BindOffer = {
     Actions: ChainAction list
 }
 
-/// The sheets an offer's actions modify (parameters added or instance bindings created).
-let sheetsModifiedByOffer (offer: BindOffer) : string list =
-    offer.Actions
+/// The sheets a chain's actions modify (parameters added or instance bindings created).
+let sheetsModifiedBy (actions: ChainAction list) : string list =
+    actions
     |> List.map (function
         | AddSheetParam (sheet, _, _, _) -> sheet
         | BindInstance (sheet, _, _, _, _) -> sheet)
@@ -782,6 +782,14 @@ let private chainActionsOnSheet
             |> List.map (fun declarer ->
                 Set.intersect (sheetsReachableFrom edges declarer) (sheetsReaching edges onSheet))
             |> Set.unionMany
+        // On an array component whose loop variable has this name the property could not be declared:
+        // the two would be one word meaning two things, so there is no chain to offer.
+        let isLoopVariableOf sheetName =
+            Map.tryFind sheetName byName
+            |> Option.bind (fun ldc -> ldc.ArrayInfo)
+            |> Option.exists (fun info -> info.LoopParam = name)
+        if Set.exists isLoopVariableOf chainSheets then None else
+
         let defaultOf sheetName =
             Map.tryFind sheetName byName
             |> Option.map (declaredParams >> evaluatedDefaults)

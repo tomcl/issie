@@ -45,7 +45,7 @@ let private arrayComponentsOn (model: Model) =
     model.Sheet.GetCanvasState()
     |> fst
     |> List.filter (fun comp -> isArrayOnlyComponent comp.Type)
-    |> List.map (fun comp -> comp.Label)
+    |> List.map ParameterView.componentName
 
 /// Replace the open sheet's array settings, and bring the ports it derives into line with them.
 ///
@@ -112,19 +112,20 @@ let viewArraySettings (model: Model) (dispatch: Msg -> unit) : ReactElement =
         let openName = model.CurrentProj |> Option.map (fun p -> p.OpenFileName) |> Option.defaultValue ""
         let typedHere =
             match model.ArrayCopiesTyped with
-            | Some (sheet, text) when sheet = openName -> Some text
+            | Some entry when entry.OnSheet = openName -> Some entry
             | _ -> None
-
-        let setTyped (text: string option) =
-            dispatch <| UpdateModel (fun m ->
-                { m with ArrayCopiesTyped = text |> Option.map (fun t -> openName, t) })
 
         /// What a copy count has to be. The bound is Issie's own - the most copies it will expand -
         /// and the message quotes it rather than saying "too many", because a number is what the
         /// box holds and a number is what the user needs to be told.
         let copiesProblem (text: string) =
             match System.Int32.TryParse (text.Trim()) with
-            | true, n when n >= 1 && n <= ArrayElaborate.Constants.maxArrayCopies -> None
+            | true, n when n >= 1 && n <= ArrayElaborate.Constants.maxArrayCopies ->
+                // Fewer copies are copies the sheet already has, so only more of them can break a
+                // slot - an LSB of w-1-i below 0, say. Refusing fewer would also refuse the way out.
+                match n > info.Copies with
+                | false -> None
+                | true -> ParameterView.sheetSlotsProblem model (Some { info with Copies = n })
             | _ ->
                 let most = ArrayElaborate.Constants.maxArrayCopies
                 Some $"Number of copies must be a number >= 1 and <= {most}"
@@ -136,7 +137,15 @@ let viewArraySettings (model: Model) (dispatch: Msg -> unit) : ReactElement =
         /// quietly dropped what it could not use left the user with a sheet still at the old count
         /// and nothing said about why. Every other properties box in Issie objects as you type, and
         /// this is that rule.
-        let typedProblem = typedHere |> Option.bind copiesProblem
+        ///
+        /// Worked out once, as it is typed, because it looks at every copy: see
+        /// Model.ArrayCopiesTyped.
+        let typedProblem = typedHere |> Option.bind (fun entry -> entry.Problem)
+
+        let setTyped (text: string option) =
+            let entry =
+                text |> Option.map (fun t -> { OnSheet = openName; Typed = t; Problem = copiesProblem t })
+            dispatch <| UpdateModel (fun m -> { m with ArrayCopiesTyped = entry })
 
         /// Apply what has been typed, and go back to showing the sheet's own count.
         ///
@@ -148,9 +157,9 @@ let viewArraySettings (model: Model) (dispatch: Msg -> unit) : ReactElement =
         let commit () =
             match typedHere with
             | None -> ()
-            | Some text ->
-                match System.Int32.TryParse (text.Trim()) with
-                | true, n when n >= 1 && n <= ArrayElaborate.Constants.maxArrayCopies && n <> info.Copies ->
+            | Some entry ->
+                match entry.Problem, System.Int32.TryParse (entry.Typed.Trim()) with
+                | None, (true, n) when n <> info.Copies ->
                     setArrayInfo model (Some { info with Copies = n }) dispatch
                 | _ -> ()
                 setTyped None
@@ -174,7 +183,7 @@ let viewArraySettings (model: Model) (dispatch: Msg -> unit) : ReactElement =
                     // red while what is typed cannot be used, as every parameter box in the pane is
                     if typedProblem.IsSome then Input.Option.CustomClass "is-danger"
                     Input.Disabled simIsOpen
-                    Input.Value (typedHere |> Option.defaultValue (string info.Copies))
+                    Input.Value (typedHere |> Option.map (fun entry -> entry.Typed) |> Option.defaultValue (string info.Copies))
                     Input.OnChange (fun ev -> setTyped (Some (JSHelpers.getTextEventValue ev)))
                 ]
                 // the class ParameterView.paramInputField puts its complaint in, so that a bad copy
@@ -201,14 +210,28 @@ let viewArraySettings (model: Model) (dispatch: Msg -> unit) : ReactElement =
                       variable '{loopName}' in any property box to make copies differ: '{loopName}' \
                       counts from 0 to {info.Copies - 1}."
                 br []
+                str "The canvas shows the values in one copy, chosen at its top right."
+                br []
                 str "Changing the number of copies changes the ports of this component, so instances on \
                      other sheets will need updating."
             ]
 
         // Only once the components that say how the copies join up have gone: leaving them would
         // make a sheet that cannot be simulated, and deleting them silently would throw away work.
+        //
+        // And only once nothing uses the loop variable, which goes with the array settings: the
+        // same rule as for deleting a property that is still used.
         let stopButton =
+            let usingLoop =
+                ParameterView.paramSlotsOnCanvas model
+                |> ParameterTypes.slotsUsingParam info.LoopParam
+                |> List.map (fst >> ParameterView.describeSlot model)
             match arrayComponentsOn model with
+            | [] when not (List.isEmpty usingLoop) ->
+                p [ Style [ FontSize "0.85em"; Color "grey"; MarginTop "8px" ] ] [
+                    str ($"To make this an ordinary sheet, first change these so that they do not use '{loopName}': "
+                         + String.concat "; " usingLoop + ".")
+                ]
             | [] ->
                 Button.button [
                     Button.Color IsDanger

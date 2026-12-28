@@ -613,9 +613,9 @@ simply be removed.
 <p>Pressing the button applies the fix <strong>and restarts the simulation</strong>, so the loop closes.</p>
 <p><strong>The same care outside simulation.</strong> Sheet names, labels, bus widths and parameter values are
 validated as you type, with the reason shown next to the box, and the OK button stays disabled
-until the value is legal. Parameter constraints carry <em>author-written</em> error text, so a library
-component can say <em>"address width must be at least 2 or the register file has one entry"</em> in its
-own words. Verilog components are compiled as you type, and the Save button unlocks only when the
+until the value is legal. A parameter value is checked against every component it
+reaches on its sheet, and the message says what is wrong in that component's terms: <em>"Address width
+must be positive"</em>. Verilog components are compiled as you type, and the Save button unlocks only when the
 code is good.</p>
 <hr />
 <h2><a name="A-schematic-editor-that-lays-out-for-you" class="anchor" href="#A-schematic-editor-that-lays-out-for-you">A schematic editor that lays out for you</a></h2>

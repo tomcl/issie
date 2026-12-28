@@ -519,7 +519,7 @@
 <code>max</code> (<code>WIDTH + 1</code>, <code>SIZE * 8</code>, <code>max(clog2(N),1)</code>) to calculate values
 </li>
 <li><strong>Hierarchical Scoping</strong>: Parameters defined at sheet level, overridable per component instance</li>
-<li><strong>Constraint System</strong>: Define min/max constraints on parameter values with custom error messages</li>
+<li><strong>Constraint System</strong>: A value is checked against the bounds of the field it goes into, with an error message written for that field. The bounds come from the field; users do not set them</li>
 <li><strong>Custom Component Support</strong>: Pass parameters between sheets through custom components</li>
 <li><strong>Real-time Evaluation</strong>: Expressions evaluated dynamically as parameters change</li>
 </ul>
@@ -578,6 +578,7 @@ load unchanged. Files written by this version cannot be opened by an older Issie
     <span class="pn">|</span> <span class="uc">InputDefault</span>          <span class="c">// Value an Input1 takes when undriven</span>
     <span class="pn">|</span> <span class="uc">MemoryAddressWidth</span>    <span class="c">// Bits of a memory&#39;s address, so 2^n locations</span>
     <span class="pn">|</span> <span class="uc">MemoryWordWidth</span>       <span class="c">// Bits a memory holds at each location</span>
+    <span class="pn">|</span> <span class="uc">JoinNum</span>               <span class="c">// Channel a JoinOut or JoinIn of an array component is on</span>
 </code></pre>
 <p>A memory has two widths and neither is "the" width, so neither can be <code>Buswidth</code>: they have slots
 of their own, which apply to all four memory components. What that costs is not the slots but the
@@ -634,9 +635,14 @@ every evaluation environment is derived from a sheet's declarations —
 per parameter the child sheet declares, prompted with that parameter's description
 </li>
 <li>
-*<em><code>updateComponent</code> / <code>updateComponentSlots</code>*</em>: Apply parameter changes to components via Sheet
-messages. All of one component's slots go together, because two of the messages replace a whole
-field (a <code>SplitN</code>'s width and LSB lists, a custom component's bindings and ports)
+*<em><code>setSlotValues</code>*</em>: The open sheet with slots of its components set to values, and its wire widths
+worked out to suit. A pure function of the model, which returns the same model where every component
+is at its value already. All of one component's slots go together, because each is checked against the
+others
+</li>
+<li>
+*<em><code>applySlotEdits</code>*</em>: What a properties box does: the expression, the value and the undo checkpoint,
+in one update
 </li>
 </ul>
 <h4><a name="Parameter-Evaluation" class="anchor" href="#Parameter-Evaluation">Parameter Evaluation</a></h4>
@@ -647,7 +653,6 @@ constraints that are not met are returned, not dispatched. It must stay that way
 <code>editParameterBox</code>'s <code>isDisabled</code> calls it <em>while rendering</em>, so anything it dispatched would
 re-render and dispatch again
 </li>
-<li>*<em><code>updateComponents</code>*</em>: Batch update all parameterised components</li>
 <li>
 *<em><code>markSheetParamsChanged</code>*</em>: Flag the open sheet as needing saving. An edit confined to what a
 sheet declares leaves the canvas identical, and <code>UpdateHelpers.currentSheetIsOutOfDate</code> compares
@@ -848,8 +853,11 @@ has an id</p>
 <span class="id">updateParamSlot</span> 
                   <span class="k">and</span> <span class="id">markSheetParamsChanged</span>
     
-<span class="id">updateComponentSlots</span> 
-                       <span class="id">all</span> <span class="k">of</span> <span class="id">that</span> <span class="id">component&#39;s</span> <span class="id">slots</span> <span class="id">together</span>
+<span class="id">setSlotValues</span> 
+    
+<span class="id">propagateParameters</span><span class="pn">,</span> <span class="id">where</span> <span class="id">the</span> <span class="id">component</span> <span class="id">is</span> <span class="id">an</span> <span class="id">instance</span>
+
+<span class="pn">(</span><span class="id">the</span> <span class="id">last</span> <span class="id">three</span> <span class="k">in</span> <span class="id">one</span> <span class="id">update</span> <span class="k">of</span> <span class="id">the</span> <span class="id">model</span><span class="pn">:</span> <span class="id">applySlotEdits</span><span class="pn">)</span>
 </code></pre>
 <h3><a name="3-Simulation-Resolution-Flow" class="anchor" href="#3-Simulation-Resolution-Flow">3. Simulation Resolution Flow</a></h3>
 <pre class="fssnip highlighted"><code lang="fsharp"><span class="id">Simulation</span> <span class="id">Start</span>
@@ -884,7 +892,8 @@ has an id</p>
 <ul>
 <li>
 <strong>Literals</strong>: Decimal integer constants of any size (e.g., <code>8</code>, <code>32</code>, <code>1099511627776</code>).
-Hexadecimal is <strong>not</strong> supported
+Hex (<code>0x1F</code>) and binary (<code>0b11111</code>) are read too, and shown back in decimal once the
+expression uses a parameter
 </li>
 <li>
 <strong>Variables</strong>: Parameter names — a letter followed by letters and digits (e.g., <code>WIDTH</code>,
@@ -951,7 +960,7 @@ comes next: <strong><code>max(clog2(N),1)</code></strong> is the idiom, since a 
 <p><strong>Names are matched without regard to case</strong>: <code>clog2</code>, <code>CLOG2</code> and <code>CLog2</code> are one function, as are
 <code>min</code> and <code>MIN</code>. They are written back in lower case, so <code>MAX(1,2)</code> re-renders as <code>max(1,2)</code>.
 Because the parser reads them as functions, they are reserved: a parameter may not be called
-<code>clog2</code>, <code>min</code> or <code>max</code> in any case, and the "Add parameter" dialog says so.</p>
+<code>clog2</code>, <code>min</code> or <code>max</code> in any case, and the "Add Property" dialog says so.</p>
 <h3><a name="Example-Expressions" class="anchor" href="#Example-Expressions">Example Expressions</a></h3>
 <pre class="fssnip highlighted"><code lang="fsharp"><span class="id">WIDTH</span>           <span class="c">// Simple parameter reference</span>
 <span class="id">WIDTH</span> <span class="o">+</span> <span class="n">1</span>       <span class="c">// Increment parameter</span>
@@ -981,7 +990,7 @@ one. The list of two-argument functions is derived from the <code>ParamBinFunc</
 <code>EEExtensions.Union.allCases</code>, so adding a case to that type reserves its name and reaches the
 parser with no second edit; only <code>binFuncName</code> must then cover it, which the compiler requires.</p>
 <p><strong>One name rule.</strong> <code>ParameterTypes.isValidParamName</code> (<code>[a-zA-Z][a-zA-Z0-9]*</code>, and not a built-in
-function name) is both what the "Add parameter" dialog accepts and what the tokeniser reads as a
+function name) is both what the "Add Property" dialog accepts and what the tokeniser reads as a
 name, because a name that cannot be written in an expression is of no use. Two rules diverging
 breaks it in both directions: a name the dialog takes but the tokeniser will not read can be
 declared and never referred to, and one the tokeniser reads but the dialog marks invalid is shown
@@ -1054,17 +1063,29 @@ Every box asks it rather than building a list of its own:</p>
 <tbody>
 <tr class="odd">
 <td><p>any width</p></td>
-<td><p><code>1 .. CommonTypes.Constants.maxIssieBusWidth</code></p></td>
+<td><p><code>1 .. CommonTypes.Constants.maxIssieBusWidth</code>, and wide enough for the constant, comparison or default value the component holds</p></td>
 </tr>
 <tr class="even">
+<td><p>a <code>Constant1</code> or <code>BusCompare1</code> value</p></td>
+<td><p><code>-2^(w-1) .. 2^w - 1</code>: signed or unsigned, at the component's <strong>current</strong> width</p></td>
+</tr>
+<tr class="odd">
+<td><p>a <code>SplitN</code> LSB</p></td>
+<td><p><code>0 .. maxIssieBusWidth</code></p></td>
+</tr>
+<tr class="even">
+<td><p><code>JoinNum</code></p></td>
+<td><p><code>&gt;= 0</code></p></td>
+</tr>
+<tr class="odd">
 <td><p><code>InputDefault</code>, and a <code>BusCompare</code> value</p></td>
 <td><p><code>0 .. 2^w - 1</code> at the component's <strong>current</strong> width</p></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><p>a <code>BusSelection</code> LSB</p></td>
 <td><p><code>&gt;= 0</code> — a bit position, with no width to exceed</p></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><p><code>CustomCompParam</code></p></td>
 <td><p>none <em>here</em>: see below</p></td>
 </tr>
@@ -1086,8 +1107,8 @@ unchanged in both directions — but they are no longer what a value is checked 
 list is evaluated in the parameters of the sheet the instance sits on.
 <code>ParameterView.instanceBindingProblem</code> therefore resolves the child sheet instead: it takes the
 bindings that instance gives (<code>CanvasExtractor.effectiveInstanceBindings</code>), substitutes the
-candidate value, and runs <code>evaluateConstraints</code> over the child's slots with their derived
-constraints — the same call <code>editParameterBox</code> makes for the open sheet. Only the slots that <em>use</em>
+candidate value, and runs <code>ComponentSlots.componentsProblemInCopies</code> over the child's slots — the
+same call <code>editParameterBox</code> makes for the open sheet. Only the slots that <em>use</em>
 the parameter are checked, so a complaint can never name a box the user is not editing.</p>
 <h3><a name="Memory-contents-and-memory-widths" class="anchor" href="#Memory-contents-and-memory-widths">Memory contents and memory widths</a></h3>
 <p>A memory's widths can be parameters; its contents cannot. <code>Memory1.Data</code> is one map, and every
@@ -1247,9 +1268,8 @@ the order of an instance's ports, and which ports it has, are left alone (see
 whose values changed is written to its file at once, because only the open sheet is ever allowed
 to be unsaved; a sheet that cannot be written (a library component, which belongs to its library)
 is still brought into line in memory but its file is left alone. The <strong>open</strong> sheet's canvas is
-not in <code>LoadedComponents</code> but in the draw block, so its slots are pushed through the same
-symbol-change path the properties pane uses — symbol size, ports and geometry are recomputed
-rather than patched, and the change joins that sheet's undo history like any other edit.
+not in <code>LoadedComponents</code> but in the draw block, so its slots are set there by <code>setSlotValues</code>,
+which the properties pane uses too.
 </li>
 </ol>
 <p>Steps 1 and 2 are both idempotent, which is what the whole arrangement rests on: undo need only
@@ -1278,7 +1298,7 @@ parameterised exactly as everywhere else.</p>
 the rest of the parameter system without a special case anywhere: the properties list does not show
 it, <code>bindParamOnInstances</code> does not fill it in, no instance binds it, and <code>propagateParameterValues</code>
 never sees it. It needs to be in scope in exactly one place — <code>ParameterView.paramBindingsOfModel</code>,
-where a properties box is evaluated — at 0, the value the sheet is drawn at.</p>
+where a properties box is evaluated — at 0, the value the sheet is stored at.</p>
 <p>Where it IS an ordinary declared property is on the <strong>body</strong> sheet the expansion generates, because
 binding it per copy is how one copy differs from the next.</p>
 <h3><a name="Two-rules-on-a-join-s-channel-number" class="anchor" href="#Two-rules-on-a-join-s-channel-number">Two rules on a join's channel number</a></h3>
@@ -1302,6 +1322,66 @@ property the array sheet declares straight through by name, plus the loop variab
 wrapper's own outline ports carry the width expressions of the array components they come from — the
 <code>BusOut</code>'s multiplied by the copy count — so an instance binding a width resizes the copies and the
 array's own ports together. <code>resolveSheet</code> resolves all of it without knowing any of this happened.</p>
+<h3><a name="Every-copy-of-an-array-component-is-checked-as-a-value-is-typed" class="anchor" href="#Every-copy-of-an-array-component-is-checked-as-a-value-is-typed">Every copy of an array component is checked as a value is typed</a></h3>
+<p>Whether a check is made at design time or at simulation turns on what it is a fact about. A fact
+about ONE sheet is checked when it is edited; one that depends on where the sheet is used is left to
+the simulator, whose walk sees every instance. The copies of an array component are the first kind:
+the copy count is a plain number on the sheet, so <code>ComponentSlots.componentsProblemInCopies</code> checks
+every copy, and stops at the first that fails: "In copy 4 (i = 4): LSB position must be
+non-negative". It is asked when a slot's box, a property's value or the number of copies is edited, and not while drawing the sheet or the properties pane: its answer is kept with the text that was typed
+(<code>ParamBoxState.Spec</code>, <code>PopupDialogData.ValueProblem</code>, <code>ArrayCopiesEntry.Problem</code>).</p>
+<p>Only components with a slot that uses the loop variable are checked more than once.</p>
+<p><strong>An instance is checked at one value.</strong> What a sheet is given in each place it is used is the
+simulator's to check, and the copies of an array are no different from any other instances in that.
+Where the array component is the open sheet, a value given to an instance on it is checked in the copy
+the canvas shows, and in copy 0 because that is what is stored. An array component that is not the open
+sheet is taken at copy 0 (<code>ComponentSlots.inCopyZero</code>), whether it is the sheet inside the instance or
+the one that decides what a sheet inside it is shown at. So nothing at design time multiplies the copies
+of one array by those of another.</p>
+<h3><a name="Another-copy-can-be-looked-at-and-never-stored" class="anchor" href="#Another-copy-can-be-looked-at-and-never-stored">Another copy can be looked at, and never stored</a></h3>
+<p>A sheet's components hold the values of copy 0: that is what is saved, extracted for simulation and
+written back when a box is edited. The control at the top right of the canvas chooses the copy that is
+<strong>drawn</strong>. <code>Model.ArrayCopyToShow</code> holds the number, set to 0 whenever a sheet is opened, and
+<code>ArrayCopyView.sheetAsDrawn</code> derives the sheet to draw from the real one on every render: components
+whose slots use the loop variable resolved at that copy, instances resized, wire widths inferred again.
+Nothing else reads the result, except the value beside a properties box and an instance's list of ports.</p>
+<p>Keep it that way. <code>ParameterView.paramBindingsOfModel</code> feeds what is <em>written</em> as well as what is
+shown, so putting the chosen copy into it would store copy 3's values on the sheet.</p>
+<p>A wire width that is wrong only in some other copy is not found by the checks above, which look at one
+component at a time. It is found by simulating, and by looking: that copy is drawn with its wires red
+and the reason under the control.</p>
+<h3><a name="Values-reach-the-sheet-by-recomputation-not-by-messages" class="anchor" href="#Values-reach-the-sheet-by-recomputation-not-by-messages">Values reach the sheet by recomputation, not by messages</a></h3>
+<p><code>ParameterView.propagateParameters</code> is a function from the model to the model: every sheet at the values
+its design gives it. It reads the model as it is when it runs, it is idempotent, and a component already
+at its value is left the same object. So anything that might have changed a value asks for it, in any
+order and as often as it likes, and it stops because the second time there is nothing to change.</p>
+<p>An edit in a properties box writes the expression and the value in ONE update, for the same reason. When
+they were two messages, a propagation ran between them with the old expression still in place and put the
+old value back.</p>
+<p>The project's copy of the open sheet is the sheet as last saved, and propagation must not replace its
+canvas: the difference between the two is what says there is something to save.</p>
+<p><strong>Undo covers expressions.</strong> They live in the project, which a draw block snapshot does not hold, so
+<code>UpdateHelpers.sheetMsg</code> puts them in <code>SheetT.Model.UndoParamSlots</code> before every message and any snapshot
+taken carries its own. An edit in a box takes one checkpoint however many keystrokes it is. What a sheet
+DECLARES - the value of a property in the sheet's own pane - is not covered.</p>
+<h3><a name="A-paste-asks-before-it-changes-anything" class="anchor" href="#A-paste-asks-before-it-changes-anything">A paste asks before it changes anything</a></h3>
+<p><code>PasteCheck.ask</code> is given every paste before it starts, and the rule is that an action which would
+change what a circuit means is refused or asked about, never done and then reported:</p>
+<ul>
+<li>
+Refused: components that work only on an array component, pasted onto an ordinary sheet; and an
+instance of a sheet pasted onto that sheet, or onto one it contains. Placing such an instance from
+the Catalogue is refused by the same function.
+</li>
+<li>
+Asked about: an expression that names something the sheet does not define, or a component that would
+not fit in some copy. The popup lists each with the number it would become.
+</li>
+</ul>
+<p>The expressions are those the components had when copied (<code>Model.CopiedParams</code>), whatever has happened
+to the originals since. A name is never translated: a loop variable <code>j</code> is not taken to be <code>i</code>.</p>
+<p>For the same reason an array component cannot be made an ordinary sheet while an expression still uses
+its loop variable.</p>
 <h2><a name="Component-Support" class="anchor" href="#Component-Support">Component Support</a></h2>
 <h3><a name="Currently-Parameterisable-Components" class="anchor" href="#Currently-Parameterisable-Components">Currently Parameterisable Components</a></h3>
 <h4><a name="Width-Configurable-Components" class="anchor" href="#Width-Configurable-Components">Width-Configurable Components</a></h4>
@@ -1326,12 +1406,13 @@ one.</p>
 </ul>
 <h4><a name="I-O-Components" class="anchor" href="#I-O-Components">I/O Components</a></h4>
 <ul>
-<li>Input port widths (<code>Input</code>, <code>Input1</code>)</li>
+<li>Input port widths (<code>Input</code>, <code>Input1</code>), and the default value of an <code>Input1</code></li>
 <li>Output port widths (<code>Output</code>)</li>
+<li>Array component IO (<code>BusOut</code>, <code>MuxOut</code>, <code>JoinOut</code>, <code>JoinIn</code>): the width, and a join's channel number</li>
 </ul>
 <h4><a name="Constants" class="anchor" href="#Constants">Constants</a></h4>
 <ul>
-<li>Bit width specification (<code>Constant</code>, <code>Constant1</code>)</li>
+<li>Bit width (<code>Constant</code>, <code>Constant1</code>), and the value of a <code>Constant1</code></li>
 </ul>
 <h3><a name="Adding-Parameter-Support-to-New-Components" class="anchor" href="#Adding-Parameter-Support-to-New-Components">Adding Parameter Support to New Components</a></h3>
 <ol>
@@ -1349,9 +1430,8 @@ widths — needs one slot and one bound per field, since a message that says onl
 say which
 </li>
 <li>
-Add a case to <code>ParameterView.updateComponentSlots</code> saying which sheet message writes the field
-on the canvas. If that message does not run width inference itself, as <code>UpdateMemory</code> does not,
-dispatch <code>DoBusWidthInference</code> after it or the attached wires keep their old widths
+Nothing is needed for the canvas: <code>ParameterView.setSlotValues</code> uses step 2, and works out the wire
+widths again after any change
 </li>
 <li>
 Add UI support in the component's properties, via <code>ParameterView.paramInputField</code>, and an entry
@@ -1367,7 +1447,7 @@ compiler will require it
 <h3><a name="Example-1-Define-Sheet-Parameter" class="anchor" href="#Example-1-Define-Sheet-Parameter">Example 1: Define Sheet Parameter</a></h3>
 <pre class="fssnip highlighted"><code lang="fsharp"><span class="c">// User adds parameter &quot;WIDTH&quot; with value 8</span>
 <span class="n">1.</span> <span class="id">Open</span> <span class="id">sheet</span> <span class="id">properties</span> <span class="id">panel</span>
-<span class="n">2.</span> <span class="id">Click</span> <span class="s">&quot;Add Parameter&quot;</span>
+<span class="n">2.</span> <span class="id">Click</span> <span class="s">&quot;Add Property&quot;</span>
 <span class="n">3.</span> <span class="id">Enter</span> <span class="id">name</span><span class="pn">:</span> <span class="s">&quot;WIDTH&quot;</span>          <span class="c">// a letter, then letters and digits</span>
 <span class="n">4.</span> <span class="id">Enter</span> <span class="id">description</span><span class="pn">:</span> <span class="s">&quot;width of the data bus in bits&quot;</span>   <span class="c">// compulsory</span>
 <span class="n">5.</span> <span class="id">Enter</span> <span class="id">value</span><span class="pn">:</span> <span class="n">8</span>               <span class="c">// used when this sheet is simulated on its own</span>
@@ -1394,9 +1474,9 @@ asks them for a value — the one place the parameter has to be understood.</p>
 <h3><a name="Example-4-Complex-Expression" class="anchor" href="#Example-4-Complex-Expression">Example 4: Complex Expression</a></h3>
 <pre class="fssnip highlighted"><code lang="fsharp"><span class="c">// Address decoder with calculated ranges</span>
 <span class="n">1.</span> <span class="id">Define</span> <span class="id">parameters</span><span class="pn">:</span> <span class="id">baseAddr</span> <span class="o">=</span> <span class="n">4096</span><span class="pn">,</span> <span class="id">blockSize</span> <span class="o">=</span> <span class="n">256</span>
-   <span class="pn">(</span><span onmouseout="hideTip(event, 'fs18', 49)" onmouseover="showTip(event, 'fs18', 49)" class="id">decimal</span> <span class="id">only</span> 
+   <span class="pn">(</span><span class="id">a</span> <span class="id">name</span> <span class="id">has</span> <span class="id">no</span> <span class="id">underscore</span> <span class="k">in</span> <span class="id">it</span><span class="pn">)</span>
 <span class="n">2.</span> <span class="id">Create</span> <span class="id">comparator</span> <span class="k">with</span> <span class="id">expression</span><span class="pn">:</span> <span class="s">&quot;baseAddr + (blockSize * 4)&quot;</span>
-<span class="n">3.</span> <span onmouseout="hideTip(event, 'fs17', 50)" onmouseover="showTip(event, 'fs17', 50)" class="id">System</span> <span class="id">evaluates</span> <span class="k">to</span> <span class="n">5120</span>
+<span class="n">3.</span> <span onmouseout="hideTip(event, 'fs17', 49)" onmouseover="showTip(event, 'fs17', 49)" class="id">System</span> <span class="id">evaluates</span> <span class="k">to</span> <span class="n">5120</span>
 </code></pre>
 <h2><a name="Error-Handling" class="anchor" href="#Error-Handling">Error Handling</a></h2>
 <p>The system provides comprehensive error handling at multiple levels:</p>
@@ -1449,7 +1529,7 @@ and a column of repeated sentences reads as noise.</p>
 <pre class="fssnip highlighted"><code lang="fsharp"><span class="k">let</span> <span class="id">paramSlotsOfModel_</span> <span class="o">=</span> 
     <span class="id">lcParameterInfoOfModel_</span> <span class="pn">&gt;</span><span class="o">?&gt;</span> <span class="id">paramSlots_</span>
 
-<span class="id">model</span> <span class="o">|&gt;</span> <span onmouseout="hideTip(event, 'fs19', 51)" onmouseover="showTip(event, 'fs19', 51)" class="id">set</span> <span class="id">paramSlotsOfModel_</span> <span class="id">newSlots</span>
+<span class="id">model</span> <span class="o">|&gt;</span> <span onmouseout="hideTip(event, 'fs18', 50)" onmouseover="showTip(event, 'fs18', 50)" class="id">set</span> <span class="id">paramSlotsOfModel_</span> <span class="id">newSlots</span>
 </code></pre>
 <h3><a name="Message-Dispatch" class="anchor" href="#Message-Dispatch">Message Dispatch</a></h3>
 <p>State changes flow through Elmish messages:</p>
@@ -1510,47 +1590,47 @@ Development &gt; Log, from <code>--log=sim</code> at launch, or from <code>windo
 <h2><a name="API-Reference" class="anchor" href="#API-Reference">API Reference</a></h2>
 <h3><a name="Key-Functions" class="anchor" href="#Key-Functions">Key Functions</a></h3>
 <h4><a name="Expression-Parsing" class="anchor" href="#Expression-Parsing">Expression Parsing</a></h4>
-<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">parseExpression</span><span class="pn">:</span> <span onmouseout="hideTip(event, 'fs5', 52)" onmouseover="showTip(event, 'fs5', 52)" class="id">string</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs20', 53)" onmouseover="showTip(event, 'fs20', 53)" class="id">Result</span><span class="pn">&lt;</span><span onmouseout="hideTip(event, 'fs2', 54)" onmouseover="showTip(event, 'fs2', 54)" class="id">ParamExpression</span><span class="pn">,</span> <span class="id">ParamError</span><span class="pn">&gt;</span>
+<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">parseExpression</span><span class="pn">:</span> <span onmouseout="hideTip(event, 'fs5', 51)" onmouseover="showTip(event, 'fs5', 51)" class="id">string</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs19', 52)" onmouseover="showTip(event, 'fs19', 52)" class="id">Result</span><span class="pn">&lt;</span><span onmouseout="hideTip(event, 'fs2', 53)" onmouseover="showTip(event, 'fs2', 53)" class="id">ParamExpression</span><span class="pn">,</span> <span class="id">ParamError</span><span class="pn">&gt;</span>
 </code></pre>
 <h4><a name="Expression-Evaluation" class="anchor" href="#Expression-Evaluation">Expression Evaluation</a></h4>
-<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">evaluateParamExpression</span><span class="pn">:</span> <span onmouseout="hideTip(event, 'fs7', 55)" onmouseover="showTip(event, 'fs7', 55)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs2', 56)" onmouseover="showTip(event, 'fs2', 56)" class="id">ParamExpression</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs20', 57)" onmouseover="showTip(event, 'fs20', 57)" class="id">Result</span><span class="pn">&lt;</span><span class="id">ParamInt</span><span class="pn">,</span> <span class="id">ParamError</span><span class="pn">&gt;</span>
+<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">evaluateParamExpression</span><span class="pn">:</span> <span onmouseout="hideTip(event, 'fs7', 54)" onmouseover="showTip(event, 'fs7', 54)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs2', 55)" onmouseover="showTip(event, 'fs2', 55)" class="id">ParamExpression</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs19', 56)" onmouseover="showTip(event, 'fs19', 56)" class="id">Result</span><span class="pn">&lt;</span><span class="id">ParamInt</span><span class="pn">,</span> <span class="id">ParamError</span><span class="pn">&gt;</span>
 </code></pre>
 <h4><a name="Expression-Rendering" class="anchor" href="#Expression-Rendering">Expression Rendering</a></h4>
-<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">renderParamExpression</span><span class="pn">:</span> <span onmouseout="hideTip(event, 'fs2', 58)" onmouseover="showTip(event, 'fs2', 58)" class="id">ParamExpression</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs6', 59)" onmouseover="showTip(event, 'fs6', 59)" class="id">int</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs5', 60)" onmouseover="showTip(event, 'fs5', 60)" class="id">string</span>
+<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">renderParamExpression</span><span class="pn">:</span> <span onmouseout="hideTip(event, 'fs2', 57)" onmouseover="showTip(event, 'fs2', 57)" class="id">ParamExpression</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs6', 58)" onmouseover="showTip(event, 'fs6', 58)" class="id">int</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs5', 59)" onmouseover="showTip(event, 'fs5', 59)" class="id">string</span>
 </code></pre>
 <h4><a name="Name-validity-the-parser-s-rule-and-the-dialog-s" class="anchor" href="#Name-validity-the-parser-s-rule-and-the-dialog-s">Name validity (the parser's rule and the dialog's)</a></h4>
-<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">isValidParamName</span><span class="pn">:</span> <span onmouseout="hideTip(event, 'fs5', 61)" onmouseover="showTip(event, 'fs5', 61)" class="id">string</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs21', 62)" onmouseover="showTip(event, 'fs21', 62)" class="id">bool</span>
+<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">isValidParamName</span><span class="pn">:</span> <span onmouseout="hideTip(event, 'fs5', 60)" onmouseover="showTip(event, 'fs5', 60)" class="id">string</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs20', 61)" onmouseover="showTip(event, 'fs20', 61)" class="id">bool</span>
 </code></pre>
 <h4><a name="Slot-identity-the-label-is-not-part-of-it" class="anchor" href="#Slot-identity-the-label-is-not-part-of-it">Slot identity (the <code>IO</code> label is not part of it)</a></h4>
-<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">sameSlot</span><span class="pn">:</span>     <span class="id">ParamSlot</span> <span class="k">-&gt;</span> <span class="id">ParamSlot</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs21', 63)" onmouseover="showTip(event, 'fs21', 63)" class="id">bool</span>
-<span class="id">tryFindSlot</span><span class="pn">:</span>  <span class="id">ParamSlot</span> <span class="k">-&gt;</span> <span class="id">ComponentSlotExpr</span> <span class="k">-&gt;</span> <span class="id">ConstrainedExpr</span> <span onmouseout="hideTip(event, 'fs22', 64)" onmouseover="showTip(event, 'fs22', 64)" class="id">option</span>
+<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">sameSlot</span><span class="pn">:</span>     <span class="id">ParamSlot</span> <span class="k">-&gt;</span> <span class="id">ParamSlot</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs20', 62)" onmouseover="showTip(event, 'fs20', 62)" class="id">bool</span>
+<span class="id">tryFindSlot</span><span class="pn">:</span>  <span class="id">ParamSlot</span> <span class="k">-&gt;</span> <span class="id">ComponentSlotExpr</span> <span class="k">-&gt;</span> <span class="id">ConstrainedExpr</span> <span onmouseout="hideTip(event, 'fs21', 63)" onmouseover="showTip(event, 'fs21', 63)" class="id">option</span>
 <span class="id">addSlot</span><span class="pn">:</span>      <span class="id">ParamSlot</span> <span class="k">-&gt;</span> <span class="id">ConstrainedExpr</span> <span class="k">-&gt;</span> <span class="id">ComponentSlotExpr</span> <span class="k">-&gt;</span> <span class="id">ComponentSlotExpr</span>
 <span class="id">removeSlot</span><span class="pn">:</span>   <span class="id">ParamSlot</span> <span class="k">-&gt;</span> <span class="id">ComponentSlotExpr</span> <span class="k">-&gt;</span> <span class="id">ComponentSlotExpr</span>
 </code></pre>
 <h4><a name="An-instance-s-ports" class="anchor" href="#An-instance-s-ports">An instance's ports (<code>CanvasExtractor</code>)</a></h4>
 <pre class="fssnip highlighted"><code lang="fsharp"><span class="id">signatureOfInstance</span><span class="pn">:</span>
-    <span class="id">LoadedComponent</span> <span onmouseout="hideTip(event, 'fs23', 65)" onmouseover="showTip(event, 'fs23', 65)" class="id">list</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs7', 66)" onmouseover="showTip(event, 'fs7', 66)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs5', 67)" onmouseover="showTip(event, 'fs5', 67)" class="id">string</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs7', 68)" onmouseover="showTip(event, 'fs7', 68)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span class="id">Signature</span> <span onmouseout="hideTip(event, 'fs22', 69)" onmouseover="showTip(event, 'fs22', 69)" class="id">option</span>
+    <span class="id">LoadedComponent</span> <span onmouseout="hideTip(event, 'fs22', 64)" onmouseover="showTip(event, 'fs22', 64)" class="id">list</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs7', 65)" onmouseover="showTip(event, 'fs7', 65)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs5', 66)" onmouseover="showTip(event, 'fs5', 66)" class="id">string</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs7', 67)" onmouseover="showTip(event, 'fs7', 67)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span class="id">Signature</span> <span onmouseout="hideTip(event, 'fs21', 68)" onmouseover="showTip(event, 'fs21', 68)" class="id">option</span>
 <span class="id">signatureOfInstanceWithCertainty</span><span class="pn">:</span>
-    <span class="id">LoadedComponent</span> <span onmouseout="hideTip(event, 'fs23', 70)" onmouseover="showTip(event, 'fs23', 70)" class="id">list</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs7', 71)" onmouseover="showTip(event, 'fs7', 71)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs5', 72)" onmouseover="showTip(event, 'fs5', 72)" class="id">string</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs7', 73)" onmouseover="showTip(event, 'fs7', 73)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span class="pn">(</span><span class="id">Signature</span> <span class="pn">*</span> <span onmouseout="hideTip(event, 'fs21', 74)" onmouseover="showTip(event, 'fs21', 74)" class="id">bool</span><span class="pn">)</span> <span onmouseout="hideTip(event, 'fs22', 75)" onmouseover="showTip(event, 'fs22', 75)" class="id">option</span>
+    <span class="id">LoadedComponent</span> <span onmouseout="hideTip(event, 'fs22', 69)" onmouseover="showTip(event, 'fs22', 69)" class="id">list</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs7', 70)" onmouseover="showTip(event, 'fs7', 70)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs5', 71)" onmouseover="showTip(event, 'fs5', 71)" class="id">string</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs7', 72)" onmouseover="showTip(event, 'fs7', 72)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span class="pn">(</span><span class="id">Signature</span> <span class="pn">*</span> <span onmouseout="hideTip(event, 'fs20', 73)" onmouseover="showTip(event, 'fs20', 73)" class="id">bool</span><span class="pn">)</span> <span onmouseout="hideTip(event, 'fs21', 74)" onmouseover="showTip(event, 'fs21', 74)" class="id">option</span>
 </code></pre>
 <p>The arguments are: the project's sheets, the bindings of the sheet the instance <em>sits on</em>, the
 child sheet's name, and the instance's bindings.</p>
 <h4><a name="Sizing-every-instance-in-a-project-at-its-own-bindings" class="anchor" href="#Sizing-every-instance-in-a-project-at-its-own-bindings">Sizing every instance in a project at its own bindings (<code>CanvasExtractor</code>)</a></h4>
-<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">withPortWidths</span><span class="pn">:</span>    <span onmouseout="hideTip(event, 'fs8', 76)" onmouseover="showTip(event, 'fs8', 76)" class="id">Map</span><span class="pn">&lt;</span><span onmouseout="hideTip(event, 'fs5', 77)" onmouseover="showTip(event, 'fs5', 77)" class="id">string</span><span class="pn">,</span><span onmouseout="hideTip(event, 'fs6', 78)" onmouseover="showTip(event, 'fs6', 78)" class="id">int</span><span class="pn">&gt;</span> <span class="k">-&gt;</span> <span class="id">CustomComponentType</span> <span class="k">-&gt;</span> <span class="id">CustomComponentType</span>
-<span class="id">syncInstancePorts</span><span class="pn">:</span> <span class="id">LoadedComponent</span> <span onmouseout="hideTip(event, 'fs23', 79)" onmouseover="showTip(event, 'fs23', 79)" class="id">list</span> <span class="k">-&gt;</span> <span class="id">LoadedComponent</span> <span onmouseout="hideTip(event, 'fs23', 80)" onmouseover="showTip(event, 'fs23', 80)" class="id">list</span>
+<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">withPortWidths</span><span class="pn">:</span>    <span onmouseout="hideTip(event, 'fs8', 75)" onmouseover="showTip(event, 'fs8', 75)" class="id">Map</span><span class="pn">&lt;</span><span onmouseout="hideTip(event, 'fs5', 76)" onmouseover="showTip(event, 'fs5', 76)" class="id">string</span><span class="pn">,</span><span onmouseout="hideTip(event, 'fs6', 77)" onmouseover="showTip(event, 'fs6', 77)" class="id">int</span><span class="pn">&gt;</span> <span class="k">-&gt;</span> <span class="id">CustomComponentType</span> <span class="k">-&gt;</span> <span class="id">CustomComponentType</span>
+<span class="id">syncInstancePorts</span><span class="pn">:</span> <span class="id">LoadedComponent</span> <span onmouseout="hideTip(event, 'fs22', 78)" onmouseover="showTip(event, 'fs22', 78)" class="id">list</span> <span class="k">-&gt;</span> <span class="id">LoadedComponent</span> <span onmouseout="hideTip(event, 'fs22', 79)" onmouseover="showTip(event, 'fs22', 79)" class="id">list</span>
 </code></pre>
 <p>Widths only, matched by port label: the order of an instance's ports and which ports it has are
 left alone. Run after <code>ParameterAnalysis.propagateParameterValues</code>, which cannot reach them.</p>
 <h4><a name="Slot-resolution" class="anchor" href="#Slot-resolution">Slot resolution (<code>ComponentSlots</code>)</a></h4>
-<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">trySetSlotValue</span><span class="pn">:</span> <span onmouseout="hideTip(event, 'fs4', 81)" onmouseover="showTip(event, 'fs4', 81)" class="id">CompSlotName</span> <span class="k">-&gt;</span> <span class="id">ParamInt</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span> <span onmouseout="hideTip(event, 'fs22', 82)" onmouseover="showTip(event, 'fs22', 82)" class="id">option</span>
-<span class="id">setSlotValue</span><span class="pn">:</span>    <span onmouseout="hideTip(event, 'fs4', 83)" onmouseover="showTip(event, 'fs4', 83)" class="id">CompSlotName</span> <span class="k">-&gt;</span> <span class="id">ParamInt</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span>
-<span class="id">slotApplies</span><span class="pn">:</span>     <span onmouseout="hideTip(event, 'fs4', 84)" onmouseover="showTip(event, 'fs4', 84)" class="id">CompSlotName</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs21', 85)" onmouseover="showTip(event, 'fs21', 85)" class="id">bool</span>
-<span class="id">constraintsFor</span><span class="pn">:</span>  <span onmouseout="hideTip(event, 'fs4', 86)" onmouseover="showTip(event, 'fs4', 86)" class="id">CompSlotName</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs3', 87)" onmouseover="showTip(event, 'fs3', 87)" class="id">ParamConstraint</span> <span onmouseout="hideTip(event, 'fs23', 88)" onmouseover="showTip(event, 'fs23', 88)" class="id">list</span>
+<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">trySetSlotValue</span><span class="pn">:</span> <span onmouseout="hideTip(event, 'fs4', 80)" onmouseover="showTip(event, 'fs4', 80)" class="id">CompSlotName</span> <span class="k">-&gt;</span> <span class="id">ParamInt</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span> <span onmouseout="hideTip(event, 'fs21', 81)" onmouseover="showTip(event, 'fs21', 81)" class="id">option</span>
+<span class="id">setSlotValue</span><span class="pn">:</span>    <span onmouseout="hideTip(event, 'fs4', 82)" onmouseover="showTip(event, 'fs4', 82)" class="id">CompSlotName</span> <span class="k">-&gt;</span> <span class="id">ParamInt</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span>
+<span class="id">slotApplies</span><span class="pn">:</span>     <span onmouseout="hideTip(event, 'fs4', 83)" onmouseover="showTip(event, 'fs4', 83)" class="id">CompSlotName</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs20', 84)" onmouseover="showTip(event, 'fs20', 84)" class="id">bool</span>
+<span class="id">constraintsFor</span><span class="pn">:</span>  <span onmouseout="hideTip(event, 'fs4', 85)" onmouseover="showTip(event, 'fs4', 85)" class="id">CompSlotName</span> <span class="k">-&gt;</span> <span class="id">ComponentType</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs3', 86)" onmouseover="showTip(event, 'fs3', 86)" class="id">ParamConstraint</span> <span onmouseout="hideTip(event, 'fs22', 87)" onmouseover="showTip(event, 'fs22', 87)" class="id">list</span>
 </code></pre>
 <h4><a name="Constraint-Checking" class="anchor" href="#Constraint-Checking">Constraint Checking</a></h4>
-<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">evaluateConstraints</span><span class="pn">:</span>    <span onmouseout="hideTip(event, 'fs7', 89)" onmouseover="showTip(event, 'fs7', 89)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span class="id">ConstrainedExpr</span> <span onmouseout="hideTip(event, 'fs23', 90)" onmouseover="showTip(event, 'fs23', 90)" class="id">list</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs20', 91)" onmouseover="showTip(event, 'fs20', 91)" class="id">Result</span><span class="pn">&lt;</span><span class="id">Unit</span><span class="pn">,</span> <span onmouseout="hideTip(event, 'fs3', 92)" onmouseover="showTip(event, 'fs3', 92)" class="id">ParamConstraint</span> <span onmouseout="hideTip(event, 'fs23', 93)" onmouseover="showTip(event, 'fs23', 93)" class="id">list</span><span class="pn">&gt;</span>
-<span class="id">instanceBindingProblem</span><span class="pn">:</span> <span class="id">LoadedComponent</span> <span onmouseout="hideTip(event, 'fs23', 94)" onmouseover="showTip(event, 'fs23', 94)" class="id">list</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs5', 95)" onmouseover="showTip(event, 'fs5', 95)" class="id">string</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs7', 96)" onmouseover="showTip(event, 'fs7', 96)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span class="id">ParamName</span> <span class="k">-&gt;</span> <span class="id">ParamInt</span>
-                            <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs20', 97)" onmouseover="showTip(event, 'fs20', 97)" class="id">Result</span><span class="pn">&lt;</span><span onmouseout="hideTip(event, 'fs24', 98)" onmouseover="showTip(event, 'fs24', 98)" class="id">unit</span><span class="pn">,</span> <span class="id">ParamError</span><span class="pn">&gt;</span>
+<pre class="fssnip highlighted"><code lang="fsharp"><span class="id">evaluateConstraints</span><span class="pn">:</span>    <span onmouseout="hideTip(event, 'fs7', 88)" onmouseover="showTip(event, 'fs7', 88)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span class="id">ConstrainedExpr</span> <span onmouseout="hideTip(event, 'fs22', 89)" onmouseover="showTip(event, 'fs22', 89)" class="id">list</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs19', 90)" onmouseover="showTip(event, 'fs19', 90)" class="id">Result</span><span class="pn">&lt;</span><span class="id">Unit</span><span class="pn">,</span> <span onmouseout="hideTip(event, 'fs3', 91)" onmouseover="showTip(event, 'fs3', 91)" class="id">ParamConstraint</span> <span onmouseout="hideTip(event, 'fs22', 92)" onmouseover="showTip(event, 'fs22', 92)" class="id">list</span><span class="pn">&gt;</span>
+<span class="id">instanceBindingProblem</span><span class="pn">:</span> <span class="id">LoadedComponent</span> <span onmouseout="hideTip(event, 'fs22', 93)" onmouseover="showTip(event, 'fs22', 93)" class="id">list</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs5', 94)" onmouseover="showTip(event, 'fs5', 94)" class="id">string</span> <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs7', 95)" onmouseover="showTip(event, 'fs7', 95)" class="id">ParamBindings</span> <span class="k">-&gt;</span> <span class="id">ParamName</span> <span class="k">-&gt;</span> <span class="id">ParamInt</span>
+                            <span class="k">-&gt;</span> <span onmouseout="hideTip(event, 'fs19', 96)" onmouseover="showTip(event, 'fs19', 96)" class="id">Result</span><span class="pn">&lt;</span><span onmouseout="hideTip(event, 'fs23', 97)" onmouseover="showTip(event, 'fs23', 97)" class="id">unit</span><span class="pn">,</span> <span class="id">ParamError</span><span class="pn">&gt;</span>
 </code></pre>
 <h2><a name="Resolution-Mechanics-Deep-Dive" class="anchor" href="#Resolution-Mechanics-Deep-Dive">Resolution Mechanics Deep-Dive</a></h2>
 <ul>
@@ -1596,10 +1676,9 @@ deliberate — the alternative is failing correct designs — but it means a gen
 that shape is caught at simulation rather than at load.
 </li>
 <li>
-A pasted non-custom component whose width was parameterised freezes at its resolved value when
-pasted onto another sheet, and nothing reports it: neither <code>Model.Clipboard</code> nor
-<code>SymbolT.Model.CopiedSymbols</code> records which sheet the copy came from. A custom component instance
-that loses bindings the same way <em>does</em> warn.
+A component pasted where its expression names something the sheet does not define can only become
+the number copied. The paste asks first — see
+<a href="#a-paste-asks-before-it-changes-anything">A paste asks before it changes anything</a>.
 </li>
 <li>
 An input count is not a slot — the number of inputs of a gate or a merge sets how many ports a
@@ -1628,7 +1707,10 @@ only — there is no underscore, so <code>DATA_WIDTH</code> is not a name Issie 
 <strong>Write the description for the person choosing the value</strong>, not for yourself: it is what an
 instance of the sheet shows where the value is entered
 </li>
-<li><strong>Define constraints early</strong>: Prevent invalid values at input time</li>
+<li>
+<strong>Heed the message beside the box</strong>: bounds come from the component a value goes into, and are
+not something a sheet's author sets
+</li>
 <li><strong>Test edge cases</strong>: Min/max values, zero, negative numbers</li>
 <li><strong>Keep expressions simple</strong>: Complex logic in simulation, not parameters</li>
 <li>
@@ -1648,7 +1730,7 @@ sheet is what the bind-to-top button looks for
 <ul>
 <li>Check for typos in operators</li>
 <li>Verify parentheses are balanced</li>
-<li>Use only supported operators (+, -, *, /, %)</li>
+<li>Use only supported operators (+, -, *, /, %, <<, >&gt;)</li>
 <li>
 A built-in function must be written as a call: <code>clog2(x)</code>, <code>min(x,y)</code>, <code>max(x,y)</code>. A comma
 belongs only between the two arguments of <code>min</code> or <code>max</code>
@@ -1656,9 +1738,8 @@ belongs only between the two arguments of <code>min</code> or <code>max</code>
 </ul>
 <h3><a name="Constraint-Violation" class="anchor" href="#Constraint-Violation">Constraint Violation</a></h3>
 <ul>
-<li>Review constraint definitions</li>
 <li>Check calculated values against limits</li>
-<li>Adjust parameter values or constraints</li>
+<li>Adjust the parameter values: the limits themselves are fixed by the component</li>
 </ul>
 <h3><a name="Simulation-Failure" class="anchor" href="#Simulation-Failure">Simulation Failure</a></h3>
 <ul>
@@ -1693,7 +1774,8 @@ belongs only between the two arguments of <code>min</code> or <code>max</code>
   | SplitNLSB of Index: int
   | InputDefault
   | MemoryAddressWidth
-  | MemoryWordWidth</div>
+  | MemoryWordWidth
+  | JoinNum</div>
 <div class="fsdocs-tip" id="fs5">Multiple items<br />val string: value: &#39;T -&gt; string<br /><br />--------------------<br />type string = System.String</div>
 <div class="fsdocs-tip" id="fs6">Multiple items<br />val int: value: &#39;T -&gt; int (requires member op_Explicit)<br /><br />--------------------<br />type int = int32<br /><br />--------------------<br />type int&lt;&#39;Measure&gt; =
   int</div>
@@ -1729,19 +1811,17 @@ from Microsoft.FSharp.Collections<br /><br />--------------------<br />type Map&
 <div class="fsdocs-tip" id="fs15">union case ParamConstraint.MinVal: ParamExpression * obj -&gt; ParamConstraint</div>
 <div class="fsdocs-tip" id="fs16">union case ParamConstraint.MaxVal: ParamExpression * obj -&gt; ParamConstraint</div>
 <div class="fsdocs-tip" id="fs17">namespace System</div>
-<div class="fsdocs-tip" id="fs18">Multiple items<br />val decimal: value: &#39;T -&gt; decimal (requires member op_Explicit)<br /><br />--------------------<br />type decimal = System.Decimal<br /><br />--------------------<br />type decimal&lt;&#39;Measure&gt; =
-  decimal</div>
-<div class="fsdocs-tip" id="fs19">val set: elements: &#39;T seq -&gt; Set&lt;&#39;T&gt; (requires comparison)</div>
-<div class="fsdocs-tip" id="fs20">Multiple items<br />module Result
+<div class="fsdocs-tip" id="fs18">val set: elements: &#39;T seq -&gt; Set&lt;&#39;T&gt; (requires comparison)</div>
+<div class="fsdocs-tip" id="fs19">Multiple items<br />module Result
 
 from Microsoft.FSharp.Core<br /><br />--------------------<br />[&lt;Struct&gt;]
 type Result&lt;&#39;T,&#39;TError&gt; =
   | Ok of ResultValue: &#39;T
   | Error of ErrorValue: &#39;TError</div>
-<div class="fsdocs-tip" id="fs21">type bool = System.Boolean</div>
-<div class="fsdocs-tip" id="fs22">type &#39;T option = Option&lt;&#39;T&gt;</div>
-<div class="fsdocs-tip" id="fs23">type &#39;T list = List&lt;&#39;T&gt;</div>
-<div class="fsdocs-tip" id="fs24">type unit = Unit</div>
+<div class="fsdocs-tip" id="fs20">type bool = System.Boolean</div>
+<div class="fsdocs-tip" id="fs21">type &#39;T option = Option&lt;&#39;T&gt;</div>
+<div class="fsdocs-tip" id="fs22">type &#39;T list = List&lt;&#39;T&gt;</div>
+<div class="fsdocs-tip" id="fs23">type unit = Unit</div>
 
         <!-- Inside the content column rather than a sibling of <main>, so that it
              needs no change to the page's grid placement. The Imperial credit is
@@ -1979,6 +2059,26 @@ type Result&lt;&#39;T,&#39;TError&gt; =
   <li class="level-3">
     <a href="#What-the-parameter-system-sees-after-expansion">
       What the parameter system sees after expansion
+    </a>
+  </li>
+  <li class="level-3">
+    <a href="#Every-copy-of-an-array-component-is-checked-as-a-value-is-typed">
+      Every copy of an array component is checked as a value is typed
+    </a>
+  </li>
+  <li class="level-3">
+    <a href="#Another-copy-can-be-looked-at-and-never-stored">
+      Another copy can be looked at, and never stored
+    </a>
+  </li>
+  <li class="level-3">
+    <a href="#Values-reach-the-sheet-by-recomputation-not-by-messages">
+      Values reach the sheet by recomputation, not by messages
+    </a>
+  </li>
+  <li class="level-3">
+    <a href="#A-paste-asks-before-it-changes-anything">
+      A paste asks before it changes anything
     </a>
   </li>
   <li class="level-2">

@@ -546,6 +546,34 @@
         <tr>
           <td class="fsdocs-entity-name">
             <p>
+              <a name="CopyEnvironment">
+                <a href="/issie/reference/componentslots-copyenvironment.html">
+                  CopyEnvironment
+                </a>
+              </a>
+            </p>
+          </td>
+          <td class="fsdocs-entity-xmldoc">
+            <div>
+              <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:T:ComponentSlots.CopyEnvironment`')">
+                <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+              </div>
+              <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'T:ComponentSlots.CopyEnvironment\'/>')">
+                <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+              </div>
+              <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L406-406" class="fsdocs-source-link" title="Source on GitHub">
+                <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+              </a>
+              <p class="fsdocs-summary">
+                 Which copy of an array component an environment is for: None on an ordinary sheet, which has
+ only itself.
+              </p>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-entity-name">
+            <p>
               <a name="SlotProblem">
                 <a href="/issie/reference/componentslots-slotproblem.html">
                   SlotProblem
@@ -592,7 +620,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '732', 732)" onmouseover="showTip(event, '732', 732)">
+              <code onmouseout="hideTip(event, '739', 739)" onmouseover="showTip(event, '739', 739)">
                 <p>
                   <a id="componentsProblem">
                     <a href="#componentsProblem">
@@ -601,7 +629,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="732">
+              <div class="fsdocs-tip" id="739">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>componentsProblem&#32;<span>bindings&#32;reached&#32;allSlots&#32;typeOf</span></span></code>
@@ -662,7 +690,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.componentsProblem\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L358-358" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L396-396" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -730,7 +758,156 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '733', 733)" onmouseover="showTip(event, '733', 733)">
+              <code onmouseout="hideTip(event, '740', 740)" onmouseover="showTip(event, '740', 740)">
+                <p>
+                  <a id="componentsProblemInCopies">
+                    <a href="#componentsProblemInCopies">
+                      <code><span>componentsProblemInCopies&#32;<span>array&#32;bindings&#32;reached&#32;allSlots&#32;typeOf</span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="740">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>componentsProblemInCopies&#32;<span>array&#32;bindings&#32;reached&#32;allSlots&#32;typeOf</span></span></code>
+                  <br/>
+                  <br/>
+                  Parameters: 
+                  <ul>
+                    <span>
+                      <b>
+                        array
+                      </b>
+                      :
+                      <code><span><a href="/issie/reference/commontypes-arrayinfo.html">ArrayInfo</a>&#32;option</span></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        bindings
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        reached
+                      </b>
+                      :
+                      <code><span><span>(<span><a href="/issie/reference/parametertypes-paramslot.html">ParamSlot</a>&#32;*&#32;<a href="/issie/reference/parametertypes-constrainedexpr.html">ConstrainedExpr</a></span>)</span>&#32;list</span></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        allSlots
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-componentslotexpr.html">ComponentSlotExpr</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        typeOf
+                      </b>
+                      :
+                      <code><span><a href="/issie/reference/ids-componentid.html">ComponentId</a>&#32;->&#32;<span><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a>&#32;option</span></span></code>
+                    </span>
+                    <br/>
+                  </ul>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code><span><span>(<span><a href="/issie/reference/ids-componentid.html">ComponentId</a>&#32;*&#32;string</span>)</span>&#32;option</span></code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <details>
+              <summary>
+                <div class="fsdocs-summary">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:ComponentSlots.componentsProblemInCopies`')">
+                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+                  </div>
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.componentsProblemInCopies\'/>')">
+                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+                  </div>
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L446-446" class="fsdocs-source-link" title="Source on GitHub">
+                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+                  </a>
+                  <p class="fsdocs-summary">
+                     As componentsProblem, for a sheet that may be an array component: every copy is checked, and
+ the component at fault is named.
+
+ Design-time, because it is a fact about ONE sheet: the copy count is a plain number on it, so
+ nothing here walks the design. What values an instance further up gives is the simulator's
+ walk to check, as it is for every sheet. A component none of whose slots uses the loop variable
+ is the same in every copy, so it is checked once. Run on an edit, never while drawing.
+                  </p>
+                </div>
+              </summary>
+              <dl class="fsdocs-params">
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    array
+                  </span>
+                  :
+                  <code><span><a href="/issie/reference/commontypes-arrayinfo.html">ArrayInfo</a>&#32;option</span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    bindings
+                  </span>
+                  :
+                  <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    reached
+                  </span>
+                  :
+                  <code><span><span>(<span><a href="/issie/reference/parametertypes-paramslot.html">ParamSlot</a>&#32;*&#32;<a href="/issie/reference/parametertypes-constrainedexpr.html">ConstrainedExpr</a></span>)</span>&#32;list</span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    allSlots
+                  </span>
+                  :
+                  <code><a href="/issie/reference/parametertypes-componentslotexpr.html">ComponentSlotExpr</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    typeOf
+                  </span>
+                  :
+                  <code><span><a href="/issie/reference/ids-componentid.html">ComponentId</a>&#32;->&#32;<span><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a>&#32;option</span></span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+              </dl>
+              <dl class="fsdocs-returns">
+                <dt>
+                  <span class="fsdocs-return-name">
+                    Returns: 
+                  </span>
+                  <code><span><span>(<span><a href="/issie/reference/ids-componentid.html">ComponentId</a>&#32;*&#32;string</span>)</span>&#32;option</span></code>
+                </dt>
+                <dd class="fsdocs-return-docs"></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '741', 741)" onmouseover="showTip(event, '741', 741)">
                 <p>
                   <a id="constraintsFor">
                     <a href="#constraintsFor">
@@ -739,7 +916,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="733">
+              <div class="fsdocs-tip" id="741">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>constraintsFor&#32;<span>slot&#32;compType</span></span></code>
@@ -841,7 +1018,297 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '734', 734)" onmouseover="showTip(event, '734', 734)">
+              <code onmouseout="hideTip(event, '742', 742)" onmouseover="showTip(event, '742', 742)">
+                <p>
+                  <a id="copyEnvironments">
+                    <a href="#copyEnvironments">
+                      <code><span>copyEnvironments&#32;<span>array&#32;bindings</span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="742">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>copyEnvironments&#32;<span>array&#32;bindings</span></span></code>
+                  <br/>
+                  <br/>
+                  Parameters: 
+                  <ul>
+                    <span>
+                      <b>
+                        array
+                      </b>
+                      :
+                      <code><span><a href="/issie/reference/commontypes-arrayinfo.html">ArrayInfo</a>&#32;option</span></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        bindings
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                    </span>
+                    <br/>
+                  </ul>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code><span><a href="/issie/reference/componentslots-copyenvironment.html">CopyEnvironment</a>&#32;seq</span></code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <details>
+              <summary>
+                <div class="fsdocs-summary">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:ComponentSlots.copyEnvironments`')">
+                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+                  </div>
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.copyEnvironments\'/>')">
+                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+                  </div>
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L423-423" class="fsdocs-source-link" title="Source on GitHub">
+                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+                  </a>
+                  <p class="fsdocs-summary">
+                     The environments the hardware of a sheet is built in: one per copy of an array component, the
+ loop variable set to that copy, and the one environment of any other sheet.
+
+ A sequence, so that a check which stops at the first copy that fails builds no more of them.
+                  </p>
+                </div>
+              </summary>
+              <dl class="fsdocs-params">
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    array
+                  </span>
+                  :
+                  <code><span><a href="/issie/reference/commontypes-arrayinfo.html">ArrayInfo</a>&#32;option</span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    bindings
+                  </span>
+                  :
+                  <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+              </dl>
+              <dl class="fsdocs-returns">
+                <dt>
+                  <span class="fsdocs-return-name">
+                    Returns: 
+                  </span>
+                  <code><span><a href="/issie/reference/componentslots-copyenvironment.html">CopyEnvironment</a>&#32;seq</span></code>
+                </dt>
+                <dd class="fsdocs-return-docs"></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '743', 743)" onmouseover="showTip(event, '743', 743)">
+                <p>
+                  <a id="inCopy">
+                    <a href="#inCopy">
+                      <code><span>inCopy&#32;<span>env&#32;message</span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="743">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>inCopy&#32;<span>env&#32;message</span></span></code>
+                  <br/>
+                  <br/>
+                  Parameters: 
+                  <ul>
+                    <span>
+                      <b>
+                        env
+                      </b>
+                      :
+                      <code><a href="/issie/reference/componentslots-copyenvironment.html">CopyEnvironment</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        message
+                      </b>
+                      :
+                      <code>string</code>
+                    </span>
+                    <br/>
+                  </ul>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code>string</code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <details>
+              <summary>
+                <div class="fsdocs-summary">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:ComponentSlots.inCopy`')">
+                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+                  </div>
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.inCopy\'/>')">
+                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+                  </div>
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L434-434" class="fsdocs-source-link" title="Source on GitHub">
+                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+                  </a>
+                  <p class="fsdocs-summary">
+                     A complaint, saying which copy it is about.
+                  </p>
+                </div>
+              </summary>
+              <dl class="fsdocs-params">
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    env
+                  </span>
+                  :
+                  <code><a href="/issie/reference/componentslots-copyenvironment.html">CopyEnvironment</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    message
+                  </span>
+                  :
+                  <code>string</code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+              </dl>
+              <dl class="fsdocs-returns">
+                <dt>
+                  <span class="fsdocs-return-name">
+                    Returns: 
+                  </span>
+                  <code>string</code>
+                </dt>
+                <dd class="fsdocs-return-docs"></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '744', 744)" onmouseover="showTip(event, '744', 744)">
+                <p>
+                  <a id="inCopyZero">
+                    <a href="#inCopyZero">
+                      <code><span>inCopyZero&#32;<span>array&#32;bindings</span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="744">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>inCopyZero&#32;<span>array&#32;bindings</span></span></code>
+                  <br/>
+                  <br/>
+                  Parameters: 
+                  <ul>
+                    <span>
+                      <b>
+                        array
+                      </b>
+                      :
+                      <code><span><a href="/issie/reference/commontypes-arrayinfo.html">ArrayInfo</a>&#32;option</span></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        bindings
+                      </b>
+                      :
+                      <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                    </span>
+                    <br/>
+                  </ul>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <details>
+              <summary>
+                <div class="fsdocs-summary">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:ComponentSlots.inCopyZero`')">
+                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+                  </div>
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.inCopyZero\'/>')">
+                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+                  </div>
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L414-414" class="fsdocs-source-link" title="Source on GitHub">
+                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+                  </a>
+                  <p class="fsdocs-summary">
+                     The bindings a sheet's components hold their values at: its properties and, on an array component,
+ the loop variable at 0. Copy 0 is the copy a sheet is stored as, and the one that stands for the
+ rest wherever the design is looked at without expanding it. The simulator expands every copy.
+                  </p>
+                </div>
+              </summary>
+              <dl class="fsdocs-params">
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    array
+                  </span>
+                  :
+                  <code><span><a href="/issie/reference/commontypes-arrayinfo.html">ArrayInfo</a>&#32;option</span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    bindings
+                  </span>
+                  :
+                  <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+              </dl>
+              <dl class="fsdocs-returns">
+                <dt>
+                  <span class="fsdocs-return-name">
+                    Returns: 
+                  </span>
+                  <code><a href="/issie/reference/parametertypes-parambindings.html">ParamBindings</a></code>
+                </dt>
+                <dd class="fsdocs-return-docs"></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '745', 745)" onmouseover="showTip(event, '745', 745)">
                 <p>
                   <a id="resolveCanvasAtBindings">
                     <a href="#resolveCanvasAtBindings">
@@ -850,7 +1317,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="734">
+              <div class="fsdocs-tip" id="745">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>resolveCanvasAtBindings&#32;<span>bindings&#32;slots&#32;<span>(<span>arg3,&#32;arg4</span>)</span></span></span></code>
@@ -911,7 +1378,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.resolveCanvasAtBindings\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L431-431" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L507-507" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -973,7 +1440,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '735', 735)" onmouseover="showTip(event, '735', 735)">
+              <code onmouseout="hideTip(event, '746', 746)" onmouseover="showTip(event, '746', 746)">
                 <p>
                   <a id="resolveCanvasAtBindingsWithProblems">
                     <a href="#resolveCanvasAtBindingsWithProblems">
@@ -982,7 +1449,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="735">
+              <div class="fsdocs-tip" id="746">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>resolveCanvasAtBindingsWithProblems&#32;<span>bindings&#32;slots&#32;<span>(<span>arg3,&#32;arg4</span>)</span></span></span></code>
@@ -1043,7 +1510,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:ComponentSlots.resolveCanvasAtBindingsWithProblems\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L402-402" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/Common/ComponentSlots.fs#L478-478" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -1108,7 +1575,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '736', 736)" onmouseover="showTip(event, '736', 736)">
+              <code onmouseout="hideTip(event, '747', 747)" onmouseover="showTip(event, '747', 747)">
                 <p>
                   <a id="resolveComponent">
                     <a href="#resolveComponent">
@@ -1117,7 +1584,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="736">
+              <div class="fsdocs-tip" id="747">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>resolveComponent&#32;<span>slotValues&#32;compType</span></span></code>
@@ -1214,7 +1681,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '737', 737)" onmouseover="showTip(event, '737', 737)">
+              <code onmouseout="hideTip(event, '748', 748)" onmouseover="showTip(event, '748', 748)">
                 <p>
                   <a id="setSlotValue">
                     <a href="#setSlotValue">
@@ -1223,7 +1690,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="737">
+              <div class="fsdocs-tip" id="748">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>setSlotValue&#32;<span>slot&#32;value&#32;compType</span></span></code>
@@ -1327,7 +1794,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '738', 738)" onmouseover="showTip(event, '738', 738)">
+              <code onmouseout="hideTip(event, '749', 749)" onmouseover="showTip(event, '749', 749)">
                 <p>
                   <a id="slotApplies">
                     <a href="#slotApplies">
@@ -1336,7 +1803,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="738">
+              <div class="fsdocs-tip" id="749">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>slotApplies&#32;<span>slot&#32;compType</span></span></code>
@@ -1424,7 +1891,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '739', 739)" onmouseover="showTip(event, '739', 739)">
+              <code onmouseout="hideTip(event, '750', 750)" onmouseover="showTip(event, '750', 750)">
                 <p>
                   <a id="slotValueProblem">
                     <a href="#slotValueProblem">
@@ -1433,7 +1900,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="739">
+              <div class="fsdocs-tip" id="750">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>slotValueProblem&#32;<span>slot&#32;value&#32;compType</span></span></code>
@@ -1538,7 +2005,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '740', 740)" onmouseover="showTip(event, '740', 740)">
+              <code onmouseout="hideTip(event, '751', 751)" onmouseover="showTip(event, '751', 751)">
                 <p>
                   <a id="trySetSlotValue">
                     <a href="#trySetSlotValue">
@@ -1547,7 +2014,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="740">
+              <div class="fsdocs-tip" id="751">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>trySetSlotValue&#32;<span>slot&#32;value&#32;compType</span></span></code>
@@ -1631,7 +2098,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '741', 741)" onmouseover="showTip(event, '741', 741)">
+              <code onmouseout="hideTip(event, '752', 752)" onmouseover="showTip(event, '752', 752)">
                 <p>
                   <a id="valueText">
                     <a href="#valueText">
@@ -1640,7 +2107,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="741">
+              <div class="fsdocs-tip" id="752">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>valueText&#32;<span>written&#32;value</span></span></code>
@@ -1755,7 +2222,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '742', 742)" onmouseover="showTip(event, '742', 742)">
+              <code onmouseout="hideTip(event, '753', 753)" onmouseover="showTip(event, '753', 753)">
                 <p>
                   <a id="writtenText">
                     <a href="#writtenText">
@@ -1764,7 +2231,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="742">
+              <div class="fsdocs-tip" id="753">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>writtenText&#32;<span>slot&#32;compType</span></span></code>

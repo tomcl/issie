@@ -1188,14 +1188,32 @@ let private nestedTests =
                 arraySheet name "i" copies [] [] ([ makeComp id 0 0 (customOf child [] [] None) "IN" ], [])
             let empty = arraySheet "itself" "i" 2 [] [] ([], [])
             match errorOf [ holding "itself" 2 empty 1 ] with
-            | CycleDetected _ -> ()
+            | CycleDetected message ->
+                Expect.stringContains message "\"itself\" --> \"itself\"" "in the names the user knows"
             | other -> failtest $"not reported as a loop: {other}"
             let k, v = makeComp 1 0 1 (Constant1(1, 1I, "1")) "K", makeComp 2 1 0 (Viewer 1) "V"
             let leaf = arraySheet "leaf" "i" 1024 [] [] ([ k; v ], [ conn k 0 v 0 ])
             let mid = holding "mid" 1024 leaf 10
             match errorOf [ holding "outer" 1024 mid 20; mid; leaf ] with
-            | GenericSimError message -> Expect.stringContains message "components" "it says how big it would be"
+            | GenericSimError message ->
+                Expect.stringContains message "components" "it says how big it would be"
+                Expect.stringContains message "is in outer, mid, leaf." "and where, each sheet named once"
             | other -> failtest $"not refused for its size: {other}"
+        }
+
+        test "an error in a copy names the sheet the user drew" {
+            // the copies are of a sheet made for the simulation, whose name nobody has seen
+            let k, v = makeComp 1 0 1 (Constant1(1, 1I, "1")) "K", makeComp 2 1 0 (Viewer 1) "V"
+            let bad = arraySheet "bad" "i" 3 [] [ 1, Buswidth, "1-i" ] ([ k; v ], [ conn k 0 v 0 ])
+            let around = arraySheet "around" "i" 2 [] [] ([ makeComp 10 0 0 (customOf bad [] [] None) "IN" ], [])
+            let whereWrong (sheets: LoadedComponent list) =
+                match Simulator.startCircuitSimulation maxArraySize sheets.Head.Name sheets.Head.CanvasState sheets with
+                | Error e -> e
+                | Ok _ -> failtest "it was simulated"
+            Expect.equal (whereWrong [ around; bad ]).InDependency (Some "bad") "in a sheet of the design"
+            let onTop = whereWrong [ bad ]
+            Expect.isNone onTop.InDependency "in the top sheet itself, which is not a dependency"
+            Expect.equal onTop.ComponentsAffected [ ComponentId 1 ] "and the component is the one drawn there"
         }
     ]
 

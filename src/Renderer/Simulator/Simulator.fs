@@ -335,13 +335,13 @@ let validateCircuitSimulation
     | Error err -> Error err
     | Ok graph ->
         match mergeDependencies diagramName graph canvasState loadedDependencies with
-        | Error err -> Error err
+        | Error err -> Error (ArrayElaborate.errorAsDrawn diagramName err)
         | Ok graph ->
             // Simulation graph is fully merged with dependencies.
             // Perform checks on it
             let components, connections = canvasState
             match analyseSimulationGraph diagramName graph connections with
-            | Some err -> Error err
+            | Some err -> Error (ArrayElaborate.errorAsDrawn diagramName err)
             | None -> Ok graph
 
 
@@ -394,7 +394,7 @@ let startCircuitSimulationWith
                         IsSynchronous = hasSynchronousComponents graph
                         NumberBase = Hex
                         ClockTickNumber = 0 }
-            | Error e -> Error e
+            | Error e -> Error (ArrayElaborate.errorAsDrawn diagramName e)
         with e ->
             Log.error $"exception during simulation: {e.Message}\n{e.StackTrace}"
 
@@ -437,14 +437,14 @@ let startCircuitSimulationFData
     | Error err -> Error err
     | Ok graph ->
         match mergeDependencies diagramName graph canvasState loadedDependencies with
-        | Error err -> Error err
+        | Error err -> Error (ArrayElaborate.errorAsDrawn diagramName err)
         | Ok graph ->
             // Simulation graph is fully merged with dependencies.
             // Perform checks on it
             let components, connections = canvasState
             let inputs, outputs = getSimulationIOs components
             match analyseSimulationGraph diagramName graph connections with
-            | Some err -> Error err
+            | Some err -> Error (ArrayElaborate.errorAsDrawn diagramName err)
             | None ->
                 try
                     match FastBuild.buildFastSimulationFData simulationArraySize diagramName graph with
@@ -459,7 +459,7 @@ let startCircuitSimulationFData
                               IsSynchronous = hasSynchronousComponents graph
                               NumberBase = Hex
                               ClockTickNumber = 0 }
-                    | Error e -> Error e
+                    | Error e -> Error (ArrayElaborate.errorAsDrawn diagramName e)
                 with
                 | AlgebraNotImplemented e -> Error e
                 | e ->

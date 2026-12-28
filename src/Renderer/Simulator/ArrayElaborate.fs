@@ -66,6 +66,24 @@ let private bodyMarker = "/"
 /// The name of the sheet holding one copy of an array design sheet.
 let bodyNameOf (sheetName: string) = sheetName + bodyMarker + "instance"
 
+/// Whether a sheet is the body of an array component, and so not one the user has.
+let isBodyName (name: string) = name.EndsWith (bodyNameOf "")
+
+/// The sheet the user drew, given the name of one being simulated: an array component's for its body.
+let drawnSheetName (name: string) =
+    match isBodyName name with
+    | true -> name.Substring (0, name.Length - (bodyNameOf "").Length)
+    | false -> name
+
+/// An error, about the sheet the user drew. One in the body of the top sheet is in the top sheet
+/// itself and not in a dependency, and its components are the ones drawn there, by the same ids.
+let errorAsDrawn (topSheet: string) (error: SimGraphTypes.SimulationError) : SimGraphTypes.SimulationError =
+    match error.InDependency with
+    | Some name when isBodyName name ->
+        let drawn = drawnSheetName name
+        {error with InDependency = if drawn = topSheet then None else Some drawn}
+    | _ -> error
+
 /// The label a body port takes from the array component that becomes it.
 ///
 /// A join's own label names a CHANNEL and is shared with the join at the other end, so the two

@@ -210,7 +210,8 @@ let private checkDependenciesAndBuildMap
 #endif
             Error
                 { ErrType = CycleDetected (sprintf "Found a cycle in dependencies: %s."
-                    <| prettyPrintCycle cycle)
+                    // an array component's body is only ever reached through the sheet itself
+                    <| prettyPrintCycle (List.filter (ArrayElaborate.isBodyName >> not) cycle))
                   InDependency = None
                   ComponentsAffected = []
                   ConnectionsAffected = [] }
@@ -321,8 +322,10 @@ let private biggestContributors (topSheet: string) (state: CanvasState) (ldcs: L
     |> Map.toList
     |> List.filter (fun (name, _) -> name <> topSheet)
     |> List.sortByDescending (snd >> fst)
+    |> List.map (fst >> ArrayElaborate.drawnSheetName)
+    |> List.distinct
+    |> List.filter (fun name -> name <> topSheet)
     |> List.truncate 3
-    |> List.map fst
 
 /// Refuse a design whose expanded graph will not fit in memory, before any of it is built.
 let checkExpansionFits
@@ -607,7 +610,7 @@ let rec private resolveSheet
                             | Error msg ->
                                 let (ParameterTypes.ParamName paramName) = name
                                 Error {
-                                    ErrType = GenericSimError $"Property '{paramName}' of {cc.Name} could not be evaluated. {msg}"
+                                    ErrType = GenericSimError $"Property '{paramName}' of {ArrayElaborate.drawnSheetName cc.Name} could not be evaluated. {msg}"
                                     InDependency = Some currDiagramName
                                     ComponentsAffected = [compId]
                                     ConnectionsAffected = [] }))

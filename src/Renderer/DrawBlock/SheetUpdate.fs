@@ -1012,6 +1012,7 @@ let init () =
         SymbolEdit = None
         UndoList = []
         RedoList = []
+        UndoParamSlots = Map.empty
         TmpModel = None
         ScalingTmpModel = None
         Zoom = 1.0

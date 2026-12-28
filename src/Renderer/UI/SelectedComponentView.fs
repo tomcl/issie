@@ -779,7 +779,7 @@ let private makeConstantValueField model (comp: Component) dispatch =
 
 /// The properties of a constant: its width, its value, and what that value comes to.
 ///
-/// Both boxes are parameter boxes and apply themselves - ParameterView.updateComponentSlots is what
+/// Both boxes are parameter boxes and apply themselves - ParameterView.applySlotEdits is what
 /// carries a slot to the component - so this lays them out and does nothing else. It used to hold
 /// the applying too, dispatching WHILE RENDERING whenever the dialog's text differed from the
 /// component, which needed a read-only guard of its own to stop it looping. Nothing here dispatches

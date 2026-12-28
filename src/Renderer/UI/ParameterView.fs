@@ -444,41 +444,25 @@ let joinsOnChannel (model: Model) (channel: string) : Component list =
         && (match comp.Type with | JoinOut _ | JoinIn _ -> true | _ -> false))
     |> List.ofSeq
 
-/// Push the values of the parameterised slots of ONE component onto the canvas.
-/// All of a component's slots are applied together because two of the messages replace a whole
-/// field of the component type - a SplitN's width and LSB lists, a custom component's parameter
-/// bindings - and are built here from `model`, which is a snapshot: issued one slot at a time
-/// they would overwrite each other, leaving all but the last slot at its old value.
-/// (ChangeWidth and ChangeInputValue read the live symbol and so do not have this problem.)
+/// What a component becomes with these slots set to these values: itself, where it is at them already
+/// or where one breaks a bound. `bindings` are those of the sheet it is on.
+///
+/// All of a component's slots are applied together because each is checked against the others - see
+/// ComponentSlots.resolveComponent, which says what a slot sets and is the one place that does.
 /// `typed` is what was typed into the box for a slot, where a box set it. Only a constant's and a
 /// bus comparator's value use it: their symbols draw it (ComponentSlots.valueText).
-let updateComponentSlots
-        dispatch
-        (model: Model)
-        (compId: ComponentId)
+let componentTypeWithSlots
+        (ldcs: LoadedComponent list)
+        (bindings: ParamBindings)
         (typed: Map<CompSlotName, string>)
-        (slotValues: (CompSlotName * ParamInt) list) =
-    let sheetDispatch sMsg = dispatch (Sheet sMsg)
-
-    let comp = model.Sheet.GetComponentById compId
-    let compId = comp.Id
-    let valueOf slot = slotValues |> List.tryPick (fun (s, v) -> if s = slot then Some v else None)
-
-    /// A width, an index or a bit position is an int in the component and in the message that sets
-    /// it, so a value too large to be one cannot be applied. The slot's own constraint should have
-    /// stopped it before here - see ComponentSlots.trySetSlotValue, which says the same.
-    let asInt (slot: CompSlotName) (value: ParamInt) =
-        match tryIntOfParamInt value with
-        | Some intValue -> Some intValue
-        | None ->
-            Log.warn $"Parameter value {value} is too large for slot {slot}, which holds a whole \
-                       number: the component is unchanged"
-            None
-    let intValueOf slot = valueOf slot |> Option.bind (asInt slot)
-
-    let resolution = ComponentSlots.resolveComponent slotValues comp.Type
-
-    match resolution, comp.Type with
+        (slotValues: (CompSlotName * ParamInt) list)
+        (comp: Component)
+        : ComponentType =
+    /// the text drawn for a value held in the IO slot
+    let textFor (oldText: string) (value: ParamInt) =
+        let typedText = typed |> Map.tryPick (fun slot text -> match slot with | IO _ -> Some text | _ -> None)
+        ComponentSlots.valueText [typedText; Some oldText] value
+    match ComponentSlots.resolveComponent slotValues comp.Type, comp.Type with
     // A value its slot cannot hold is not put on the canvas. The box that sets a value refuses
     // one out of bounds, but this is also how parameter propagation reaches the open sheet, with
     // values worked out elsewhere - an instance two levels up can make a width here come to -1 -
@@ -489,104 +473,63 @@ let updateComponentSlots
     | Error problem, _ ->
         Log.warn $"{comp.Label}: {problem.Value} is out of bounds for slot {problem.Slot} - \
                    {problem.Message}. The component is unchanged."
-    | Ok _, SplitN (n, widths, lsbs) ->
-        let newWidths = widths |> List.mapi (fun i w -> intValueOf (SplitNWidth i) |> Option.defaultValue w)
-        let newLsbs = lsbs |> List.mapi (fun i l -> intValueOf (SplitNLSB i) |> Option.defaultValue l)
-        model.Sheet.ChangeSplitN sheetDispatch compId n newWidths newLsbs
+        comp.Type
+    | Ok (Constant1 (w, value, _)), Constant1 (_, _, oldText) -> Constant1 (w, value, textFor oldText value)
+    | Ok (BusCompare1 (w, value, _)), BusCompare1 (_, _, oldText) -> BusCompare1 (w, value, textFor oldText value)
+    // the instance's port widths at the new bindings, from the child sheet's IO slots
+    | Ok (Custom cc), _ ->
+        let widths =
+            portWidthsOfInstance
+                ldcs bindings cc.Name
+                (cc.ParameterBindings |> Option.defaultValue Map.empty)
+        Custom (CanvasExtractor.withPortWidths widths cc)
+    | Ok compType, _ -> compType
 
-    | Ok _, Custom customComp ->
-        let newBindings =
-            (customComp.ParameterBindings |> Option.defaultValue Map.empty, slotValues)
-            ||> List.fold (fun bindings (slot, value) ->
-                match slot with
-                | CustomCompParam paramName -> Map.add (ParamName paramName) (PInt value) bindings
-                | _ -> bindings)
-
-        match model.CurrentProj with
-        | Some project ->
-            // the instance's port widths at the new bindings, from the child sheet's IO slots
-            let labelToEval =
-                portWidthsOfInstance
-                    project.LoadedComponents (paramBindingsOfModel model) customComp.Name newBindings
-
-            let updatedCustom = updateCustomComponent labelToEval newBindings comp
-            dispatch <| Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.ChangeCustom (compId, comp, updatedCustom.Type))))
-            // A ChangeCustom leaves the wires at their old widths: unlike ChangeWidth, which runs
-            // inference itself, the symbol message returns Cmd.none. Binding a parameter here
-            // changes the instance's port widths, so the wires attached to them have to be
-            // re-inferred or they keep the widths they had before the edit.
-            model.Sheet.DoBusWidthInference sheetDispatch
-        | None ->
-            // Fallback to just updating bindings if no project context
-            let newCustomComp = { customComp with ParameterBindings = Some newBindings }
-            dispatch <| Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.ChangeCustom (compId, comp, Custom newCustomComp))))
-            model.Sheet.DoBusWidthInference sheetDispatch
-
-    | Ok _, _ ->
-        slotValues
-        |> List.iter (fun (slot, value) ->
-            match comp.Type, slot with
-            // an IO slot is a width only on an Input/Output. On these two the properties pane puts
-            // the BusSelection LSB and the BusCompare comparison value in it - see
-            // SelectedComponentView.makeLsbBitNumberField - and ChangeLSB is what sets both.
-            | (BusSelection _ | BusCompare _), IO _ ->
-                model.Sheet.ChangeLSB sheetDispatch compId value
-            // A constant's value, and what the current bus comparator compares against, are the
-            // other two things the IO slot holds - see ComponentSlots for why they are in it. They
-            // have to be named before the width case below, which is where an IO slot otherwise
-            // goes: falling through would set the component's WIDTH from its value.
-            //
-            // The text is what the symbol draws, and follows the value for the same reason it does
-            // in ComponentSlots.
-            | Constant1 (_, _, text), IO _ ->
-                let text = ComponentSlots.valueText [Map.tryFind slot typed; Some text] value
-                dispatch <| Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.ChangeConstant (compId, value, text))))
-            | BusCompare1 (_, _, text), IO _ ->
-                let text = ComponentSlots.valueText [Map.tryFind slot typed; Some text] value
-                dispatch <| Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.ChangeBusCompare (compId, value, text))))
-            // A join's width is an ordinary IO width HERE. That it belongs to the whole channel is
-            // applySlotEdit's business: this function is handed one component and one value, and
-            // is also what parameter propagation calls once per slot - by which time every join on
-            // the channel has a slot of its own and each is set on its own turn.
-            | _, Buswidth | _, IO _ ->
-                asInt slot value |> Option.iter (model.Sheet.ChangeWidth sheetDispatch compId)
-            // a memory's two widths. The new type comes from ComponentSlots, which is the one place
-            // that knows what a slot sets, and the memory inside it is what the draw block is given:
-            // going through UpdateMemory keeps the symbol and its component in step, as every other
-            // change to a memory does. The wires attached to the address and data ports follow the
-            // widths, so inference has to run - UpdateMemory, unlike ChangeWidth, does not run it.
-            | _, (MemoryAddressWidth | MemoryWordWidth) ->
-                match ComponentSlots.trySetSlotValue slot value comp.Type with
-                | Some (ROM1 mem | RAM1 mem | AsyncROM1 mem | AsyncRAM1 mem) ->
-                    model.Sheet.UpdateMemory sheetDispatch compId (fun _ -> mem)
-                    model.Sheet.DoBusWidthInference sheetDispatch
-                | _ -> Log.warn $"Memory width slot {slot} does not apply to {comp.Type}"
-            | Input1 _, InputDefault -> model.Sheet.ChangeInputValue sheetDispatch compId value
-            | _, InputDefault -> failwithf $"Default value cannot be set on {comp.Type}"
-            | _, (SplitNWidth _ | SplitNLSB _) -> failwithf $"SplitN slots cannot be applied to {comp.Type}"
-            // A join's channel number. ChangeJoinNum, not ChangeWidth: a join carries both and the
-            // width is in the IO slot above, so setting one must leave the other alone. No width
-            // inference follows, because the number changes which copies join to which and not
-            // any width on this sheet.
-            | (JoinOut _ | JoinIn _), JoinNum ->
-                asInt slot value |> Option.iter (model.Sheet.ChangeJoinNum sheetDispatch compId)
-            | _, JoinNum -> failwithf $"A channel number cannot be set on {comp.Type}"
-            | _, CustomCompParam _ -> failwithf $"CustomCompParam can only be used with Custom components")
-
-    // Update most recent bus width - only from a value that was applied: one refused above would
-    // otherwise become the width the next creation popup offers
-    slotValues
-    |> List.filter (fun _ -> Result.isOk resolution)
-    |> List.iter (fun (slot, value) ->
-        match slot, comp.Type with
-        | Buswidth, SplitWire _ | Buswidth, BusSelection _ | Buswidth, Constant1 _ -> ()
-        | Buswidth, _ | IO _, _ ->
-            asInt slot value |> Option.iter (ReloadSelectedComponent >> dispatch)
-        | _ -> ())
-
-/// Use sheet component update functions to perform an update to a single slot.
-let updateComponent dispatch model (slot: ParamSlot) (value: ParamInt) =
-    updateComponentSlots dispatch model slot.CompId Map.empty [slot.CompSlot, value]
+/// The open sheet with these slots of its components set to these values, and its wire widths
+/// worked out to suit.
+///
+/// **The model itself, the same object, where every component is at its value already.** That is what
+/// makes it safe to ask at any time and any number of times: propagation runs after every change to
+/// an instance, and stops because the second time there is nothing to change.
+///
+/// It was a message to the draw block for each component, each built from the sheet as it was when
+/// the first was sent. Every instance changed set off another propagation, which sent them all again,
+/// so a sheet of 80 instances never finished opening.
+let setSlotValues
+        (typed: Map<CompSlotName, string>)
+        (values: (ComponentId * (CompSlotName * ParamInt) list) list)
+        (model: Model)
+        : Model =
+    let symbols = get modelToSymbols model
+    let ldcs = ModelHelpers.tryGetLoadedComponents model
+    let bindings = paramBindingsOfModel model
+    let changed =
+        values
+        |> List.choose (fun (compId, slotValues) ->
+            Map.tryFind compId symbols
+            |> Option.bind (fun sym ->
+                let compType = componentTypeWithSlots ldcs bindings typed slotValues sym.Component
+                match compType = sym.Component.Type with
+                | true -> None
+                | false ->
+                    sym
+                    |> set (SymbolT.component_ >-> type_) compType
+                    |> SymbolReplaceHelpers.resizedForLegend
+                    |> Some))
+    match changed with
+    | [] -> model
+    | _ ->
+        let wire, problem =
+            model
+            |> map modelToSymbols (fun symbols ->
+                (symbols, changed) ||> List.fold (fun symbols sym -> Map.add sym.Id sym symbols))
+            |> get (sheet_ >-> SheetT.wire_)
+            |> BusWireUpdate.calculateBusWidths
+        let model' = set (sheet_ >-> SheetT.wire_) wire model
+        match problem with
+        | None -> model'
+        // paints the wires that do not fit
+        | Some msg -> BusWireUpdate.update msg model' |> fst
 
 
 // exprContainsParams has been moved to ParameterTypes module
@@ -644,6 +587,21 @@ let updateParamSlot
         |> ModelHelpers.syncArrayTextOfOpenSheet
 
 
+/// SavedSheetIsOutOfDate, worked out again. The draw block's messages do this; a change made to the
+/// open sheet without one has to.
+let private withSavedState (model: Model) : Model =
+    set savedSheetIsOutOfDate_ (ModelHelpers.currentSheetIsOutOfDate model) model
+
+/// Put back the open sheet's parameter expressions, as undo and redo do.
+let restoreParamSlots (slots: ComponentSlotExpr) (model: Model) : Model =
+    match (model |> get paramSlotsOfModel_ |> Option.defaultValue Map.empty) = slots with
+    | true -> model
+    | false ->
+        model
+        |> set paramSlotsOfModel_ slots
+        |> markSheetParamsChanged
+        |> ModelHelpers.syncArrayTextOfOpenSheet
+
 /// The components whose matching slot must be set whenever this one is.
 ///
 /// A join's WIDTH belongs to the CHANNEL and not to the component: the value passed from one copy
@@ -660,6 +618,109 @@ let componentsSetTogether (model: Model) (comp: Component) (compSlot: CompSlotNa
         comp :: joinsOnChannel model comp.Label
         |> List.distinctBy (fun c -> c.Id)
     | _ -> [comp]
+
+//------------------------------------------------------------------------------------------------//
+//------------------------------- Propagating parameter values -----------------------------------//
+//------------------------------------------------------------------------------------------------//
+
+/// The open sheet with every parameterised slot at the value its expression has now.
+let private withSlotsAtTheirValues (model: Model) : Model =
+    let bindings = paramBindingsOfModel model
+    let values =
+        paramSlotsOnCanvas model
+        |> Map.toList
+        |> List.choose (fun (slot, exprSpec) ->
+            match ParameterTypes.evaluateParamExpression bindings exprSpec.Expression with
+            | Ok value -> Some (slot.CompId, (slot.CompSlot, value))
+            // Referring to a parameter that has gone breaks the sheet invariant. Skip it rather than
+            // kill the app: the checks made when parameters are deleted keep this from happening.
+            | Error err ->
+                Log.warn $"Skipping parameter slot of component {slot.CompId}: {err}"
+                None)
+        |> List.groupBy fst
+        |> List.map (fun (compId, entries) -> compId, List.map snd entries)
+    setSlotValues Map.empty values model
+
+/// Every sheet brought into line with what its design sets its parameters to.
+///
+/// A function of the model as it is, and idempotent, so it may be asked for by anything that might
+/// have changed a value, in any order and more often than is needed.
+///
+/// The recomputation is ParameterAnalysis.propagateParameterValues; this treats the open sheet
+/// differently from the rest because its canvas is not in LoadedComponents but in the draw block:
+///
+///   - a CLOSED sheet whose values changed is rewritten and written to its file at once, because
+///     only the open sheet is ever allowed to be unsaved. A sheet that cannot be written - a
+///     library component, which belongs to its library - is still brought into line in memory, so
+///     that looking at it shows the right thing, but its file is left alone and it is not called
+///     unsaved: the difference is derived and there is nothing for the user to save;
+///   - the OPEN sheet's values go onto the canvas. The project's copy of that canvas is left alone:
+///     it is the sheet as last saved, which is what says whether there is anything to save.
+///     Replacing it with the canvas turned the save button off with changes unsaved, and lost them.
+let propagateParameters (model: Model) : Model =
+    match model.CurrentProj with
+    | None -> model
+    | Some project ->
+        let openName = project.OpenFileName
+        let before = (ModelHelpers.getUpdatedLoadedComponents project model).LoadedComponents
+        // Two steps, because they live either side of the compile order and neither can do the
+        // other's work. propagateParameterValues settles each sheet's values and resolves its
+        // slots; that writes a custom component's BINDINGS but cannot touch its port widths, which
+        // follow from the binding by way of the child sheet and so need signatureOfInstance.
+        // Without the second step a closed sheet reached its file with an instance whose bindings
+        // and ports contradicted each other.
+        let after =
+            ParameterAnalysis.propagateParameterValues before
+            |> CanvasExtractor.syncInstancePorts
+        // A sheet this recomputation changed differs from its file and so must reach it. Flagging
+        // rather than writing here keeps the write in one place - MenuHelpers.saveDirtyClosedSheets
+        // is what every path that touches a sheet other than the open one goes through - and picks
+        // up sheets the triggering edit dirtied as well, which this recomputation did not touch.
+        let updated =
+            List.map2 (fun stored settled ->
+                let slotsChanged = settled.LCParameterSlots <> stored.LCParameterSlots
+                match stored.Name = openName with
+                | true when slotsChanged ->
+                    {stored with LCParameterSlots = settled.LCParameterSlots; LoadedComponentIsOutOfDate = true}
+                | false when slotsChanged || settled.CanvasState <> stored.CanvasState ->
+                    {settled with LoadedComponentIsOutOfDate = true}
+                | _ -> stored) project.LoadedComponents after
+            |> MenuHelpers.saveDirtyClosedSheets openName
+        {model with CurrentProj = Some {project with LoadedComponents = updated}}
+        |> withSlotsAtTheirValues
+        |> withSavedState
+
+/// `edited`, which is `model` with properties of these components edited, with an undo checkpoint of
+/// the sheet before the edit. Not where the edit changed nothing, nor where the last checkpoint differs
+/// from the sheet only in the properties of these components.
+///
+/// A box applies on every keystroke, and typing 128 is one thing to undo and not three. Asked of the
+/// two sheets rather than remembered in a flag, so that nothing has to notice an edit has ended.
+let private withEditCheckpoint (compIds: Set<ComponentId>) (model: Model) (edited: Model) : Model =
+    let sheet = model.Sheet |> set SheetT.undoParamSlots_ (model |> get paramSlotsOfModel_ |> Option.defaultValue Map.empty)
+    /// everything about a sheet that undo restores and an edit to these properties does not change
+    let rest (sheet: SheetT.Model) =
+        let components =
+            sheet.Wire.Symbol.Symbols
+            |> Map.map (fun compId sym ->
+                let comp = sym.Component
+                match Set.contains compId compIds with
+                | true -> {comp with Type = NotConnected; H = 0.; W = 0.}, sym.Pos
+                | false -> comp, sym.Pos)
+        let wires =
+            sheet.Wire.Wires |> Map.map (fun _ wire -> wire.StartPos, wire.InitialOrientation, wire.Segments)
+        let slots = sheet.UndoParamSlots |> Map.filter (fun slot _ -> not (Set.contains slot.CompId compIds))
+        components, wires, slots
+    let unchanged =
+        get modelToSymbols model = get modelToSymbols edited
+        && get paramSlotsOfModel_ model = get paramSlotsOfModel_ edited
+    match sheet.UndoList with
+    | _ when unchanged -> edited
+    | last :: _ when rest last = rest sheet -> edited
+    | undoList ->
+        edited
+        |> map sheet_ (fun now ->
+            {now with UndoList = SheetUpdateHelpers.appendUndoList undoList sheet; RedoList = []})
 
 /// Apply one properties box's expression and its value to every slot that box governs, and say so
 /// where that reached further than the component being edited.
@@ -682,18 +743,37 @@ let applySlotEdits
         (edits: (CompSlotName * ConstrainedExpr * ParamInt * string) list)
         : unit =
     let typed = edits |> List.map (fun (compSlot, _, _, text) -> compSlot, text) |> Map.ofList
-    let reached =
+    let reached: (Component * ParamSlot * ConstrainedExpr * ParamInt) list =
         edits
         |> List.collect (fun (compSlot, exprSpec, value, _) ->
             componentsSetTogether model comp compSlot
             |> List.map (fun c -> c, {CompId = c.Id; CompSlot = compSlot}, exprSpec, value))
-    reached
-    |> List.groupBy (fun (c, _, _, _) -> c.Id)
-    |> List.iter (fun (compId, onComp) ->
-        updateComponentSlots dispatch model compId typed
-            (onComp |> List.map (fun (_, slot, _, value) -> slot.CompSlot, value)))
+    let values =
+        reached
+        |> List.groupBy (fun (c, _, _, _) -> c.Id)
+        |> List.map (fun (compId, onComp) ->
+            compId, onComp |> List.map (fun (_, slot, _, value) -> slot.CompSlot, value))
+    /// the width the next creation popup offers
+    let lastWidth =
+        edits
+        |> List.tryPick (fun (slot, _, value, _) ->
+            match slot, comp.Type with
+            | Buswidth, (SplitWire _ | BusSelection _ | Constant1 _) -> None
+            | (Buswidth | IO _), _ -> tryIntOfParamInt value
+            | _ -> None)
+    // One update for the expression and the value. Sent apart, the value went first and a
+    // propagation ran between them, with the old expression still there to put the old value back:
+    // a number typed over an instance's expression was lost.
     dispatch <| UpdateModel (fun m ->
-        (m, reached) ||> List.fold (fun m (_, slot, exprSpec, _) -> updateParamSlot slot exprSpec m))
+        (m, reached)
+        ||> List.fold (fun m (_, slot, exprSpec, _) -> updateParamSlot slot exprSpec m)
+        |> setSlotValues typed values
+        |> withEditCheckpoint (values |> List.map fst |> Set.ofList) m
+        |> fun m -> {m with LastUsedDialogWidth = lastWidth |> Option.defaultValue m.LastUsedDialogWidth}
+        // what an instance binds is what the sheet inside it, and those inside that, are shown at
+        |> match comp.Type with
+           | Custom _ -> propagateParameters
+           | _ -> withSavedState)
     // Said rather than asked. The box applies on every keystroke, so a modal here would interrupt
     // the user mid-number; and there is nothing to decide - a channel is one signal, so its joins
     // have one width whether or not anyone agrees. What is worth saying is that other components
@@ -1027,98 +1107,6 @@ let paramInputField
     ]
 
 
-/// Update the values of all parameterised components with a new set of bindings
-/// This can only be called after the validity and constraints of all
-/// expressions are checked
-let updateComponents
-    (newBindings: ParamBindings)
-    (model: Model)
-    (dispatch: Msg -> Unit)
-    : Unit =
-
-    /// A slot naming a component that has gone, or referring to a parameter that has gone, breaks
-    /// the sheet invariant and cannot be pushed onto the canvas. Skip it rather than kill the app:
-    /// the checks made when parameters and components are deleted are what keep this from happening.
-    let liveSlotValue (slot: ParamSlot) (exprSpec: ConstrainedExpr) =
-        match Map.containsKey slot.CompId model.Sheet.Wire.Symbol.Symbols with
-        | false ->
-            Log.warn $"Skipping parameter slot of component {slot.CompId}, which is not on this sheet"
-            None
-        | true ->
-            match ParameterTypes.evaluateParamExpression newBindings exprSpec.Expression with
-            | Ok value -> Some value
-            | Error err ->
-                Log.warn $"Skipping parameter slot of component {slot.CompId}: {err}"
-                None
-
-    model
-    |> get paramSlotsOfModel_
-    |> Option.defaultValue Map.empty
-    |> Map.toList
-    |> List.choose (fun (slot, exprSpec) ->
-        liveSlotValue slot exprSpec |> Option.map (fun value -> slot.CompId, (slot.CompSlot, value)))
-    // a component's slots must go together: see updateComponentSlots
-    |> List.groupBy fst
-    |> List.iter (fun (compIdStr, entries) ->
-        updateComponentSlots dispatch model compIdStr Map.empty (List.map snd entries))
-
-
-//------------------------------------------------------------------------------------------------//
-//------------------------------- Propagating parameter values -----------------------------------//
-//------------------------------------------------------------------------------------------------//
-
-/// Bring every sheet into line with what its design sets its parameters to.
-///
-/// The recomputation itself is pure (ParameterAnalysis.propagateParameterValues); this is the part
-/// that has to touch the world, and it treats the open sheet differently from the rest because its
-/// canvas is not in LoadedComponents but in the draw block:
-///
-///   - a CLOSED sheet whose values changed is rewritten and written to its file at once, because
-///     only the open sheet is ever allowed to be unsaved. A sheet that cannot be written - a
-///     library component, which belongs to its library - is still brought into line in memory, so
-///     that looking at it shows the right thing, but its file is left alone and it is not called
-///     unsaved: the difference is derived and there is nothing for the user to save;
-///   - the OPEN sheet's values are pushed through the same symbol-change path the properties pane
-///     uses, so symbol size, ports and geometry are recomputed rather than patched, and the change
-///     joins that sheet's undo history like any other edit.
-let propagateParameters (model: Model) (dispatch: Msg -> unit) : unit =
-    match model.CurrentProj with
-    | None -> ()
-    | Some project ->
-        let openName = project.OpenFileName
-        let before = (ModelHelpers.getUpdatedLoadedComponents project model).LoadedComponents
-        // Two steps, because they live either side of the compile order and neither can do the
-        // other's work. propagateParameterValues settles each sheet's values and resolves its
-        // slots; that writes a custom component's BINDINGS but cannot touch its port widths, which
-        // follow from the binding by way of the child sheet and so need signatureOfInstance.
-        // Without the second step a closed sheet reached its file with an instance whose bindings
-        // and ports contradicted each other.
-        let after =
-            ParameterAnalysis.propagateParameterValues before
-            |> CanvasExtractor.syncInstancePorts
-        // A sheet this recomputation changed differs from its file and so must reach it. Flagging
-        // rather than writing here keeps the write in one place - MenuHelpers.saveDirtyClosedSheets
-        // is what every path that touches a sheet other than the open one goes through - and picks
-        // up sheets the triggering edit dirtied as well, which this recomputation did not touch.
-        let updated =
-            List.zip before after
-            |> List.map (fun (b, a) ->
-                match a.CanvasState <> b.CanvasState || a.LCParameterSlots <> b.LCParameterSlots with
-                | true -> {a with LoadedComponentIsOutOfDate = true}
-                | false -> a)
-            |> MenuHelpers.saveDirtyClosedSheets openName
-        dispatch <| UpdateModel (fun m ->
-            {m with CurrentProj = Some {project with LoadedComponents = updated}})
-        // the open sheet's canvas is the draw block's, so its slots go through symbol messages
-        let openBindings =
-            updated
-            |> List.tryFind (fun ldc -> ldc.Name = openName)
-            |> Option.bind (fun ldc -> ldc.LCParameterSlots)
-            |> Option.map (fun defs -> bindingsOf defs.DefaultBindings)
-            |> Option.defaultValue Map.empty
-        updateComponents (withLoopVariable model openBindings) model dispatch
-
-
 /// What a slot is called where the user has to recognise it: the field of the component that the
 /// expression fills. Written once, because the messages that name a field and the table of
 /// parameterised components all name the same thing and had drifting copies of this.
@@ -1375,15 +1363,6 @@ let editParameterBox model parameterName dispatch   =
             | PInt intVal -> intVal
             | _ -> 1I // non-integer bindings are rejected above
 
-        /// the declarations of this sheet with the edited parameter replaced, as an evaluation
-        /// environment
-        let editedBindings (model': Model) =
-            model'
-            |> getLCParamInfo
-            |> (fun info -> info.DefaultBindings)
-            |> Map.add (ParamName parameterName) {Expression = PInt (getInt2 model'.PopupDialogData); Description = getText2 model'.PopupDialogData}
-            |> bindingsOf
-
         /// What is wrong with the value in the box, in the words of whoever wrote the bound. Every
         /// component of this sheet with a parameterised slot is resolved at the edited bindings and
         /// checked as a whole, in every copy of an array component, against the bounds it requires now
@@ -1407,10 +1386,8 @@ let editParameterBox model parameterName dispatch   =
             fun (model': Model) ->
                 let newValue = getInt2 model'.PopupDialogData
                 let newDescription = getText2 model'.PopupDialogData
+                // and the components that use it follow, by propagation
                 setDeclaredParam project parameterName newValue newDescription dispatch
-
-                // Value must meet constraints if able to click button
-                updateComponents (withLoopVariable model (editedBindings model')) model dispatch
                 dispatch <| ClosePopup
 
         // Disabled if the value does not parse, the description has been emptied, or any constraint
@@ -1759,46 +1736,9 @@ let private applyChainActions (chain: ParameterAnalysis.ChainAction list) (model
                 | true -> Optic.set savedSheetIsOutOfDate_ true m'
                 | false -> m'))
 
-        // The open sheet's canvas lives in the draw block: bindings created on its instances
-        // must go through symbol messages as well, with the instance's port widths updated to
-        // the value the binding takes at this sheet's displayed parameter values.
-        // All parameters bound on one instance are combined into a single ChangeCustom - each
-        // message replaces the whole custom type, so per-parameter messages built from the same
-        // symbol snapshot would overwrite each other.
-        let openDefaults =
-            ldcs'
-            |> List.tryFind (fun ldc -> ldc.Name = openName)
-            |> Option.bind (fun ldc -> ldc.LCParameterSlots)
-            |> Option.map (fun defs -> bindingsOf defs.DefaultBindings)
-            |> Option.defaultValue Map.empty
-            |> withLoopVariable model
-        actions
-        |> List.choose (fun action ->
-            match action with
-            | ParameterAnalysis.BindInstance (sheet, instId, _, childSheet, name) when sheet = openName ->
-                Some ((instId, childSheet), name)
-            | _ -> None)
-        |> List.groupBy fst
-        |> List.iter (fun ((instId, childSheet), namedBinds) ->
-            let names = namedBinds |> List.map snd |> List.distinct
-            match Map.tryFind instId model.Sheet.Wire.Symbol.Symbols with
-            | None -> ()
-            | Some symbol ->
-                let comp = symbol.Component
-                match comp.Type with
-                | Custom cc ->
-                    let newBindings =
-                        (cc.ParameterBindings |> Option.defaultValue Map.empty, names)
-                        ||> List.fold (fun bindings name -> Map.add name (PParameter name) bindings)
-                    // the sheets are the updated ones: an accepted offer can have just declared a
-                    // parameter on the child sheet
-                    let labelToEval =
-                        portWidthsOfInstance ldcs' openDefaults childSheet newBindings
-                    let updated = updateCustomComponent labelToEval newBindings comp
-                    dispatch <| Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.ChangeCustom (comp.Id, comp, updated.Type))))
-                | _ -> ())
-        let sheetDispatch sMsg = dispatch (Sheet sMsg)
-        model.Sheet.DoBusWidthInference sheetDispatch
+        // The open sheet's canvas lives in the draw block. The bindings made on its instances are
+        // slots of the sheet as well, so they reach the canvas as every other slot's value does.
+        dispatch PropagateParameters
 
 
 let applyBindOffers (offers: ParameterAnalysis.BindOffer list) (model: Model) (dispatch: Msg -> unit) : unit =
@@ -2191,7 +2131,7 @@ let customComponentParamPopup
 /// Generate component slots view for design sheet properties panel
 /// This is read-only.
 let private makeSlotsField (model: ModelType.Model) (comp:LoadedComponent) dispatch =
-    let sheetParamsSlots = getParamSlots comp
+    let sheetParamsSlots = paramSlotsOnCanvas model
 
     // Define a function to display PConstraint<int>
     let constraintExpression (constraint': ParamConstraint) =
@@ -2213,8 +2153,7 @@ let private makeSlotsField (model: ModelType.Model) (comp:LoadedComponent) dispa
         let name =
             match symbol with
             | Some sym -> componentName sym.Component
-            // slots are pruned when the sheet is saved or left, so this should not persist
-            | None -> "[Nonexistent]"
+            | None -> "[deleted component]"
         // the bounds the component requires now, not the ones stored with the expression: a stored
         // bound was computed from the width the box was showing when it was typed, so this column
         // could contradict what the box would accept. See ComponentSlots.constraintsFor.

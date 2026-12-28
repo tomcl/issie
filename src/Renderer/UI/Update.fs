@@ -906,8 +906,7 @@ let updateUnpinned (msg : Msg) oldModel =
                 |> withNoMsg
 
     | PropagateParameters ->
-        // the push works by dispatching symbol-change messages, so it needs a dispatch of its own
-        model, Cmd.ofEffect (fun dispatch -> ParameterView.propagateParameters model dispatch)
+        ParameterView.propagateParameters model, Cmd.none
 
     | ProblemLogged ->
         // Three reasons to do nothing, and the third is what stops this being a loop: if the popup

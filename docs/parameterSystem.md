@@ -146,16 +146,18 @@ Manages all parameter-related user interactions:
 - **`paramInputField`**: Generic input field supporting parameter expressions
 - **`makeParamBindingEntryBoxes`**: UI for custom component parameter bindings, one labelled box
   per parameter the child sheet declares, prompted with that parameter's description
-- **`updateComponent` / `updateComponentSlots`**: Apply parameter changes to components via Sheet
-  messages. All of one component's slots go together, because two of the messages replace a whole
-  field (a `SplitN`'s width and LSB lists, a custom component's bindings and ports)
+- **`setSlotValues`**: The open sheet with slots of its components set to values, and its wire widths
+  worked out to suit. A pure function of the model, which returns the same model where every component
+  is at its value already. All of one component's slots go together, because each is checked against the
+  others
+- **`applySlotEdits`**: What a properties box does: the expression, the value and the undo checkpoint,
+  in one update
 
 #### Parameter Evaluation
 - **`evaluateConstraints`**: Validate expressions against constraints. A **pure function**: the
   constraints that are not met are returned, not dispatched. It must stay that way —
   `editParameterBox`'s `isDisabled` calls it *while rendering*, so anything it dispatched would
   re-render and dispatch again
-- **`updateComponents`**: Batch update all parameterised components
 - **`markSheetParamsChanged`**: Flag the open sheet as needing saving. An edit confined to what a
   sheet declares leaves the canvas identical, and `UpdateHelpers.currentSheetIsOutOfDate` compares
   canvases, so without this the save button stays dark and the work is dropped when the sheet is
@@ -332,8 +334,11 @@ evaluateConstraints (returns what is unmet; dispatches nothing)
 updateParamSlot — addSlot/removeSlot on ComponentSlotExpr,
                   and markSheetParamsChanged
     ↓
-updateComponentSlots — apply to the component via Sheet messages,
-                       all of that component's slots together
+setSlotValues — the component at its new value, and the wire widths
+    ↓
+propagateParameters, where the component is an instance
+
+(the last three in one update of the model: applySlotEdits)
 ```
 
 ### 3. Simulation Resolution Flow
@@ -677,9 +682,8 @@ Three steps, and they are separate because no one of them can do the others' wor
    whose values changed is written to its file at once, because only the open sheet is ever allowed
    to be unsaved; a sheet that cannot be written (a library component, which belongs to its library)
    is still brought into line in memory but its file is left alone. The **open** sheet's canvas is
-   not in `LoadedComponents` but in the draw block, so its slots are pushed through the same
-   symbol-change path the properties pane uses — symbol size, ports and geometry are recomputed
-   rather than patched, and the change joins that sheet's undo history like any other edit.
+   not in `LoadedComponents` but in the draw block, so its slots are set there by `setSlotValues`,
+   which the properties pane uses too.
 
 Steps 1 and 2 are both idempotent, which is what the whole arrangement rests on: undo need only
 restore the primary state and run it again, and no edit has to reason about which sheets a binding
@@ -771,6 +775,25 @@ A wire width that is wrong only in some other copy is not found by the checks ab
 component at a time. It is found by simulating, and by looking: that copy is drawn with its wires red
 and the reason under the control.
 
+### Values reach the sheet by recomputation, not by messages
+
+`ParameterView.propagateParameters` is a function from the model to the model: every sheet at the values
+its design gives it. It reads the model as it is when it runs, it is idempotent, and a component already
+at its value is left the same object. So anything that might have changed a value asks for it, in any
+order and as often as it likes, and it stops because the second time there is nothing to change.
+
+An edit in a properties box writes the expression and the value in ONE update, for the same reason. When
+they were two messages, a propagation ran between them with the old expression still in place and put the
+old value back.
+
+The project's copy of the open sheet is the sheet as last saved, and propagation must not replace its
+canvas: the difference between the two is what says there is something to save.
+
+**Undo covers expressions.** They live in the project, which a draw block snapshot does not hold, so
+`UpdateHelpers.sheetMsg` puts them in `SheetT.Model.UndoParamSlots` before every message and any snapshot
+taken carries its own. An edit in a box takes one checkpoint however many keystrokes it is. What a sheet
+DECLARES - the value of a property in the sheet's own pane - is not covered.
+
 ### A paste asks before it changes anything
 
 `PasteCheck.ask` is given every paste before it starts, and the rule is that an action which would
@@ -830,9 +853,8 @@ one.
    that a message says which field it is about. A component with two of anything — a memory's two
    widths — needs one slot and one bound per field, since a message that says only "Width" cannot
    say which
-4. Add a case to `ParameterView.updateComponentSlots` saying which sheet message writes the field
-   on the canvas. If that message does not run width inference itself, as `UpdateMemory` does not,
-   dispatch `DoBusWidthInference` after it or the attached wires keep their old widths
+4. Nothing is needed for the canvas: `ParameterView.setSlotValues` uses step 2, and works out the wire
+   widths again after any change
 5. Add UI support in the component's properties, via `ParameterView.paramInputField`, and an entry
    in `AppMessages.Fields.tips` under the label the box displays: every other field in the pane
    explains itself, and one that does not is the odd one out

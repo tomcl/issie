@@ -858,4 +858,34 @@ let tests =
             | [ Custom cc ] -> Expect.equal cc.OutputLabels [ "O", 7 ] "W = 7 in copy 6"
             | other -> failtest $"one instance expected, not {other}"
         }
+
+        // --- Putting values on the canvas ---
+
+        test "a component already at its values is itself, so that propagation stops" {
+            let child = widthSheet "child"
+            let withSlots typed values comp = ParameterView.componentTypeWithSlots [ child ] Map.empty (Map typed) values comp
+            let check name (comp: Component) values =
+                let once = { comp with Type = withSlots [] values comp }
+                Expect.notEqual once.Type comp.Type $"{name}: the value is applied"
+                Expect.equal (withSlots [] values once) once.Type $"{name}: and applying it again changes nothing"
+            check "an instance" (instance child 1 None) [ CustomCompParam "W", 8I ]
+            check "a constant" (makeComp 1 0 1 (Constant1(8, 1I, "0x1")) "K") [ IO "K", 200I ]
+            check "a split" (makeComp 1 1 2 (SplitN(2, [ 1; 1 ], [ 0; 1 ])) "S") [ SplitNWidth 1, 3I; SplitNLSB 1, 2I ]
+            check "a bus select" (makeComp 1 1 1 (BusSelection(1, 0)) "B") [ Buswidth, 4I; IO "B", 2I ]
+        }
+
+        test "an instance takes the ports its new value gives it" {
+            let child = widthSheet "child"
+            match ParameterView.componentTypeWithSlots [ child ] Map.empty Map.empty [ CustomCompParam "W", 8I ] (instance child 1 None) with
+            | Custom cc -> Expect.equal cc.OutputLabels [ "O", 8 ] "as wide as W"
+            | other -> failtest $"not an instance: {other}"
+        }
+
+        test "a constant is drawn as it was typed, and one out of bounds is left alone" {
+            let constant = makeComp 1 0 1 (Constant1(8, 1I, "1")) "K"
+            let set text value = ParameterView.componentTypeWithSlots [] Map.empty (Map [ IO "K", text ]) [ IO "K", value ] constant
+            Expect.equal (set "0xC8" 200I) (Constant1(8, 200I, "0xC8")) "the text typed"
+            Expect.equal (set "N" 200I) (Constant1(8, 200I, "200")) "an expression is drawn as its value"
+            Expect.equal (set "9999" 9999I) constant.Type "9999 does not fit 8 bits"
+        }
     ]

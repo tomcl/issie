@@ -759,6 +759,11 @@ module SheetT =
         ScalingTmpModel: Model Option // Stored to save expandable scaling model
         UndoList: Model List
         RedoList: Model List
+        /// The open sheet's parameter expressions, as they were when the last draw block message
+        /// arrived. **For undo alone**: they live in the project, which the snapshots in UndoList
+        /// and RedoList do not hold, so a snapshot carries them here. Written by
+        /// UpdateHelpers.sheetMsg before every message, and read only from a snapshot being put back.
+        UndoParamSlots: ParameterTypes.ComponentSlotExpr
         AutomaticScrolling: bool // True if mouse is near the edge of the screen and is currently scrolling. This improved performance for manual scrolling with mouse wheel (don't check for automatic scrolling if there is no reason to)
         /// html scrolling position: this is in screen pixels, draw block X,Y values are 1/model.Zoom of this
         ScreenScrollPos: XYPos // copies HTML canvas scrolling position: (canvas.scrollLeft,canvas.scrollTop)
@@ -814,6 +819,7 @@ module SheetT =
     let lastMousePosForSnap_ = Lens.create (fun m -> m.LastMousePosForSnap) (fun w m -> {m with LastMousePosForSnap = w})
     let canvasSize_ = Lens.create (fun m -> m.CanvasSize) (fun w m -> {m with CanvasSize = w})
 
+    let undoParamSlots_ = Lens.create (fun m -> m.UndoParamSlots) (fun w m -> {m with UndoParamSlots = w})
     let zoom_ = Lens.create (fun m -> m.Zoom) (fun w m -> {m with Zoom = w})
 
     let scalingBox_ = Lens.create (fun m -> m.ScalingBox) (fun w m -> {m with ScalingBox = w})

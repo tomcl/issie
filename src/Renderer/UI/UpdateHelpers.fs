@@ -1084,7 +1084,21 @@ let getLastMouseMsg msgQueue =
     | lst -> Some lst.Head //First item in the list was the last to be added (most recent)
 
 let sheetMsg sMsg model =
-    let sModel, sCmd = SheetUpdate.update sMsg model
+    // Any snapshot the draw block takes for undo in this message holds the expressions that go with
+    // the sheet it is of, and putting one back puts back both.
+    let slots = model |> get ParameterView.paramSlotsOfModel_ |> Option.defaultValue Map.empty
+    let model = model |> set (sheet_ >-> SheetT.undoParamSlots_) slots
+    let isUndoOrRedo =
+        match sMsg with
+        | SheetT.KeyPress (SheetT.KeyboardMsg.CtrlZ | SheetT.KeyboardMsg.CtrlY) -> true
+        | _ -> false
+    let sModel, sCmd =
+        match isUndoOrRedo, SheetUpdate.update sMsg model with
+        | true, (sModel, sCmd) ->
+            // the values follow, since a property may have been changed since the snapshot
+            ParameterView.restoreParamSlots sModel.Sheet.UndoParamSlots sModel,
+            Cmd.batch [sCmd; Cmd.ofMsg PropagateParameters]
+        | false, updated -> updated
     let model' =
         {sModel with SavedSheetIsOutOfDate = currentSheetIsOutOfDate sModel}
         |> match sMsg, model.ReadOnlyBaseline with
@@ -1149,9 +1163,9 @@ let sheetMsg sMsg model =
     // next one selected - two Registers share Buswidth, two instances of a sheet share each of its
     // CustomCompParam slots. Selection belongs to the draw block and changes here, which is the
     // only place that knows it happened; the pane itself cannot clear it without dispatching from
-    // a render.
+    // a render. Undo and redo clear it too: what was typed is no longer what the component is set to.
     let model''' =
-        match model.Sheet.SelectedComponents = model''.Sheet.SelectedComponents with
+        match not isUndoOrRedo && model.Sheet.SelectedComponents = model''.Sheet.SelectedComponents with
         | true -> model''
         | false -> model'' |> set (popupDialogData_ >-> paramCompSpec_) None
     model''', Cmd.batch [sCmd; placementCmd]

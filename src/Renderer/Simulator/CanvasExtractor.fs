@@ -494,8 +494,8 @@ let withPortWidths (labelToWidth: Map<string, int>) (cc: CustomComponentType) : 
 /// how. So a sheet whose parameter values changed came out of ParameterAnalysis.propagateParameterValues
 /// holding instances whose bindings said one width and whose ports still said another.
 ///
-/// The open sheet never showed it, because ParameterView.updateComponents pushes its slots through
-/// ChangeCustom, which recomputes ports on the way. A CLOSED sheet was written to its file as it
+/// The open sheet never showed it, because ParameterView.setSlotValues sizes an instance's
+/// ports as it sets its values. A CLOSED sheet was written to its file as it
 /// stood, and opening it raised the instance-out-of-date error that the whole per-instance
 /// signature apparatus exists to avoid.
 ///

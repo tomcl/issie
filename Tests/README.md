@@ -1,7 +1,7 @@
 # Issie tests
 
 ```bash
-npm run test        # the whole suite: 927 tests, ~95s (914 tests, ~80s with VerilogCompiler excluded)
+npm run test        # the whole suite: 930 tests, ~95s (917 tests, ~80s with VerilogCompiler excluded)
 ```
 
 That runs `dotnet run --project Tests/Issie.Tests -c Release`. It is `dotnet run`, not
@@ -48,7 +48,7 @@ is **skipped whenever the `CI` environment variable is set** (GitHub Actions set
 `CI=true`) — see `Main.fs`. To skip it locally the same way:
 
 ```bash
-CI=true npm run test          # 914 tests, ~80s
+CI=true npm run test          # 917 tests, ~80s
 ```
 
 Run `Issie.VerilogCompiler` explicitly when touching anything under

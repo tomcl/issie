@@ -1582,7 +1582,7 @@ let saveOpenFileAction isAuto model (dispatch: Msg -> Unit)=
             let (SheetInfo:SheetInfo option) =
                 match origLdComp.Form with
                 |None -> None
-                |Some form -> Some {Form=Some form;Description=origLdComp.Description; ParameterDefinitions=origLdComp.LCParameterSlots; IsTopSheet = Some origLdComp.IsTopSheet; ArrayInfo = origLdComp.ArrayInfo}
+                |Some form -> Some {Form=Some form;Description=origLdComp.Description; ParameterDefinitions=sheetInfo.ParameterDefinitions; IsTopSheet = Some origLdComp.IsTopSheet; ArrayInfo = origLdComp.ArrayInfo}
             let (newLdc, ramCheck) = makeLoadedComponentFromCanvasData canvasState origLdComp.FilePath DateTime.Now savedWaveSim SheetInfo
             let newState =
                 canvasState
@@ -1626,7 +1626,7 @@ let saveOpenFileToModel model =
         let (SheetInfo:SheetInfo option) =
             match origLdComp.Form with
             |None -> None
-            |Some form -> Some {Form=Some form;Description=origLdComp.Description; ParameterDefinitions=origLdComp.LCParameterSlots; IsTopSheet = Some origLdComp.IsTopSheet; ArrayInfo = origLdComp.ArrayInfo}
+            |Some form -> Some {Form=Some form;Description=origLdComp.Description; ParameterDefinitions=sheetInfo.ParameterDefinitions; IsTopSheet = Some origLdComp.IsTopSheet; ArrayInfo = origLdComp.ArrayInfo}
         let (newLdc, ramCheck) = makeLoadedComponentFromCanvasData canvasState origLdComp.FilePath DateTime.Now savedWaveSim SheetInfo
         let sModel, newState =
             canvasState

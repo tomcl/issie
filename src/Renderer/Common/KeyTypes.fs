@@ -311,7 +311,7 @@ let shortcuts: ShortcutSpec list =
       spec ScRedrawFloatingWires (both []) [ SheetIdle ] "Redraw every wire not routed by hand" CatEdit
       spec ScRedrawAllWires (both []) [ SheetIdle ] "Redraw every wire, hand routing included" CatEdit
       spec ScSeparateManualRouting (both []) [ SheetIdle ]
-          "Line hand-routed wires up with the rest, without re-routing them" CatEdit
+          "Line up hand-routed wires with other wires, without re-routing" CatEdit
       spec ScMovePortsHelp (both []) [ SheetIdle ] "" CatEdit
 
       // ------------------------------------------------------------------ escape, by context

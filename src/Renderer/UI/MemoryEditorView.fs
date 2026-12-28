@@ -286,7 +286,7 @@ let private makeEditorBody memory compId memoryEditorData model (dispatch: Msg -
         | FromFile fName -> 
             $"This memory takes initial values from {fName}.ram, edit the file to change them"
         | ToFile fName->
-            $"This memory is linked to File {fName}.ram, changes made here will be save dto that file"
+            $"This memory is linked to File {fName}.ram, changes made here will be saved to that file"
         | _ -> ""
     let showRow = showRowWithAdrr memoryEditorData
     /// Every shape this memory has in the design, which is what an edited location must fit.

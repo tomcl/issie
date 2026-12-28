@@ -542,7 +542,7 @@ let checkForLoopUnrollCost (ast: VerilogInput) (paramMap: Map<string, int>) (lin
                 //     | Lte -> Ok (stepV, endV - startV + 1), localErrors
                 //     | Gt -> Ok (stepV, startV - endV), localErrors
                 //     | Gte -> Ok (stepV, startV - endV + 1), localErrors
-                //     | _ -> Error "Unsupported for loop comparison operator.", List.append localErrors (createErrorMessage linesLocations f.Location "Unsupported for loop comparison operator." [| {Text="For loop condition must be a comparision." ;Copy=false;Replace=NoReplace} |] (getPrimaryName f.Initialisation.LHS.PrimaryType))
+                //     | _ -> Error "Unsupported for loop comparison operator.", List.append localErrors (createErrorMessage linesLocations f.Location "Unsupported for loop comparison operator." [| {Text="For loop condition must be a comparison." ;Copy=false;Replace=NoReplace} |] (getPrimaryName f.Initialisation.LHS.PrimaryType))
                 match f.Step.RHS with
                 | ExpressionDU.Additive (Plus, _, _) ->
                     let startFloat, endFloat, stepFloat = float (startV), float (endV), float (stepV)
@@ -554,7 +554,7 @@ let checkForLoopUnrollCost (ast: VerilogInput) (paramMap: Map<string, int>) (lin
                         Ok (stepV, int (floor (startFloat - endFloat)/stepFloat)), localErrors
                     // | Gt -> Error "Infinite for loop", List.append localErrors (createErrorMessage linesLocations f.Location "Infinite for loop!" [| {Text="For loop bounds must produce a finite number of iterations." ;Copy=false;Replace=NoReplace} |] (getPrimaryName f.Initialisation.LHS.PrimaryType))
                     // | Gte -> Ok (stepV, startV - endV + 1), localErrors
-                    | _ -> Error "Unsupported for loop comparison operator.", List.append localErrors (createErrorMessage linesLocations f.Location "Unsupported for loop comparison operator." [| {Text="For loop condition must be a comparision." ;Copy=false;Replace=NoReplace} |] (getPrimaryName f.Initialisation.LHS.PrimaryType))
+                    | _ -> Error "Unsupported for loop comparison operator.", List.append localErrors (createErrorMessage linesLocations f.Location "Unsupported for loop comparison operator." [| {Text="For loop condition must be a comparison." ;Copy=false;Replace=NoReplace} |] (getPrimaryName f.Initialisation.LHS.PrimaryType))
                 | ExpressionDU.Additive (Minus, _, _) ->
                     match op with 
                     | Gt -> Ok (stepV, startV - endV), localErrors
@@ -562,7 +562,7 @@ let checkForLoopUnrollCost (ast: VerilogInput) (paramMap: Map<string, int>) (lin
                     | Lt -> Ok (stepV, startV - endV), localErrors
                     | Lte -> Ok (stepV, startV - endV + 1), localErrors
                     // | Lte -> Error "Infinite for loop", List.append localErrors (createErrorMessage linesLocations f.Location "Infinite for loop!" [| {Text="For loop bounds must produce a finite number of iterations." ;Copy=false;Replace=NoReplace} |] (getPrimaryName f.Initialisation.LHS.PrimaryType))
-                    | _ -> Error "Unsupported for loop comparison operator.", List.append localErrors (createErrorMessage linesLocations f.Location "Unsupported for loop comparison operator." [| {Text="For loop condition must be a comparision." ;Copy=false;Replace=NoReplace} |] (getPrimaryName f.Initialisation.LHS.PrimaryType))
+                    | _ -> Error "Unsupported for loop comparison operator.", List.append localErrors (createErrorMessage linesLocations f.Location "Unsupported for loop comparison operator." [| {Text="For loop condition must be a comparison." ;Copy=false;Replace=NoReplace} |] (getPrimaryName f.Initialisation.LHS.PrimaryType))
                 | _ -> Error "Invalid for loop step", List.append localErrors (createErrorMessage linesLocations f.Location "Invalid for loop step." [| {Text="For loop step must be an addition or subtraction." ;Copy=false;Replace=NoReplace} |] (getPrimaryName f.Initialisation.LHS.PrimaryType))
             | Error msg -> Error msg, List.append localErrors (createErrorMessage linesLocations f.Location msg [| {Text="For loop condition must evaluate to a constant." ;Copy=false;Replace=NoReplace} |] (getPrimaryName f.Initialisation.LHS.PrimaryType))
             // let loopCount = evalExpr rhs

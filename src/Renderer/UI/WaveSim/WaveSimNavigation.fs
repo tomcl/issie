@@ -503,7 +503,7 @@ let multiplierMenuButton(wsModel: WaveSimModel) (dispatch: Msg -> unit) =
                 [
                     p [ Style [ Color "darkred"; FontWeight 600; FontSize "18px"]] [str "Warning: zoom greater than X1 will sample the waveform and lose information about fast-changing outputs"]
                     br []
-                    p [] [str "Use it this menu to zoom out slow-changing signals when the range of"; addSpaces 5 zoomOutSVG; str "is not enough."]
+                    p [] [str "Use this menu to zoom out slow-changing signals when the range of"; addSpaces 5 zoomOutSVG; str "is not enough."]
                     br []
                     Menu.menu [] [ Menu.list [] ([0 .. mulTable.Length - 1] |> List.filter keyIsUsable |> List.map menuItem)]
                 ]

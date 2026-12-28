@@ -138,7 +138,7 @@ let copyText (model: Model option) =
       yield! environmentLines ()
       yield! sessionLines model
       ""
-      "--- please answer these, then send the whole of this ---"
+      "--- please answer these questions, then send the whole report ---"
       ""
       questions
       Log.problemReport ()
@@ -271,9 +271,8 @@ let crashPage (message: string) : ReactElement =
     div [ Style [ Padding "2em"; MaxWidth "60em" ] ] [
         Heading.h4 [] [ str "Issie could not draw the screen" ]
         div [] [
-            str "This is a bug in Issie, not in your design. Your project files have not been \
-                 changed by it. Please copy the report below and send it to us, then restart \
-                 Issie."
+            str "This is a bug in Issie, not in your design. Your project files have not been changed. \
+                 Please copy the report below, send it to us, and restart Issie."
         ]
         textBlock (viewText None)
         Button.button

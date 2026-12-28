@@ -80,7 +80,7 @@ let workOutArrangement (arrange: Arrange) (syms: Symbol list) =
             syms, Ok orient
         | syms, _, _ ->
             syms, Error "alignment failed")
-    |> Option.defaultValue ([], Error "No alignable symnbols found")
+    |> Option.defaultValue ([], Error "No alignable symbols found")
 
 
 

@@ -68,7 +68,7 @@ module Info =
    Hover for explanations.
 5. Press **Simulations** → **Step Simulation** to set inputs, read outputs, and step through clock cycles, or **Wave
    Simulation** to watch a clocked design over time.
-6. Check out **Tips and Features* tab here for things people often miss.
+6. Check out the **Tips and Features** tab here for things people often miss.
 
 # Issie will tell you if something is wrong
 
@@ -90,7 +90,7 @@ Issie, after 7 years of development, is now very feature-rich. It will try to sh
 cluttering the screen. Some features are not obvious, and some are advanced. So you may want
 more structured information about Issie
 
-- [User Tutorial](userGuide.html) — beginner's tutorial:one page to follow, building a simple design
+- [User Tutorial](userGuide.html) — beginner's tutorial: one page to follow, building a simple design
   from an AND gate up to a clocked circuit with a waveform simulation
 - [Features](features.html) — what Issie can do
 - [Schematic Editor Features](coolFeatures.html) — the many ways the schematic editor lets you change a schematic.
@@ -106,7 +106,7 @@ more structured information about Issie
 |---|---|
 | Right-Click Menus | Explore the Right-Click Menus to find context-dependent operations |
 | Search the Catalogue | The Catalogue's search box matches what a component is for as well as its name, so 'subtract' finds the N bits XOR and 'invert' finds Not |
-| Hover a Properties field | Every field in the Properties tab explains what it sets, and what people get wrong about it, when you hover its name |
+| Hover a Properties field | Every field in the Properties tab explains what it sets, and common mistakes, when you hover on the field name |
 | Drag from the Catalogue | Drag a component out of the Catalogue and drop it where you want it, rather than clicking twice |
 | Probe a wire | With either simulator running, rest the mouse on any wire of the schematic to read the value it carries - at the waveform cursor's cycle, or at the step simulator's current clock tick |
 | Waveforms and the schematic | Hover a waveform's name to light up its component and wires on the schematic; the button beside the name opens the sheet it lives on. Right-click a component or wire on the schematic to add waveforms to the viewer |
@@ -118,7 +118,7 @@ more structured information about Issie
 | Counters, Adders | Hide inputs/outputs you do not need from properties |
 | Set Default input values | Set the input values you want in the step simulator and 'click set default inputs', or set individually in input properties. This will remember the values for both step simulator and waveform viewer |
 | Use properties | Use properties to change labels, bus widths, etc of all components. |
-| Use radix for constant values | Enter constant values for constants and bus comparators in the radix which makes most sense - they will dispaly as you have entered it. |
+| Use radix for constant values | Enter constant values for constants and bus comparators in the radix which makes most sense - they will display as you have entered it. |
 | Position labels, rotate and flip components | Drag or rotate (key) labels, reposition, rotate or flip components, drag wires, as needed to get a neat schematic. You can select and reposition multiple components |
 """
 
@@ -211,7 +211,7 @@ serve a family of designs. Defining one needs a name, a description, and a defau
 Properties have integer values set separately in each instance (component on schematic) of this sheet, and take the default
 value when there are no instances. So the same sheet can appear at several sizes in one design.
 
-This is an advanced feature: designs that do not need it are unaffected by it.
+This is an advanced feature: you can ignore it in designs that do not need it.
 """
 
     /// Before making the first array component in a project. As with the first property, this is
@@ -261,7 +261,7 @@ so that the design can choose which copy's value to read.
     let duplicateSheet = """
 Duplicating a sheet is only necessary if you intend to implement similar but different versions of
 the sheet. If you want copies of sheet hardware you can add the sheet multiple times as a component
-from *This Project** in the Catalogue.
+from **This Project** in the Catalogue.
 """
 
     /// After a project written before ids were integers has been converted on the way in. Said
@@ -285,7 +285,7 @@ modified.
 '{folder}' holds Issie sheets but no .dprj project file, which is what marks a folder as an Issie
 project.
 
-Issie can open it either way. Adding {folder}.dprj (which is usually an empty file)lets it be recognised as a project in future.
+Issie can open it either way. Adding {folder}.dprj (which is usually an empty file) lets it be recognised as a project in future.
 """
 
 //---------------------------------------------------------------------------------------------//
@@ -313,96 +313,87 @@ module Fields =
         Map [
             // ---- identity ----
             "Name",
-                "The label drawn by the symbol taht identifies a component everywhere else: in error \
-                 messages, in the waveform viewer, and in generated Verilog. It must be unique on this \
-                 sheet."
+                "The label drawn by the symbol. It identifies the component in error messages, the \
+                 waveform viewer, and generated Verilog, and must be unique on this sheet."
             "Instance name",
-                "This custom component copy's own label. The sheet it is an instance of keeps its own name - renaming \
-                 here renames only this copy."
+                "The label of this custom component instance. Changing the label does not rename the \
+                 sheet or any other instance."
 
             // ---- widths ----
             "Width (bits)",
-                "How many bits wide this component's bus is. Widths must agree at both ends of every \
-                 wire, so changing this here is usually the fix for a 'wrong wire width' error. It is \
-                 usually a number greater than 0, but can be an expression that includes the sheet's \
-                 parameters, such as WIDTH or WIDTH+1."
+                "The width of this component's bus. Widths must agree at both ends of every wire, so \
+                 changing this usually fixes a 'wrong wire width' error. Enter a number greater than 0, \
+                 or an expression using the sheet's properties, such as WIDTH or WIDTH+1."
             "Output width (bits)",
-                "How many bits the output bus has. The single input bit is copied onto every one of \
-                 them."
+                "The width of the output bus. The single input bit is copied onto every output bit."
             "Top (LSB) output width (bits)",
-                "How many of the input's bits go to the top output. The rest go to the bottom one, so \
-                 the two together always add up to the input width. Flip the component vertically \
-                 if you want the least significant bits at the bottom instead."
+                "The number of input bits that go to the top output. The rest go to the bottom output. \
+                 Flip the component vertically if you want the least significant bits at the \
+                 bottom instead."
             "Address width (bits)",
-                "How many bits the address has, and so how many locations this memory has: 2^n of \
-                 them. It can be an expression in the sheet's properties, like any other width. \
-                 Contents already written stay as they are; a location the new size has no room for \
-                 is reported when the design is simulated."
+                "The number of address bits: n bits gives 2^n locations. This can be an expression in \
+                 the sheet's properties. Changing the width keeps existing contents; any that no longer \
+                 fit are reported when the design is simulated."
             "Data width (bits)",
-                "How many bits this memory holds at each location. It can be an expression in the \
-                 sheet's properties, like any other width. Contents already written stay as they \
-                 are; a value too large for the new width is reported when the design is simulated."
+                "The number of bits in each memory location. This can be an expression in the sheet's \
+                 properties. Changing the width keeps existing contents; any values that no longer fit \
+                 are reported when the design is simulated."
             "Width",
-                "How many bits this output takes from the input bus."
+                "The number of bits this output takes from the input bus."
             "LSB",
-                "The bit of the input bus this output starts at, counting from 0 at the least \
-                 significant end."
+                "The number of the lowest input bit in this output. Bit 0 is the least significant."
             "Least Significant Bit number selected: lsb",
-                "The bit this selection starts at, counting from 0 at the least significant end. With \
+                "The number of the lowest input bit selected. Bit 0 is the least significant. With \
                  a width of 4 and an LSB of 8 the output is bits 11 down to 8 of the input."
             "Compare with",
-                "The output is 1 when the input bus equals this value and 0 otherwise. Write it in \
-                 decimal, or with an 0x or 0b prefix for hex or binary."
+                "The output is 1 when the input bus equals this value and 0 otherwise. Enter a decimal \
+                 value, or use an 0x or 0b prefix for hex or binary."
             "Default value if input is undriven",
-                "The value this input takes in simulation when nothing drives it - which is the case \
-                 for the top sheet's own inputs in the waveform viewer. Both simulators use it, so it \
-                 is the place to set the input values a waveform simulation should start from."
+                "The value of this input in simulation when undriven. Top sheet inputs in the waveform \
+                 viewer are always undriven, so set their values here. Both simulators use this value."
 
             // ---- array design sheets ----
             "Channel number",
-                "Which channel this join uses, in the copy of the array sheet it is in. A Join out \
-                 and a Join in with the same name and the same number are one wire between two \
-                 copies. Usually an expression in the sheet's loop variable, so a carry chain is a \
-                 Join out numbered i+1 against a Join in numbered i. It may name the loop variable \
-                 and nothing else, and must never be negative in any copy."
+                "The channel this join uses. A Join out and a Join in with the same name and channel \
+                 number are connected, wiring one copy to another. Usually an expression in the \
+                 sheet's loop variable, so a carry chain is a Join out numbered i+1 against a Join in numbered i. The only name allowed is the loop \
+                 variable, and the number must not be negative in any copy."
 
             // ---- shape ----
             "Number of inputs",
-                "How many input ports this component has. Reducing it deletes the wires on the ports \
-                 that go away."
+                "The number of input ports. Reducing this deletes wires connected to the removed ports."
             "Number of outputs",
-                "How many output ports this component has. Reducing it deletes the wires on the ports \
-                 that go away."
+                "The number of output ports. Reducing this deletes wires connected to the removed ports."
             "Optional Ports",
                 "Ports you do not need can be removed. An unticked Cin behaves as \
-                 0; an unticked Cout is not there, so nothing has to be connected to it."
+                 0; an unticked Cout is removed and needs no connection."
             "Optional Inputs",
                 "Ports you do not need can be removed. Without Load the counter \
                  only counts; without Enable it counts every clock cycle."
             "Ports",
-                "The inputs and outputs this instance has, with their widths, taken from the sheet it \
-                 is an instance of. Right-click a symbol to change the order or edge of its ports."
+                "The inputs and outputs of this instance, with widths. Right-click the symbol to move \
+                 ports."
 
             // ---- appearance ----
             "Width Scale",
-                "Stretches the symbol horizontally. Issie sizes a custom component to fit its port \
-                 labels; use scale when that is not what you want."
+                "Stretches the symbol horizontally. Issie sizes a custom component to fit the port \
+                 labels; use this to change the size."
             "Height Scale",
-                "Stretches the symbol vertically. Issie sizes a custom component to fit its port labels; use this \
-                when that is not what you want."
+                "Stretches the symbol vertically. Issie sizes a custom component to fit the port \
+                labels; use this to change the size."
 
             // ---- values ----
             "Enter constant value in decimal, hex, or binary:",
-                "The value this component drives, written however is clearest: 42, 0x2a or 0b101010. \
-                 It is displayed on the schematic in the form you typed it."
+                "The value this component drives, in decimal, hex or binary: 42, 0x2a or 0b101010. The \
+                 schematic shows the value as you typed it."
             "Enter bus compare value in decimal, hex, or binary:",
-                "The output is 1 when the input bus equals this value and 0 otherwise. Write it \
-                 however is clearest: 42, 0x2a or 0b101010."
+                "The output is 1 when the input bus equals this value and 0 otherwise. Enter decimal, \
+                 hex or binary: 42, 0x2a or 0b101010."
 
             // ---- the sheet itself ----
             "Sheet Description",
-                "A sentence about what this sheet does. It is shown against the sheet in the Sheet \
-                 menu, and in this pane wherever the sheet is used as a custom component."
+                "A sentence about what this sheet does. Shown in the Sheet menu, and in the properties \
+                 of custom components made from this sheet."
         ]
 
 /// Why the Truth Table tab will not make a table, shown by its "Why is there no table?" button.

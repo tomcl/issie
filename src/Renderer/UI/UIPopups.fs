@@ -296,8 +296,7 @@ let viewInfoPopupAtTab (startTab: int) dispatch =
             div
                 [Style [FontStyle "Italic"]]
                 [str "Note: a shortcut acts on whatever has the keyboard. In a text box the \
-                      editing keys edit the text; press Return to hand the keyboard back to the \
-                      schematic."]
+                      editing keys edit the text; press Return to go back to the schematic."]
             keyTable
         ]
 
@@ -378,7 +377,7 @@ let viewWaveSelectConfirmationPopup numRequired numWaves action dispatch =
         div [] [
             str $"You have selected {numWaves} waveforms. "; br []
             str $"Consider reducing this number to less than {numRequired}."; br []
-            str "Too many waveforms selected in the viewer may impact viewer reponsiveness."; br []
+            str "Too many waveforms selected in the viewer may impact viewer responsiveness."; br []
             str "Best practice is to select only the waveforms you need to view, deleting older waveforms."
             br []; br []
             bSpan "HINT. "; str "You can view your selected waveforms using the top line controls by removing text in all filter boxes "
@@ -407,8 +406,7 @@ let viewWaveSelectRefusalPopup numAllowed numWaves dispatch =
             br []; br []
             bSpan "HINT. "
             str "Clear the filter boxes above and tick "; bSpan "Show Only Selected"
-            str " to list what you have chosen, wherever in the design it came from. The check "
-            str "boxes then deselect it."
+            str " to list all selected waveforms. Use the check boxes to deselect."
         ]
     let foot =
         Level.level [ Level.Level.Props [ Style [ Width "100%" ] ] ] [
@@ -486,8 +484,7 @@ module PasteArray =
     let private tooBigPopup dispatch =
         let body =
             div [] [
-                str "The copied circuit is too large for two of it to fit on one sheet, either "
-                str "above one another or side by side, so there is no array to paste."
+                str "The copied circuit is too large to paste as an array: two copies do not fit on one sheet."
                 br []; br []
                 str "Copy a smaller part of the circuit, or paste one copy at a time."
             ]
@@ -575,9 +572,8 @@ module PasteArray =
                     | _ -> ""
                 div [] [
                     str "Copies are placed one after another with a gap of a fifth of the circuit "
-                    str "between them, and each copy's labels get its suffix after them: with "
-                    str "suffix 0, MUX1 becomes MUX10. Merge and split components have no label "
-                    str "and are left without one."
+                    str "between them. A suffix is added to the labels in each copy: with "
+                    str "suffix 0, MUX1 becomes MUX10. Merge and split components have no label."
                     br []; br []
                     div [ Style [ Display DisplayOptions.Flex; AlignItems AlignItemsOptions.Center ] ] [
                         span [ Style [ MarginRight "10px" ] ] [ str "Array runs" ]

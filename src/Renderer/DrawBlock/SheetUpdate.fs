@@ -626,8 +626,8 @@ let update (msg : Msg) (issieModel : ModelType.Model): ModelType.Model*Cmd<Model
                 UndoList = appendUndoList model.UndoList model;
                 TmpModel = Some model;
                 Wire.Symbol.HintPane = Some [
-                    "You can change the number of inputs"                                                                       
-                    "in the component properties menu"
+                    "Set number of inputs"                                                                       
+                    "in Properties"
                     ]
             }, Cmd.none
         | NoGate ->

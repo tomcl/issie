@@ -197,12 +197,12 @@ let viewArraySettings (model: Model) (dispatch: Msg -> unit) : ReactElement =
 
         let explanation =
             p [ Style [ FontSize "0.85em"; Color "grey"; MarginTop "6px" ] ] [
-                str $"This sheet's hardware is {info.Copies} copies of what is drawn on it. Write \
-                      '{loopName}' in any property box to make one copy differ from the next: it \
-                      counts 0 to {info.Copies - 1}."
+                str $"This sheet's hardware is {info.Copies} copies of what is drawn. Use the loop \
+                      variable '{loopName}' in any property box to make copies differ: '{loopName}' \
+                      counts from 0 to {info.Copies - 1}."
                 br []
-                str "Changing the number of copies changes how many ports this component has, so \
-                     every instance of it elsewhere will need updating."
+                str "Changing the number of copies changes the ports of this component, so instances on \
+                     other sheets will need updating."
             ]
 
         // Only once the components that say how the copies join up have gone: leaving them would
@@ -219,9 +219,9 @@ let viewArraySettings (model: Model) (dispatch: Msg -> unit) : ReactElement =
                 ] [ str "Make this an ordinary sheet" ]
             | labels ->
                 p [ Style [ FontSize "0.85em"; Color "grey"; MarginTop "8px" ] ] [
-                    str ("This cannot become an ordinary sheet while it holds "
+                    str ("To make this an ordinary sheet, first delete "
                          + (labels |> String.concat ", ")
-                         + ": those components only mean something on an array component.")
+                         + ": these can only be used on an array component.")
                 ]
 
         div [ Style [ MarginBottom "10px" ] ] [
@@ -304,9 +304,8 @@ let private loopNameProblem (sheet: LoadedComponent option) (defaultName: string
     if not (isValidParamName name) then
         Some $"'{name}' cannot be a loop variable: a name is a letter followed by letters and digits, and not min, max or clog2"
     elif List.contains name (declaredNames sheet) then
-        Some $"{sheetName} already has a property called '{name}', and one word cannot mean both - \
-               the loop variable counts the copies, while a property is set once per instance. \
-               Choose another name."
+        Some $"{sheetName} already has a property called '{name}'. Choose another name for the loop \
+               variable."
     else
         renamedAwayFrom
         |> Option.map (fun (old, used) ->
@@ -342,8 +341,8 @@ let private askForName
         fun (dialogData: PopupDialogData) ->
             div [] [
                 br []
-                str "What should its loop variable be called? Write this in any property box on the \
-                     sheet to make one copy differ from the next."
+                str "What should the loop variable be called? Use this name in any property \
+                     box on the sheet to make copies differ."
                 br []
                 match loopNameProblem sheet defaultLoop (getText2 dialogData) with
                 | Some msg -> span [ Style [ Color "red" ] ] [ str msg ]
@@ -376,9 +375,9 @@ let private askForLoopVariable title (sheet: LoadedComponent) (make: string -> M
     let before =
         fun (dialogData: PopupDialogData) ->
             div [] [
-                str $"'{sheet.Name}' will become an array component. What should its loop variable \
-                      be called? Write this in any property box on the sheet to make one copy differ \
-                      from the next."
+                str $"'{sheet.Name}' will become an array component. What should the loop \
+                      variable be called? Use this name in any property box on the sheet to make \
+                      copies differ."
                 br []
                 match loopNameProblem (Some sheet) defaultLoop (getText dialogData) with
                 | Some msg -> span [ Style [ Color "red" ] ] [ str msg ]
@@ -465,11 +464,11 @@ let newArrayComponentPopup (model: Model) (dispatch: Msg -> unit) =
                 UIPopups.helpText AppMessages.Confirm.usingArraySheets
                 hr []
                 choice "New array component"
-                    "An empty sheet to draw one copy on."
+                    "Start with an empty sheet, and draw one copy."
                     (fun () ->
                         // No sheet behind it: an empty component declares no properties, so `i`
                         // is always free and nothing can clash with it.
-                        askForName "New array component" "A new sheet will be created for it:"
+                        askForName "New array component" "A new sheet will be created:"
                             None (freeLoopName None) project
                             (fun name loop model' -> addArraySheet project name loop None model' dispatch)
                             model dispatch)
@@ -480,7 +479,7 @@ let newArrayComponentPopup (model: Model) (dispatch: Msg -> unit) =
                 (match openSheet with
                  | Some ({ ArrayInfo = None } as lc) ->
                     choice "Turn the current design sheet into an array component"
-                        "The current sheet is used as one copy of the array: you can add array components to it."
+                        "The current sheet is used as one copy of the array."
                         (fun () ->
                             askForLoopVariable "Make an array component" lc
                                 (fun loop _ ->
@@ -509,8 +508,8 @@ let newArrayComponentPopup (model: Model) (dispatch: Msg -> unit) =
                                 | _ -> ()
                             let prompt =
                                 $"A separate array component will be made from '{lc.Name}', which \
-                                  has {copiesOfArray info} copies. The copy starts the same and can \
-                                  then be changed on its own. It will be called:"
+                                  has {copiesOfArray info} copies. The new component can be changed \
+                                  independently. New name:"
                             // The SOURCE sheet, so that a loop variable clashing with one of the
                             // properties the copy inherits is caught here rather than after it is
                             // made. Its own loop variable is offered, since the copy starts as it

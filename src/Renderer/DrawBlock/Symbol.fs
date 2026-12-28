@@ -84,7 +84,7 @@ module Constants =
     /// Used to make labels equidistant on all sides of symbol.
     let labelCorrection = {X= 0.; Y= 0.}
 
-    let customComponentHint = ["Right-click to move its"; "ports or resize it"]
+    let customComponentHint = ["Right click to move"; "ports or resize"]
     
     
 //------------------------GET BOUNDING BOXES FUNCS--------------------------------used by sheet.

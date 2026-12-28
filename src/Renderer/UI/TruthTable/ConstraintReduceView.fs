@@ -588,9 +588,9 @@ let algebraKey =
             Heading.h5 [] [str "Bitwise Not (~)"]
             b [] [str "Usage: ~A, Example: ~0 = 1 "]
             br []
-            str "Represents an OR operation between two expressions. This is a bitwise operation,
+            str "Represents a NOT operation on an expression. This is a bitwise operation,
                 meaning that the operator is applied to each bit one-by-one. For example, for an
-                input with a width of 4 bits: ~(0b1101) = ~(0b0010)."
+                input with a width of 4 bits: ~(0b1101) = 0b0010."
             br []
 
             hr []
@@ -600,7 +600,7 @@ let algebraKey =
             str "Represents the selection of a specific range of bits from an expression. The upper
                 bound is the first number, and the lower bound is the second number in the brackets.
                 The bit range defined by these two numbers is inclusive. The width of the result is
-                equal to u + l - 1"
+                equal to u - l + 1"
             br []
 
             hr []
@@ -611,7 +611,7 @@ let algebraKey =
             br []
             str "Represents the joining of two expressions together, with the first expression making
                 up the MSBs, and the second the LSBs. The width of the result is the sum of the widths
-                of the two expressions beign appended."
+                of the two expressions being appended."
             br []
 
             hr []

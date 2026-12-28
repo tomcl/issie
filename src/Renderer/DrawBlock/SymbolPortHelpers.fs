@@ -159,10 +159,10 @@ let moveCustomPortsPopup() : ReactElement =
                     ul [Style [ListStyle "circle"; MarginLeft "30px"]]
                         [
                             li [] [str "Right-click the component and choose "; bSpan "Move ports"; str ". \
-                                        Its draggable ports turn blue."]
+                                        Draggable ports turn blue."]
                             li [] [str "Drag a port to another position on the outline of the symbol."]
                             li [] [str "You can reorder ports and place them on any symbol edge including top and bottom." ]
-                            li [] [str "The symbol will resize itself if you change the edge of a port."]
+                            li [] [str "The symbol resizes if you move a port to a different edge."]
                             li [] [str "Click anywhere off the component when you have finished."]
                         ]
                 ]
@@ -172,7 +172,7 @@ let moveCustomPortsPopup() : ReactElement =
                     ul [Style [ListStyle "circle"; MarginLeft "30px"]]
                         [
                             li [] [str "Right-click the component and choose "; bSpan "Resize symbol"; str ". \
-                                        Blue handles appear on its corners."]
+                                        Blue handles appear on the corners."]
                             li [] [str "Drag any corner to scale the symbol."]
                             li [] [str "Click anywhere off the component when you have finished."]
                         ]

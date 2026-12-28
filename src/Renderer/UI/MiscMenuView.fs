@@ -811,7 +811,7 @@ let saveAsLibraryComponent (sheetName: string) (model: Model) dispatch =
         match unsaved with
         | _ :: _ ->
             displayFileErrorNotification
-                $"""Save {String.concat ", " unsaved} before making a library component: what is written is what is on disk."""
+                $"""Save {String.concat ", " unsaved} before making a library component."""
                 dispatch
         | [] ->
 
@@ -819,7 +819,7 @@ let saveAsLibraryComponent (sheetName: string) (model: Model) dispatch =
         let body =
             dialogPopupBodyTwoTexts
                 ((fun _ -> div [] [str "Library to put it in (an existing library, or a new name):"]), "example: adders")
-                ((fun _ -> div [] [str "What does this component do? This is what the catalogue shows:"]),
+                ((fun _ -> div [] [str "What does this component do? (shown in the Catalogue):"]),
                  "example: ripple-carry adder, width set by a property")
                 dispatch
 

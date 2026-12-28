@@ -578,8 +578,7 @@ let selectCompWavesModal (wsModel: WaveSimModel) (dispatch: Msg -> unit) : React
             | wave :: _ when wave.CompLabel <> compLabel ->
                 [ str $"The signal is on the "
                   bSpan $"{wave.CompLabel}"
-                  str $" port of the sheet instance {compLabel} belongs to, which is where the \
-                        waveform viewer shows it."
+                  str $" port of the sheet instance containing {compLabel}."
                   br []; br [] ]
             | _ -> []
 
@@ -627,7 +626,7 @@ let selectCompWavesModal (wsModel: WaveSimModel) (dispatch: Msg -> unit) : React
                     | waves ->
                         [ str "Ticked ports are shown in the waveform viewer. Use "
                           bSpan "Select Waves"
-                          str " for anything not on this component."
+                          str " for other waveforms."
                           hr []
                           wavePropsTable (List.map portRow waves) ])
                 Modal.Card.foot [] []

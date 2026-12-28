@@ -1206,8 +1206,8 @@ let editParameterBox model parameterName dispatch   =
                         br []
                         str $"(currently {currentValue})"
                         br []
-                        str "Each place this sheet is used gives its own value, and those are \
-                             edited on the instance."
+                        str "Each instance of this sheet has a separate value, set in the instance \
+                             properties."
                     ]
 
         let defaultVal =
@@ -1367,7 +1367,7 @@ let deleteParameterBox model parameterName dispatch  =
                       ul [Style [MarginLeft "20px"; ListStyleType "disc"]]
                           (users |> List.map (fun (slot, _) -> li [] [str (describeSlot model slot)]))
                       br []
-                      str "Give each of them a value that does not use this property, then delete it." ]
+                      str "Change these to values that do not use this property, then delete the property." ]
             closablePopup $"Cannot delete property {parameterName}" body (div [] []) [] dispatch
 
 
@@ -1485,9 +1485,8 @@ let private makeParamsField model (comp:LoadedComponent) dispatch =
                         Class $"propertyValue isPlaceholder {Tooltip.ClassName} \
                                 {Tooltip.IsTooltipLeft} {Tooltip.IsMultiline}"
                         Tooltip.dataTooltip
-                            "Nothing uses this sheet yet, so this value is only a \
-                             placeholder. It is replaced by whatever a design gives \
-                             the property once the sheet is used in one."
+                            "This sheet has no instances, so this value is a placeholder. Each instance \
+                             of the sheet sets a value for the property."
                     ] [str paramVal]
             div [Key paramName; Class "propertyBlock"] [
                 div [Class "propertyFields"] (
@@ -1965,8 +1964,8 @@ let customComponentParamPopup
                 bindButton
             ]
         div [] [
-            str $"Property values for this instance of {displayName}. Each is a number, or the name \
-                  of a property of an enclosing sheet so that the two stay in step."
+            str $"Property values for this instance of {displayName}. Enter a number, or the name of a \
+                  property of the enclosing sheet to follow that property."
             br []; br []
             div [] (childDefs |> Map.toList |> List.map renderParam)
         ]
@@ -2053,7 +2052,7 @@ let private makeSlotsField (model: ModelType.Model) (comp:LoadedComponent) dispa
     /// This is read-only - changes can be made via the priperties of the component.
     let slotView (slotMap: ComponentSlotExpr) =
         div [Class "component-slots"] [
-            label [Class "label"] [ str "Components on this sheet using them"]
+            label [Class "label"] [ str "Components using properties"]
             br []
             Table.table [
                 Table.IsBordered
@@ -2122,8 +2121,8 @@ let topSheetChoiceCheck (model: Model) : ((Msg -> unit) -> Model -> ReactElement
             let body =
                 div [] [
                     str $"Sheet {sheetName} is used in more than one top-level design, and its \
-                          property values differ between them. Choose which design the editor \
-                          should display it as part of."
+                          property values differ between designs. Choose the design whose values the \
+                          editor should display."
                     br []; br []
                     str "You can change this at any time by right-clicking a sheet in the Sheets \
                          menu and choosing 'Set as top'. Cancelling shows the sheet with its \

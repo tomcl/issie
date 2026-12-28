@@ -896,11 +896,11 @@ let viewTopMenu model dispatch =
                 div [ HTMLAttr.ClassName $"{Tooltip.ClassName} {Tooltip.IsTooltipRight} {Tooltip.IsMultiline}"
                       Tooltip.dataTooltip
                           (if isPinned then
-                              "Unpin: the menu closes, and a sheet still sized to fit beside it \
-                               goes back to filling the schematic."
+                              "Unpin and close the menu. A sheet sized to fit beside the menu fills the \
+                               schematic again."
                            else
-                              "Pin the menu open, so that it stays while you open sheets and work \
-                               on the schematic. Sheets are then sized to fit beside it.")
+                              "Pin the menu open while you open sheets and work on the schematic. \
+                               Sheets are sized to fit beside the menu.")
                       Style [ Position PositionOptions.Absolute
                               CSSProp.Left "0"     // CSSProp. because Edge.Left is also in scope
                               CSSProp.Top "0"
@@ -1100,7 +1100,11 @@ let viewTopMenu model dispatch =
                                         Width "200px";                                    
                                         AlignItems AlignItemsOptions.Center;
                                         TextAlign TextAlignOptions.Center]]
-                                [div [Style [FontSize "90%"]] (getHintPaneElement model)]
+                                [
+                                  // No wrapping, and lines close enough that three fit within the
+                                  // height the Save button gives the bar: a hint must never resize it.
+                                  div [Style [FontSize "90%"; LineHeight "1.2"; WhiteSpace WhiteSpaceOptions.Nowrap]]
+                                      (getHintPaneElement model)]
                                         
                             // add space padding on RH of navbar to improve top bar formatting
                             // this is a bit of a hack - but much easier than matching styles                                 

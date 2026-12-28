@@ -1887,8 +1887,8 @@ let rec createVerilogPopup model showExtraErrors correctedCode moduleName (origi
                 // Hence `code`, captured above: it is what reopens the editor as it was.
                 choicePopup
                     "Discard your Verilog code?"
-                    (str "This component has not been saved, so the code you have written will be \
-                          lost. Compile it first if you want to keep it.")
+                    (str "This component has not been saved, so your code will be lost. To keep the \
+                          code, compile first.")
                     "Discard"
                     "Keep editing"
                     (fun discard _ ->
@@ -2112,7 +2112,7 @@ let viewCatalogue model dispatch =
                         "Buses"
                         [ 
                         catTip1 "MergeWires" (MergeWires)  (fun  _ -> dispatchAsFunc (createComponent MergeWires "" None)) "Use Mergewires when you want to \
-                                                                                       join the bits of a two busses to make a wider bus. \
+                                                                                       join the bits of two busses to make a wider bus. \
                                                                                        Default has LS bits connected to top arm. Use Edit -> Flip Vertically \
                                                                                        after placing component to change this."
                             
@@ -2192,8 +2192,8 @@ let viewCatalogue model dispatch =
 
                     groupWithTip
                         "This project"
-                        "Every design sheet is available for use in other sheets as a custom component: \
-                        it can be added any number of times, each instance replicating the sheet logic"
+                        "Every design sheet can be used in other sheets as a custom component, any \
+                        number of times. Each instance replicates the sheet logic"
                         (makeCustomList keep styles model dispatch)
 
                     // One section, not two. An array component is MADE here and, on such a sheet,
@@ -2207,8 +2207,8 @@ let viewCatalogue model dispatch =
                          | None ->
                             "Make sheets whose hardware is an array of copies of what is drawn."
                          | Some _ ->
-                            "This sheet defines an array component: it defines multiple copies of \
-                             what is drawn on it, one per value of its loop variable. \
+                            "This sheet defines an array component: multiple copies of what is drawn, \
+                             one per value of the loop variable. \
                              Components here define how the copies join to each other and to the outside. \
                              An ordinary Input goes to every copy, and an ordinary Output gives one \
                              port per copy.")
@@ -2260,8 +2260,8 @@ let viewCatalogue model dispatch =
                     // component names here to search: the libraries themselves are matched instead.
                     groupWithTip
                         "Library"
-                        "Ready-made parameterised components. Choosing one adds its sheet to \
-                         this project and asks for the values its parameters should take."
+                        "Ready-made parameterised components. Choosing a component adds a sheet to this \
+                         project and asks for parameter values."
                         (model.ComponentLibraries
                          |> List.filter (fun lib -> keep lib.Name "")
                          |> List.map (fun lib ->
@@ -2307,10 +2307,9 @@ let viewCatalogue model dispatch =
                             Button.button [
                                 Button.Size IsSmall
                                 Button.Props [
-                                    HTMLAttr.Title "Open this library as a project, so that its \
-                                                    components can be changed where they are. Each \
-                                                    component is a sheet, and saving one writes it \
-                                                    back into the library." ]
+                                    HTMLAttr.Title "Open this library as a project to edit the \
+                                                    components. Each component is a sheet; saving a \
+                                                    sheet updates the library." ]
                                 Button.OnClick (fun _ ->
                                     dispatch <| UpdateModel (Optics.Optic.set openLibrary_ None)
                                     dispatch <| FileCommand (FileOpenLibrary {Name = library.Name; Path = library.Path}, dispatch))

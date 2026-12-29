@@ -2362,7 +2362,8 @@ let rec compileModule (node: ASTNode) (varToCompMap: Map<string,Component>) (ioT
                                         Description=None;
                                         ParameterDefinitions = None
                                         IsTopSheet = None
-                                        ArrayInfo = None})
+                                        ArrayInfo = None
+                                        MinIssieVersion = None})
                     // failwithf "cs: %A" toSaveCanvasState
                     // failwithf "path2 = %s" path2
 

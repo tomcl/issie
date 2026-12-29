@@ -36,6 +36,7 @@ let private policy =
       "LCParameterSlots", Carried
       "IsTopSheet", Carried
       "ArrayInfo", Carried
+      "MinIssieVersion", Carried
 
       "LoadedComponentIsOutOfDate", Reset "built from the canvas, so by construction it matches it"
       "TimeStamp", Reset "this copy is being made now"
@@ -53,7 +54,8 @@ let private distinctive () =
           ParamSlots = Map.empty }
     { makeLdc "sheet" (Some defs) ([ comp ], []) with
         IsTopSheet = true
-        ArrayInfo = Some { LoopParam = ParamName "i"; Copies = 3 } }
+        ArrayInfo = Some { LoopParam = ParamName "i"; Copies = 3 }
+        MinIssieVersion = Some "99.0.0" }
 
 let tests =
     testList "SheetIdentity" [

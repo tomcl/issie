@@ -9,7 +9,7 @@ open Helpers.JsonHelpers
 open CanvasBuilder
 
 let private sheetInfo: SheetInfo =
-    { Form = Some User; Description = None; ParameterDefinitions = None; IsTopSheet = Some false; ArrayInfo = None }
+    { Form = Some User; Description = None; ParameterDefinitions = None; IsTopSheet = Some false; ArrayInfo = None; MinIssieVersion = None }
 
 /// Run `body` against a fresh empty directory, which is removed afterwards.
 let private withTempDir (body: string -> unit) =
@@ -88,7 +88,8 @@ let private saveAll (folder: string) (ldcs: LoadedComponent list) =
               Description = ldc.Description
               ParameterDefinitions = ldc.LCParameterSlots
               IsTopSheet = Some ldc.IsTopSheet
-              ArrayInfo = ldc.ArrayInfo }
+              ArrayInfo = ldc.ArrayInfo
+              MinIssieVersion = ldc.MinIssieVersion }
 
         FilesIO.saveStateToFile folder ldc.Name (ldc.CanvasState, ldc.WaveInfo, Some sheetInfo)
         |> function
@@ -475,6 +476,61 @@ let tests =
                         match saved.getSheetInfo with
                         | None -> failtest $"the sheet info did not load with the {name}"
                         | Some si -> Expect.isNone si.ArrayInfo $"{name} means no array settings"
+        }
+
+        test "a sheet's minimum Issie version survives save and load, and may be absent" {
+            // the three-digit patch is the point: truncating floats to 2 d.p. on the way out took
+            // the ".119" for the end of a float and saved 6.3.11
+            let canvas: CanvasState = [ { makeComp 1 0 1 (Input1(3, None)) "I0" with X = 12.34567 } ], []
+            for version in [ Some "6.3.119"; Some "100.200.300"; None ] do
+                match stateToJsonString (canvas, None, Some { sheetInfo with MinIssieVersion = version }) with
+                | Error e -> failtest $"serialisation failed: {e}"
+                | Ok json ->
+                    Expect.stringContains json "12.34" "coordinates are still written"
+                    Expect.isFalse (json.Contains "12.345") "and still cut to 2 d.p."
+                    // the .NET writer omits None, so that case is also a file from an older Issie;
+                    // the app's writer puts null there, and both have to load
+                    let withNull = json.Replace("\"IsTopSheet\":false", "\"IsTopSheet\":false,\"MinIssieVersion\":null")
+                    for form in (if version = None then [ json; withNull ] else [ json ]) do
+                        match FilesIO.tryLoadComponentFromText "sheet.dgm" form with
+                        | Error e -> failtest $"load failed: {e}"
+                        | Ok ldc -> Expect.equal ldc.MinIssieVersion version "the version comes back unchanged"
+        }
+
+        test "saving cuts numbers to 2 d.p. and leaves the content of strings alone" {
+            let canvas: CanvasState = [ { makeComp 1 0 1 (Input1(3, None)) "I0" with X = 12.34567 } ], []
+            for text in
+                [ "pi is 3.14159"
+                  "a \"quoted 1.23456\" value 2.34567"
+                  "ends in a backslash 4.56789\\"
+                  "two\nlines, 5.67891" ] do
+                match stateToJsonString (canvas, None, Some { sheetInfo with Description = Some text }) with
+                | Error e -> failtest $"serialisation failed: {e}"
+                | Ok json ->
+                    match FilesIO.tryLoadComponentFromText "sheet.dgm" json with
+                    | Error e -> failtest $"load failed: {e}"
+                    | Ok ldc ->
+                        Expect.equal ldc.Description (Some text) "the description is what was typed"
+                        Expect.equal (fst ldc.CanvasState).Head.X 12.34 "and the coordinate is cut"
+        }
+
+        test "only sheets that need a later Issie are reported when a design is opened" {
+            let needing version name = { makeLdc name None ([], []) with MinIssieVersion = version }
+            [ needing None "unmarked"
+              needing (Some "1.0.0") "old"
+              needing (Some Version.VersionString) "same"
+              needing (Some "not a version") "unreadable"
+              needing (Some "v999.0.0") "late" ]
+            |> MenuHelpers.sheetsNeedingLaterIssie
+            |> fun found -> Expect.equal found [ "late", "999.0.0" ] "the running version is itself enough"
+
+            for current, required, later in
+                [ "6.9.0", "6.10.0", true
+                  "6.10.0", "6.9.0", false
+                  "v6.3.19", "6.3.20", true
+                  "6.3.19", "7.0", true
+                  "6.3.19", "6.3", false ] do
+                Expect.equal (Version.isLaterThan current required) later $"{required} against {current}"
         }
 
         test "a wave selection saved as a label path resolves back to the same signal" {

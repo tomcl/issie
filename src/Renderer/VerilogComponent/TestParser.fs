@@ -880,7 +880,8 @@ let runMemoryTests () =
                                 Description = None
                                 ParameterDefinitions = None
                                 IsTopSheet = None
-                                ArrayInfo = None}) |> ignore
+                                ArrayInfo = None
+                                MinIssieVersion = None}) |> ignore
                         )
 
                     let parseNet  = parseAfter  - parseBefore

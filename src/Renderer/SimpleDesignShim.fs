@@ -91,6 +91,7 @@ let sheetToLoadedComponent (sheet: SimpleSheet) : LoadedComponent =
       LoadedComponentIsOutOfDate = false
       IsTopSheet = false
       ArrayInfo = None
+      MinIssieVersion = None
       Description = None }
 
 /// The whole design as skeleton LoadedComponents, ready for Simulator.startCircuitSimulation.

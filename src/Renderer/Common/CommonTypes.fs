@@ -1244,6 +1244,10 @@ type SheetInfo = {
     /// The array settings, on a sheet that is an array design sheet. Optional both because most
     /// sheets are not, and so that files saved by older Issie versions load unchanged.
     ArrayInfo: ArrayInfo option
+    /// The oldest Issie version that handles this sheet correctly, as "6.4.0". None, which is what
+    /// every sheet saved by an older Issie loads as, means any version will do. Opening a design
+    /// warns about each sheet asking for a later Issie than this one: see Version.isLaterThanThis.
+    MinIssieVersion: string option
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1281,6 +1285,7 @@ module JSONWave =
         ParameterDefinitions: ParameterTypes.JSONParams.ParameterDefs option
         IsTopSheet: bool option
         ArrayInfo: ArrayInfo option
+        MinIssieVersion: string option
     }
 
 let waveInfoToJson (wi: SavedWaveInfo) : JSONWave.SavedWaveInfo =
@@ -1316,14 +1321,16 @@ let sheetInfoToJson (si: SheetInfo) : JSONWave.SheetInfo =
       Description = si.Description
       ParameterDefinitions = si.ParameterDefinitions |> Option.map ParameterTypes.paramDefsToJson
       IsTopSheet = si.IsTopSheet
-      ArrayInfo = si.ArrayInfo }
+      ArrayInfo = si.ArrayInfo
+      MinIssieVersion = si.MinIssieVersion }
 
 let sheetInfoOfJson (mapCompId: string -> ComponentId) (si: JSONWave.SheetInfo) : SheetInfo =
     { Form = si.Form
       Description = si.Description
       ParameterDefinitions = si.ParameterDefinitions |> Option.map (ParameterTypes.paramDefsOfJson mapCompId)
       IsTopSheet = si.IsTopSheet
-      ArrayInfo = si.ArrayInfo }
+      ArrayInfo = si.ArrayInfo
+      MinIssieVersion = si.MinIssieVersion }
 
 (*--------------------------------------------------------------------------------------------------*)
 
@@ -1367,6 +1374,9 @@ type LoadedComponent = {
     /// of such a sheet is EndValue+1 copies of what is drawn on it, and its ports are derived from
     /// its contents and that count rather than being its Input1 and Output components.
     ArrayInfo: ArrayInfo option
+    /// The oldest Issie version that handles this sheet correctly, or None if any will do.
+    /// Persisted in the sheet's file, so every path that saves a sheet has to carry it.
+    MinIssieVersion: string option
 }
 
 open Optics.Operators

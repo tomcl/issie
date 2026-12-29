@@ -56,6 +56,7 @@ let makeLdc (name: string) (paramDefs: ParameterTypes.ParameterDefs option) (can
       LoadedComponentIsOutOfDate = false
       IsTopSheet = false
       ArrayInfo = None
+      MinIssieVersion = None
       Description = None }
 
 /// A custom component type instantiating `ldc`, with explicit port widths (which must

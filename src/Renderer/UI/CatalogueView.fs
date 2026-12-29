@@ -1720,7 +1720,8 @@ let rec createVerilogPopup model showExtraErrors correctedCode moduleName (origi
                                 Description=None;
                                 ParameterDefinitions = None
                                 IsTopSheet = None
-                                ArrayInfo = None})
+                                ArrayInfo = None
+                                MinIssieVersion = None})
 
                 match toSaveCanvasState |> Result.bind (writeFile path2) with
                 | Ok _ -> 

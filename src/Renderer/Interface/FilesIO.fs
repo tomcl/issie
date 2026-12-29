@@ -846,7 +846,7 @@ let saveStateToFileExperimental folderPath baseName state =
 
 /// Create new empty diagram file. Automatically add the .dgm suffix.
 let createEmptyDgmFile folderPath baseName =
-    saveStateToFile folderPath baseName (([],[]), None, Some {Form=Some User;Description=None;ParameterDefinitions = None; IsTopSheet = None; ArrayInfo = None})
+    saveStateToFile folderPath baseName (([],[]), None, Some {Form=Some User;Description=None;ParameterDefinitions = None; IsTopSheet = None; ArrayInfo = None; MinIssieVersion = None})
 
 let stripVertices (conn: LegacyCanvas.LegacyConnection) =
     {conn with Vertices = []}
@@ -965,6 +965,7 @@ let makeLoadedComponentFromCanvasData (canvas: CanvasState) filePath timeStamp w
             LCParameterSlots = sheetInfo |> Option.bind (fun sI -> sI.ParameterDefinitions)
             IsTopSheet = sheetInfo |> Option.bind (fun sI -> sI.IsTopSheet) |> Option.defaultValue false
             ArrayInfo = sheetInfo |> Option.bind (fun sI -> sI.ArrayInfo)
+            MinIssieVersion = sheetInfo |> Option.bind (fun sI -> sI.MinIssieVersion)
         }
     ldc, ramChanges
 

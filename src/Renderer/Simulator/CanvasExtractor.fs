@@ -298,6 +298,7 @@ let sheetFromCanvas (existing: LoadedComponent option) (name: string) (canvas: C
       LCParameterSlots = existing |> Option.bind (fun e -> e.LCParameterSlots)
       IsTopSheet = existing |> Option.map (fun e -> e.IsTopSheet) |> Option.defaultValue false
       ArrayInfo = existing |> Option.bind (fun e -> e.ArrayInfo)
+      MinIssieVersion = existing |> Option.bind (fun e -> e.MinIssieVersion)
 
       // this sheet is BEING built from the canvas, so by construction it matches it
       LoadedComponentIsOutOfDate = false

@@ -130,7 +130,7 @@ let updateSymbolRAMs (ramCheck: Component list) (sModel: SymbolT.Model) =
 
 
 let loadComponentWithRAMChanges newCS savedWaveSim ldc model =
-        let sheetInfo:SheetInfo = {Form = ldc.Form; Description = ldc.Description; ParameterDefinitions=ldc.LCParameterSlots; IsTopSheet = Some ldc.IsTopSheet; ArrayInfo = ldc.ArrayInfo} //only user defined sheets are editable and thus saveable
+        let sheetInfo:SheetInfo = {Form = ldc.Form; Description = ldc.Description; ParameterDefinitions=ldc.LCParameterSlots; IsTopSheet = Some ldc.IsTopSheet; ArrayInfo = ldc.ArrayInfo; MinIssieVersion = ldc.MinIssieVersion} //only user defined sheets are editable and thus saveable
         let filePath = ldc.FilePath
         let (newLdc, ramCheck) = makeLoadedComponentFromCanvasData newCS filePath DateTime.Now savedWaveSim (Some sheetInfo)
         model
@@ -698,7 +698,8 @@ let writeComponentToFile comp =
                 Description = comp.Description
                 ParameterDefinitions = comp.LCParameterSlots
                 IsTopSheet = Some comp.IsTopSheet
-                ArrayInfo = comp.ArrayInfo })
+                ArrayInfo = comp.ArrayInfo
+                MinIssieVersion = comp.MinIssieVersion })
 
 /// Drop library sheets that nothing instantiates any more, deleting their files.
 /// Run when the project is saved rather than when an instance is deleted: undo restores model
@@ -1153,6 +1154,7 @@ let private createEmptyDiagramFile projectPath name =
         LCParameterSlots = None
         IsTopSheet = false
         ArrayInfo = None
+        MinIssieVersion = None
     }
 
 
@@ -1167,7 +1169,8 @@ let private writeComponentKeepingTimeStamp (comp: LoadedComponent) =
           Description = comp.Description
           ParameterDefinitions = comp.LCParameterSlots
           IsTopSheet = Some comp.IsTopSheet
-          ArrayInfo = comp.ArrayInfo }
+          ArrayInfo = comp.ArrayInfo
+          MinIssieVersion = comp.MinIssieVersion }
 
     ComponentLibraries.writeSheetFileAt
         comp.TimeStamp
@@ -1236,6 +1239,14 @@ let convertProjectIdsOnDisk (ldcs: LoadedComponent list) : LoadedComponent list 
     | Some _ -> []          // nothing landed, so there is nothing to tell the user about
     | None -> List.rev writable
 
+/// The sheets marked as needing a later Issie than this one, each with the version it needs.
+let sheetsNeedingLaterIssie (ldcs: LoadedComponent list) : (string * string) list =
+    ldcs
+    |> List.choose (fun ldc ->
+        ldc.MinIssieVersion
+        |> Option.filter Version.isLaterThanThis
+        |> Option.map (fun required -> ldc.Name, required.Trim().TrimStart 'v'))
+
 let rec resolveComponentOpenPopup
         (pPath:string)
         (components: LoadedComponent list)
@@ -1277,14 +1288,26 @@ let rec resolveComponentOpenPopup
         // After the project is open, not before: this popup is about what has just been done to the
         // files, and raising it first would put it in front of a window with nothing in it. Empty
         // whenever nothing was converted, which is every project but a legacy one, once.
-        match convertedOnDisk with
-        | [] -> ()
-        | sheets ->
-            closablePopup
-                "Project files updated"
-                (UIPopups.helpText (AppMessages.Confirm.idsConverted sheets))
-                (div [] [])
-                []
+        let converted sheets = UIPopups.helpText (AppMessages.Confirm.idsConverted sheets)
+
+        match sheetsNeedingLaterIssie ldcs, convertedOnDisk with
+        | [], [] -> ()
+        | [], sheets -> closablePopup "Project files updated" (converted sheets) (div [] []) [] dispatch
+        | needing, sheets ->
+            // There is one popup at a time, so where both have something to say this one says both.
+            let body =
+                div [] [
+                    UIPopups.helpText (AppMessages.Confirm.needsLaterIssie Version.VersionString needing)
+                    (match sheets with
+                     | [] -> nothing
+                     | _ -> converted sheets)
+                ]
+            choicePopup
+                "This design needs a later version of Issie"
+                body
+                "Exit Issie"
+                "Continue with this design"
+                (fun exit _ -> dispatch (if exit then CloseApp else ClosePopup))
                 dispatch
     | Resolve (ldComp,autoComp) :: rLst ->
         // ldComp, autocomp are from attemps to load saved file and its autosave version.
@@ -1562,7 +1585,7 @@ let saveOpenFileAction isAuto model (dispatch: Msg -> Unit)=
         // "DEBUG: Saving Sheet"
         let ldc = project.LoadedComponents |> List.find (fun lc -> lc.Name = project.OpenFileName)
         // slots of components deleted from the canvas must not be saved
-        let sheetInfo: SheetInfo = {Form = ldc.Form; Description = ldc.Description ; ParameterDefinitions= CanvasExtractor.tidyParamSlots canvasState ldc.LCParameterSlots; IsTopSheet = Some ldc.IsTopSheet; ArrayInfo = ldc.ArrayInfo} //only user defined sheets are editable and thus saveable
+        let sheetInfo: SheetInfo = {Form = ldc.Form; Description = ldc.Description ; ParameterDefinitions= CanvasExtractor.tidyParamSlots canvasState ldc.LCParameterSlots; IsTopSheet = Some ldc.IsTopSheet; ArrayInfo = ldc.ArrayInfo; MinIssieVersion = ldc.MinIssieVersion} //only user defined sheets are editable and thus saveable
         let design = designWithSheet project project.OpenFileName canvasState
         let savedState = canvasState, getSavedWave design model,(Some sheetInfo)
         if isAuto then
@@ -1582,7 +1605,7 @@ let saveOpenFileAction isAuto model (dispatch: Msg -> Unit)=
             let (SheetInfo:SheetInfo option) =
                 match origLdComp.Form with
                 |None -> None
-                |Some form -> Some {Form=Some form;Description=origLdComp.Description; ParameterDefinitions=sheetInfo.ParameterDefinitions; IsTopSheet = Some origLdComp.IsTopSheet; ArrayInfo = origLdComp.ArrayInfo}
+                |Some form -> Some {Form=Some form;Description=origLdComp.Description; ParameterDefinitions=sheetInfo.ParameterDefinitions; IsTopSheet = Some origLdComp.IsTopSheet; ArrayInfo = origLdComp.ArrayInfo; MinIssieVersion = origLdComp.MinIssieVersion}
             let (newLdc, ramCheck) = makeLoadedComponentFromCanvasData canvasState origLdComp.FilePath DateTime.Now savedWaveSim SheetInfo
             let newState =
                 canvasState
@@ -1612,7 +1635,7 @@ let saveOpenFileToModel model =
         // "DEBUG: Saving Sheet"
         let ldc = project.LoadedComponents |> List.find (fun lc -> lc.Name = project.OpenFileName)
         // slots of components deleted from the canvas must not be saved
-        let sheetInfo: SheetInfo = {Form = ldc.Form; Description = ldc.Description; ParameterDefinitions= CanvasExtractor.tidyParamSlots canvasState ldc.LCParameterSlots; IsTopSheet = Some ldc.IsTopSheet; ArrayInfo = ldc.ArrayInfo} //only user defined sheets are editable and thus saveable
+        let sheetInfo: SheetInfo = {Form = ldc.Form; Description = ldc.Description; ParameterDefinitions= CanvasExtractor.tidyParamSlots canvasState ldc.LCParameterSlots; IsTopSheet = Some ldc.IsTopSheet; ArrayInfo = ldc.ArrayInfo; MinIssieVersion = ldc.MinIssieVersion} //only user defined sheets are editable and thus saveable
         let design = designWithSheet project project.OpenFileName canvasState
         let savedState = canvasState, getSavedWave design model,(Some sheetInfo)
         ComponentLibraries.writeSheetFile (ComponentLibraries.sheetFilePath project project.OpenFileName) savedState |> ignore
@@ -1626,7 +1649,7 @@ let saveOpenFileToModel model =
         let (SheetInfo:SheetInfo option) =
             match origLdComp.Form with
             |None -> None
-            |Some form -> Some {Form=Some form;Description=origLdComp.Description; ParameterDefinitions=sheetInfo.ParameterDefinitions; IsTopSheet = Some origLdComp.IsTopSheet; ArrayInfo = origLdComp.ArrayInfo}
+            |Some form -> Some {Form=Some form;Description=origLdComp.Description; ParameterDefinitions=sheetInfo.ParameterDefinitions; IsTopSheet = Some origLdComp.IsTopSheet; ArrayInfo = origLdComp.ArrayInfo; MinIssieVersion = origLdComp.MinIssieVersion}
         let (newLdc, ramCheck) = makeLoadedComponentFromCanvasData canvasState origLdComp.FilePath DateTime.Now savedWaveSim SheetInfo
         let sModel, newState =
             canvasState
@@ -1657,7 +1680,7 @@ let saveOpenProjectInNewFormat (model: Model) =
     | Some project ->
         project.LoadedComponents
         |> List.map (fun comp ->
-            let sheetInfo = {Form=comp.Form;Description=comp.Description; ParameterDefinitions= comp.LCParameterSlots; IsTopSheet = Some comp.IsTopSheet; ArrayInfo = comp.ArrayInfo}
+            let sheetInfo = {Form=comp.Form;Description=comp.Description; ParameterDefinitions= comp.LCParameterSlots; IsTopSheet = Some comp.IsTopSheet; ArrayInfo = comp.ArrayInfo; MinIssieVersion = comp.MinIssieVersion}
             let savedState = comp.CanvasState, None, Some sheetInfo
             match saveStateToFileExperimental project.ProjectPath comp.Name savedState with
             | Ok _ -> Log.dbg Log.Files $"saved {comp.Name}"

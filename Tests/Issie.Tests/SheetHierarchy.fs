@@ -25,7 +25,8 @@ let private ldc (name: string) (canvas: CanvasState) : LoadedComponent =
       Description = None
       LCParameterSlots = None
       IsTopSheet = false
-      ArrayInfo = None }
+      ArrayInfo = None
+      MinIssieVersion = None }
 
 /// an instance of sheet `name`, as a Custom component
 let private instanceOf (id: int) (name: string) (label: string) =

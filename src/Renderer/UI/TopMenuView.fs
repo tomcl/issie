@@ -41,12 +41,12 @@ let updateVerilogFileAction newCS name model (dispatch: Msg -> Unit)=
     | None -> failwithf "No project"
     | Some project ->
         // "DEBUG: Saving Sheet"
-        // regenerating the file must not clear a previously chosen top-sheet flag
-        let wasTop =
-            project.LoadedComponents
-            |> List.tryFind (fun lc -> lc.Name = name)
-            |> Option.map (fun lc -> lc.IsTopSheet)
-        let sheetInfo: SheetInfo = {Form=Some (Verilog name);Description=None; ParameterDefinitions=None; IsTopSheet = wasTop; ArrayInfo = None} //only user defined sheets are editable and thus saveable
+        // regenerating the file must not clear a previously chosen top-sheet flag, nor the Issie
+        // version the sheet needs
+        let existing = project.LoadedComponents |> List.tryFind (fun lc -> lc.Name = name)
+        let wasTop = existing |> Option.map (fun lc -> lc.IsTopSheet)
+        let minVersion = existing |> Option.bind (fun lc -> lc.MinIssieVersion)
+        let sheetInfo: SheetInfo = {Form=Some (Verilog name);Description=None; ParameterDefinitions=None; IsTopSheet = wasTop; ArrayInfo = None; MinIssieVersion = minVersion} //only user defined sheets are editable and thus saveable
         let design = designWithSheet project name newCS
         let savedState = newCS, getSavedWave design model,(Some sheetInfo)
         ComponentLibraries.writeSheetFile (ComponentLibraries.sheetFilePath project name) savedState
@@ -61,7 +61,7 @@ let updateVerilogFileAction newCS name model (dispatch: Msg -> Unit)=
         let (SheetInfo:SheetInfo option) =
             match origLdComp.Form with
             |None -> None
-            |Some form -> Some {Form=Some form;Description=origLdComp.Description; ParameterDefinitions=origLdComp.LCParameterSlots; IsTopSheet = Some origLdComp.IsTopSheet; ArrayInfo = origLdComp.ArrayInfo}
+            |Some form -> Some {Form=Some form;Description=origLdComp.Description; ParameterDefinitions=origLdComp.LCParameterSlots; IsTopSheet = Some origLdComp.IsTopSheet; ArrayInfo = origLdComp.ArrayInfo; MinIssieVersion = origLdComp.MinIssieVersion}
         let (newLdc, ramCheck) = makeLoadedComponentFromCanvasData newCS origLdComp.FilePath DateTime.Now savedWaveSim SheetInfo
         let newState =
             newCS
@@ -127,6 +127,7 @@ let createEmptyComponentAndFile (pPath:string)  (sheetName: string): LoadedCompo
         Description = None
         LCParameterSlots = None
         ArrayInfo = None
+        MinIssieVersion = None
         IsTopSheet = false
     }
 
@@ -271,6 +272,7 @@ let addFileToProject model dispatch =
                         Description = None
                         LCParameterSlots = None
                         ArrayInfo = None
+                        MinIssieVersion = None
                         IsTopSheet = false
                     }
                     let updatedProject =

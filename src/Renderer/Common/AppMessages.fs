@@ -278,6 +278,26 @@ it happens once. If you keep this project under version control you will see eve
 modified.
 """
 
+    /// After opening a design with sheets that ask for a later Issie than this one: each sheet and
+    /// the version it asks for (SheetInfo.MinIssieVersion). `version` is the Issie running.
+    let needsLaterIssie (version: string) (sheets: (string * string) list) =
+        let requirements =
+            sheets
+            |> List.map (fun (sheet, required) -> $"- **{sheet}** requires Issie v{required} or later")
+            |> String.concat "\n"
+
+        $"""
+{requirements}
+
+These loaded sheets have been marked as requiring a version of Issie later than the one you are
+using ({version}).
+
+You can exit Issie now, download the latest Issie version from
+[github.com/tomcl/issie/releases/latest](https://github.com/tomcl/issie/releases/latest), and reload.
+
+If you continue with this design it is possible that parts of it will not work correctly.
+"""
+
     /// Opening a folder that holds sheets but no `.dprj` marker. Issie can open it either way, so
     /// this offers to put the marker back rather than refusing the folder or writing to it
     /// uninvited.

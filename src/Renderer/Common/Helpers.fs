@@ -118,7 +118,11 @@ open System.Text.RegularExpressions
                  // SimpleJson serialisation works only under Fable: on .NET (tests) use Thoth
                  Encode.Auto.toString(space = 0, value = savedInfo, extra = extraCoder)
                  #endif
-                 |> (fun json -> Regex.Replace(json, """(\d+\.\d\d)\d+""", "$1")) // reduce json size by truncating floats to 2 d.p.
+                 // Reduce json size by truncating floats to 2 d.p. The first alternative matches a
+                 // whole string and puts it back as it was, so only numbers are ever cut: what is
+                 // inside a string - a description, a version "6.3.119" - is not ours to change.
+                 |> (fun json ->
+                     Regex.Replace(json, """("[^"\\]*(?:\\.[^"\\]*)*")|(\d+\.\d\d)\d+""", "$1$2"))
                  |> Ok
             with
             | e ->

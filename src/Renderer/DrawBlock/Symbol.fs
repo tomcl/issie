@@ -301,8 +301,9 @@ let arrayLegendStyle =
         FontWeight = "normal"}
 
 /// What the symbols of an array component's IO are sized to hold: longer than any of their legends.
-/// They were sized for this text when a join's legend held its channel and width, and keeping it
-/// keeps the ports of every sheet already drawn where its wires expect them.
+/// This was the least they were sized for when a legend held a channel and a width, so on sheets drawn
+/// then most of them keep their size. One whose legend was longer, "Join[i+1] (15:0)", is now narrower:
+/// a port on its right moves in by a few pixels, and its wire may be routed again on opening the sheet.
 let arrayIOSizingText = "Join[3] (15:0)"
 
 /// What a join says when another copy is at its other end, so that it is a port of nothing.

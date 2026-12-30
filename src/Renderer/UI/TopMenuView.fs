@@ -341,6 +341,18 @@ let loadDemoProject model dispatch basename =
 
 
 
+/// Open the demo chosen from the menu, first saying what it is where it uses an experimental feature.
+let private chooseDemoProject model dispatch basename =
+    match basename with
+    | "6arrayMultiplier" ->
+        confirmationPopup "Array component demo" "Open demo" (UIPopups.helpText AppMessages.Confirm.arrayDemo)
+            (fun () ->
+                // closed first, since opening the demo may put up a popup of its own
+                dispatch ClosePopup
+                loadDemoProject model dispatch basename)
+            dispatch
+    | _ -> loadDemoProject model dispatch basename
+
 /// show menu for choosing demo project
 let showDemoProjects model dispatch (demosInfo : (string * int * int) list) =
     match model.CurrentProj with
@@ -372,6 +384,10 @@ let showDemoProjects model dispatch (demosInfo : (string * int * int) list) =
                         | "registerFile" ->
                             div [] [
                                 str "regx16x8 file from EEP1 demo using net labels to simplify wiring"
+                            ]
+                        | "arrayMultiplier" ->
+                            div [] [
+                                str "A*B + C from array components, one copy for each bit of B"
                             ]
                         | "adder (4-bit)" ->
                             div [] [
@@ -407,7 +423,7 @@ let showDemoProjects model dispatch (demosInfo : (string * int * int) list) =
                     demosInfo
                     |> List.map(fun (path, componentsCount, sheetsCount) ->
                                 menuItem (path, componentsCount, sheetsCount)
-                                    (fun _ -> loadDemoProject model' dispatch path))
+                                    (fun _ -> chooseDemoProject model' dispatch path))
         
         
         let demosList =

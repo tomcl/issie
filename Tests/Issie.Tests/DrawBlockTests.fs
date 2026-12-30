@@ -341,6 +341,34 @@ let tests =
                 "and on Y"
         }
 
+        test "widths and their errors are those of the copy shown, and the components stay at copy 0" {
+            let a = CanvasBuilder.makeComp 1 0 1 (Input1(4, None)) "A"
+            let inv = CanvasBuilder.makeComp 2 1 1 (NbitsNot 4) "N"
+            let b = CanvasBuilder.makeComp 3 1 0 (Output 4) "B"
+            let copy0 =
+                modelOf ([ a; inv; b ], [ CanvasBuilder.conn a 0 inv 0; CanvasBuilder.conn inv 0 b 0 ])
+                |> BusWireUpdate.calculateBusWidths
+                |> fst
+            let widths (model: BusWireT.Model) = model.Wires |> Map.values |> Seq.map (fun w -> w.Width) |> List.ofSeq
+            let reds (model: BusWireT.Model) =
+                model.Wires |> Map.values |> Seq.filter (fun w -> w.Color = HighLightColor.Red) |> Seq.length
+            let show types model = BusWireUpdate.withTypesInCopy (Map types) model
+
+            let wider = show [ a.Id, Input1(6, None); inv.Id, NbitsNot 6; b.Id, Output 6 ] copy0
+            Expect.equal (widths copy0, widths wider) ([ 4; 4 ], [ 6; 6 ]) "the widths follow the copy"
+            Expect.equal (SymbolUpdate.extractComponents wider.Symbol) (SymbolUpdate.extractComponents copy0.Symbol)
+                "what is saved and simulated does not"
+
+            let wrong = show [ a.Id, Input1(6, None) ] wider
+            Expect.isSome wrong.Notifications "a copy whose widths do not fit is reported"
+            Expect.equal (reds wrong) 1 "and the wire is red"
+            Expect.isTrue (obj.ReferenceEquals(wrong, show [ a.Id, Input1(6, None) ] wrong))
+                "nothing is worked out again while the types stay the same"
+
+            let back = show [] wrong
+            Expect.equal (widths back, reds back, back.Notifications) ([ 4; 4 ], 0, None) "copy 0 is as it was"
+        }
+
         // A bus select is drawn small - half a grid square high - because it sits in the middle of
         // wiring laid out around it. Nothing is written inside a body that thin, and rotated it is
         // thinner still: the bit range goes beside it. Were the range ever moved inside, a rotated
@@ -350,7 +378,7 @@ let tests =
             |> List.iter (fun (nBits, lsb) ->
                 let ct = BusSelection (nBits, lsb)
                 let comp = Symbol.makeComponent { X = 0.; Y = 0. } ct (ComponentId 1) "SEL"
-                Expect.equal (Symbol.getComponentLegend None ct Degree0) ""
+                Expect.equal (Symbol.getComponentLegend ct Degree0) ""
                     "nothing is drawn inside the body, so no rotation of it can clip anything"
                 Expect.equal comp.H (float Symbol.Constants.gridSize / 2.)
                     "it stays as thin as the line it replaced, so no sheet holding one reflows"
@@ -370,7 +398,7 @@ let tests =
             Expect.equal outNames [ "OUT" ] "and so is the output"
             Expect.hasLength comp.InputPorts 1 "one input port"
             Expect.hasLength comp.OutputPorts 1 "one output port"
-            Expect.stringContains (Symbol.getComponentLegend None (NbitSpreader 8) Degree0) "8"
+            Expect.stringContains (Symbol.getComponentLegend (NbitSpreader 8) Degree0) "8"
                 "the legend names the width it spreads to"
         }
 

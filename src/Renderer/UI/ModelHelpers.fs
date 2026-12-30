@@ -273,31 +273,6 @@ let currentSheetIsOutOfDate (model : Model) : bool =
                 savedComponent.LoadedComponentIsOutOfDate ||
                 ((canv <> canv') && not (CanvasExtractor.compareCanvas 100. canv canv'))
 
-/// The drawn symbols of `ldc` brought into line with what it says: on an ARRAY COMPONENT a join
-/// draws the channel EXPRESSION it is on and an Output draws the loop variable, and neither is
-/// anywhere on the canvas - a join's channel is a parameter slot of the sheet, and the loop
-/// variable is in its array settings. See SymbolUpdate.syncArrayText, which is where the rule is.
-///
-/// Takes the sheet rather than reading the open one, because the caller that matters most is
-/// opening a sheet: the project's idea of which sheet is open changes around that, and passing the
-/// one being loaded says which is meant without depending on when.
-let syncArrayTextFor (ldc: LoadedComponent) (model: Model) : Model =
-    let slots =
-        ldc.LCParameterSlots |> Option.map (fun defs -> defs.ParamSlots) |> Option.defaultValue Map.empty
-    model
-    |> Optic.map
-        (sheet_ >-> DrawModelType.SheetT.wire_ >-> DrawModelType.BusWireT.symbol_)
-        (SymbolUpdate.syncArrayText ldc.ArrayInfo slots)
-
-/// The open sheet's symbols brought into line with it. Nothing to do where no project is open, or
-/// where the open sheet is not among the loaded components yet.
-let syncArrayTextOfOpenSheet (model: Model) : Model =
-    model.CurrentProj
-    |> Option.bind (fun p -> p.LoadedComponents |> List.tryFind (fun lc -> lc.Name = p.OpenFileName))
-    |> function
-       | Some ldc -> syncArrayTextFor ldc model
-       | None -> model
-
 //-------------------------------------------------------------------------------------------//
 //------------------------READ-ONLY SHEETS (VIEWED LIBRARY COMPONENTS)-----------------------//
 //-------------------------------------------------------------------------------------------//

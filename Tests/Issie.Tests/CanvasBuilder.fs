@@ -106,8 +106,7 @@ let makeSymbol (comp: Component) : DrawModelType.SymbolT.Symbol =
       HScale = None
       VScale = None
       MovingPort = None
-      MovingPortTarget = None
-      ArrayText = None }
+      MovingPortTarget = None }
 
 /// A minimal draw-block symbol model holding one symbol per component given. As makeSymbol, only
 /// the fields a test reads are meaningful.
@@ -118,4 +117,5 @@ let makeSymbolModel (comps: Component list) : DrawModelType.SymbolT.Model =
       InputPortsConnected = Set.empty
       OutputPortsConnected = Map.empty
       Theme = DrawModelType.SymbolT.ThemeType.Colourful
+      TypesInCopy = Map.empty
       HintPane = None }

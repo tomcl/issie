@@ -522,7 +522,33 @@ let private expansionTests =
                                 $"{copies}-bit array adder: {x} + {y} + {cin} carry out"
         }
 
-        test "a multiplexer over an Array out selects the copy the index names" {
+        test "the array multiplier demo computes A*B + C at both its widths" {
+            // read from the shipped files: arrays inside an array, widths that differ from copy to
+            // copy, a channel read by two copies, and two instances of one sheet at different widths
+            let folder =
+                System.IO.Path.GetFullPath(
+                    System.IO.Path.Combine(__SOURCE_DIRECTORY__, "..", "..", "static", "demos", "6arrayMultiplier"))
+            let sheets =
+                match FilesIO.loadAllComponentFiles folder with
+                | Error msg -> failtest msg
+                | Ok statuses ->
+                    statuses
+                    |> List.map (function FilesIO.OkComp ldc | FilesIO.OkAuto ldc | FilesIO.Resolve(ldc, _) -> ldc)
+            let main, deps = sheets |> List.partition (fun ldc -> ldc.Name = "main")
+            for a, b, c, a8, sel in [ 0, 0, 0, 0, 0; 15, 15, 286, 255, 3; 9, 5, 77, 201, 1; 6, 10, 3, 128, 2 ] do
+                let got =
+                    runParent main.Head deps
+                        (Map [ "A", bigint a; "B", bigint b; "C", bigint c; "A8", bigint a8; "SEL", bigint sel ])
+                let row (x: int) = if (b >>> sel) &&& 1 = 1 then x else 0
+                let expected =
+                    [ "RESULT", a * b + c; "LOW", (a * b + c) &&& 15; "ROW", row a
+                      "RESULT8", a8 * b; "LOW8", (a8 * b) &&& 15; "ROW8", row a8; "ROWSEL", 1 <<< sel ]
+                    |> List.map (fun (label, value) -> label, bigint value)
+                    |> Map
+                Expect.equal got expected $"A={a} B={b} C={c} A8={a8} SEL={sel}"
+        }
+
+        test "a multiplexer over a MuxOut selects the copy the index names" {
             // every copy emits its own index, and the multiplexer reads one of them back
             let idx = makeComp 1 0 1 (Constant1(3, 0I, "0")) "I"
             let v = makeComp 2 1 0 (MuxOut 3) "V"
@@ -934,113 +960,97 @@ let private symbolTests =
                     $"a width change must reach %A{before}, and must leave its channel alone"
         }
 
-        test "a join says its channel and its width, and only once" {
-            // both were drawn before: the legend and the separate bus-width text sat on top of one
-            // another. The width is in the legend now, and the direction is not - the port side
-            // already says which way it goes.
-            Expect.equal (Symbol.getComponentLegend None (JoinIn (1, 3)) Degree0) "Join[3]"
-                "a one-bit join needs no bit range, as no other one-bit port does"
-            Expect.equal (Symbol.getComponentLegend None (JoinOut (8, 12)) Degree0) "Join[12] (7:0)"
-                "and a wider one says its range"
-            Expect.equal (Symbol.getComponentLegend None (JoinIn (8, 12)) Degree0)
-                (Symbol.getComponentLegend None (JoinOut (8, 12)) Degree0)
-                "the two directions read the same: which side the port is on says which it is"
-            Expect.equal (Symbol.getComponentLegend None (BusOut 4) Degree0) "BusOut (3:0)"
-                "a bus output says its per-copy width"
+        test "the symbol of an array port says what it is, with no numbers" {
+            // a width would have to be this copy's or the whole array's, and could not say which
+            for ct, legend in [ JoinIn (8, 3), "Join in"; JoinOut (8, 12), "Join out"; BusOut 4, "BusOut"; MuxOut 1, "MuxOut" ] do
+                Expect.equal (Symbol.getComponentLegend ct Degree0) legend $"%A{ct}"
         }
 
-        test "a join draws the channel EXPRESSION it is on, and an Output its loop variable" {
-            // What a copy is joined by is the expression, not what that expression comes to in copy
-            // 0: `Join[1]` is copy 0's answer and says nothing about which copy feeds which, while
-            // `Join[i+1]` against `Join[i]` is the chain itself. The text is on the SYMBOL because a
-            // Component carries no expression - a join's channel is a parameter slot of the sheet.
+        test "a port is drawn as it is in the copy shown" {
             let jOut = makeComp 1 1 0 (JoinOut(1, 1)) "C"
             let jIn = makeComp 2 0 1 (JoinIn(1, 0)) "C"
-            let plain = makeComp 3 0 1 (JoinIn(1, 7)) "D"
-            let outp = makeComp 4 1 0 (Output 8) "SUM"
-            let info = arrayInfo 4
-            let slots = (joinNums [ 1, "i+1"; 2, "i" ]).ParamSlots
-            let synced =
-                makeSymbolModel [ jOut; jIn; plain; outp ]
-                |> SymbolUpdate.syncArrayText (Some info) slots
-            let textOf (comp: Component) = synced.Symbols[comp.Id].ArrayText
+            let sum = makeComp 3 1 0 (Output 1) "SUM"
+            let a = makeComp 4 0 1 (Input1(8, None)) "A"
+            let mux = makeComp 5 1 0 (MuxOut 1) "Q"
+            let bus = makeComp 6 1 0 (BusOut 8) "B"
+            let notAPort = makeComp 7 1 1 Not "G1"
+            let comps = [ jOut; jIn; sum; a; mux; bus; notAPort ]
+            let defs = joinNums [ 1, "i+1"; 2, "i" ]
+            let inCopy copy = ArrayCopyView.arrayPortsInCopy (arrayInfo 4) defs.ParamSlots comps copy
+            let shown copy =
+                let ports = inCopy copy
+                [ jIn; jOut; sum ] |> List.map (fun c -> ports[c.Id].ShownLabel, ports[c.Id].IsLooseJoin)
 
-            Expect.equal (textOf jOut) (Some "i+1") "a Join out draws the expression its slot holds"
-            Expect.equal (textOf jIn) (Some "i") "and so does the Join in it meets"
-            Expect.equal (textOf plain) None
-                "a join with no slot has only the number it is drawn at, and draws that"
-            Expect.equal (textOf outp) (Some "i")
-                "an Output is one port per copy, so it draws the loop variable it belongs to"
+            Expect.equal (shown 0) [ "C_in_0", true; "C_1", false; "SUM_0", false ] "copy 0 takes the array's input"
+            Expect.equal (shown 2) [ "C_2", false; "C_3", false; "SUM_2", false ] "a middle copy is joined at both ends"
+            Expect.equal (shown 3) [ "C_3", false; "C_out_4", true; "SUM_3", false ] "the last gives the array's output"
 
-            // what those come out as on the symbol
-            Expect.equal (Symbol.getComponentLegend (textOf jOut) jOut.Type Degree0) "Join[i+1]"
-                "the chain reads as the chain, not as what it comes to in copy 0"
-            Expect.equal (Symbol.getComponentLegend (textOf plain) plain.Type Degree0) "Join[7]"
-                "and a channel that is a plain number still draws that number"
+            // a loose join, and an Output, has the very name the placed component's port has
+            let ins, outs = outline (arrayInfo 4) (Some defs) (comps, [])
+            Expect.contains (names ins) (inCopy 0 |> Map.find jIn.Id).ShownLabel "the array's own input"
+            Expect.contains (names outs) (inCopy 3 |> Map.find jOut.Id).ShownLabel "the array's own output"
+            Expect.contains (names outs) (inCopy 2 |> Map.find sum.Id).ShownLabel "and the output of copy 2"
 
-            // taking the array settings away takes the annotations with them
-            let plainSheet = synced |> SymbolUpdate.syncArrayText None slots
-            Expect.all (plainSheet.Symbols |> Map.toList |> List.map (fun (_, sym) -> sym.ArrayText))
-                Option.isNone
-                "on a sheet that is not an array component nothing draws a loop variable"
+            let middle = inCopy 2
+            Expect.equal (middle |> Map.find jIn.Id).Legend (Some Symbol.internalJoinLegend) "a matched join says it is internal"
+            Expect.equal (inCopy 0 |> Map.find jIn.Id).Legend None "and a loose one which way it goes"
+            Expect.equal (middle |> Map.find jIn.Id).Hover "From Join out C_2 in copy 1. 1 bit. (channel i)" "where it comes from"
+            Expect.equal (middle |> Map.find jOut.Id).Hover "To Join in C_3 in copy 3. 1 bit. (channel i+1)" "where it goes"
+            Expect.stringContains (inCopy 0 |> Map.find jIn.Id).Hover "input C_in_0" "a loose join says what it is instead"
+            Expect.stringContains (middle |> Map.find mux.Id).Hover "Q_sel" "a MuxOut names its select input"
+            Expect.stringContains (middle |> Map.find bus.Id).Hover "8 bits from each copy, 32 bits in all" "a BusOut has two widths"
+            Expect.equal [ middle[a.Id].ShownLabel; middle[bus.Id].ShownLabel ] [ "A"; "B" ] "these belong to no one copy"
+            Expect.isFalse (Map.containsKey notAPort.Id middle) "what is not a port is not in the answer"
         }
 
-        test "an array IO symbol is wide enough for its legend" {
-            // the legend grows with the channel number and the width, so the symbol has to
-            for compType in [ JoinIn (1, 0); JoinIn (8, 1234); JoinOut (64, 999); BusOut 128; MuxOut 1 ] do
-                let _, _, _, w = Symbol.getComponentProperties compType "X"
-                // ONE line, and measured in the style SymbolView draws it in
-                let text =
-                    DrawHelpers.getTextWidthInPixels Symbol.arrayLegendStyle
-                        (Symbol.getComponentLegend None compType Degree0)
+        test "a backward chain, and one value read by several copies" {
+            let jOut = makeComp 1 1 0 (JoinOut(1, 0)) "B"
+            let jIn = makeComp 2 0 1 (JoinIn(1, 1)) "B"
+            let backward copy =
+                let slots = (joinNums [ 1, "i"; 2, "i+1" ]).ParamSlots
+                let ports = ArrayCopyView.arrayPortsInCopy (arrayInfo 3) slots [ jOut; jIn ] copy
+                ports[jOut.Id].ShownLabel, ports[jIn.Id].ShownLabel
+            Expect.equal (backward 0) ("B_out_0", "B_1") "the array's output is at copy 0"
+            Expect.equal (backward 2) ("B_2", "B_in_3") "and its input at the last"
+
+            // every copy reads channel 0, which copy 0 alone drives
+            let fanOut = ArrayCopyView.arrayPortsInCopy (arrayInfo 3) (joinNums [ 1, "i" ]).ParamSlots
+                            [ jOut; { jIn with Type = JoinIn(1, 0) } ]
+            Expect.equal (fanOut 0 |> Map.find jOut.Id).Hover "To Join in B_0 in copies 0, 1, 2. 1 bit. (channel i)" "every reader is named"
+            Expect.isTrue (fanOut 1 |> Map.find jOut.Id).IsLooseJoin "and nothing reads what copy 1 drives"
+        }
+
+        test "a join drawn in one copy is loose exactly when the whole array says it is" {
+            // the drawing asks about one copy alone, so it is held here to the wiring that is simulated
+            let jOut = makeComp 1 1 0 (JoinOut(1, 0)) "C"
+            let jIn = makeComp 2 0 1 (JoinIn(1, 0)) "C"
+            for outNum, inNum in [ "i+1", "i"; "i", "i+1"; "i+2", "i"; "i", "i/2"; "i", "0"; "2*i", "i" ] do
+                let defs = joinNums [ 1, outNum; 2, inNum ]
+                let wiring = ArrayExpand.joinsOf (arrayInfo 6) (Some defs) ([ jOut; jIn ], [])
+                for copy in 0 .. 5 do
+                    let ports = ArrayCopyView.arrayPortsInCopy (arrayInfo 6) defs.ParamSlots [ jOut; jIn ] copy
+                    for comp, loose in [ jOut, wiring.UnmatchedOut; jIn, wiring.UnmatchedIn ] do
+                        Expect.equal (ports |> Map.find comp.Id).IsLooseJoin
+                            (loose |> List.exists (fun e -> e.Comp.Id = comp.Id && e.Copy = copy))
+                            $"{comp.Label} out {outNum} in {inNum}, copy {copy}"
+        }
+
+        test "every legend of an array port fits its symbol, and all are one size" {
+            let sizeOf ct = let _, _, _, w = Symbol.getComponentProperties ct "X" in w
+            let types = [ JoinIn (1, 0); JoinIn (1024, 123456); JoinOut (64, 999); BusOut 128; MuxOut 1 ]
+            Expect.equal (types |> List.map sizeOf |> List.distinct |> List.length) 1 "no size depends on a number"
+            for legend in Symbol.internalJoinLegend :: (types |> List.map (fun ct -> Symbol.getComponentLegend ct Degree0)) do
                 // the chevron is the last fifth and carries no text
-                Expect.isGreaterThan (w * 0.8) text $"%A{compType}: the legend must fit on one line"
+                Expect.isGreaterThan (sizeOf (BusOut 1) * 0.8)
+                    (DrawHelpers.getTextWidthInPixels Symbol.arrayLegendStyle legend) legend
         }
 
-        test "a join is one size at every width anyone is likely to type" {
-            // The width is in the legend, so it changes how much text there is to fit. A symbol
-            // that resized under every keystroke in the properties box would jump about while
-            // being read, so joins are floored at the widest legend expected of one.
-            let widthOf w = let _, _, _, sw = Symbol.getComponentProperties (JoinIn (w, 3)) "X" in sw
-            let common = [ 1; 2; 4; 8; 16 ] |> List.map widthOf
-            Expect.equal (List.distinct common) [ List.head common ]
-                "the everyday widths must all give one size, or the symbol moves as a width is typed"
-            Expect.isGreaterThan (widthOf 1 |> int) (3 * Symbol.Constants.gridSize)
-                "and that size is not the bare minimum a component may be"
-        }
-
-        test "a join too long for that size does grow" {
-            // the other half of the floor: it is a floor and not a fixed size, so a legend that
-            // really is longer than the expected worst case still fits
-            let widthOf ct = let _, _, _, w = Symbol.getComponentProperties ct "X" in w
-            Expect.isGreaterThan (widthOf (JoinIn (1024, 123456))) (widthOf (JoinIn (1, 3)))
-                "a symbol whose text has outgrown it is what nobody notices until they see it drawn"
-        }
-
-        test "changing an array IO width resizes the symbol that holds it" {
-            // the whole chain the properties box runs: type in, symbol out. Reported as broken
-            // because the legend used to be split over two lines, so the symbol was sized by its
-            // FIRST line and the bit range - the only part that changes - never reached the size.
-            let narrow = Symbol.createNewSymbol [] {X=0.;Y=0.} (JoinIn (1, 3)) "J1" DrawModelType.SymbolT.ThemeType.Colourful
-            let wide =
-                narrow
-                |> Optic.set (DrawModelType.SymbolT.component_ >-> CommonTypes.type_) (JoinIn (1024, 123456))
-                |> SymbolReplaceHelpers.resizedForLegend
-            Expect.isGreaterThan wide.Component.W narrow.Component.W
-                "a wider join needs a longer symbol, and nothing else will give it one"
-        }
-
-        test "array IO is not drawn in the colour of ordinary IO" {
-            // it IS io, but it is io that means something different from the port beside it - a
-            // BusOut is n ports WIDE where the Output next to it is n ports - so the colour should
-            // not say they are the same thing
+        test "an array output has the colour of an output, and a join between copies has not" {
             let colourOf ct = Symbol.getSymbolColour ct false SymbolT.ThemeType.Colourful
-            let ordinary = [ Output 1; Input1 (1, None); Constant1 (1, 0I, "0") ] |> List.map colourOf
-            for ct in [ BusOut 1; MuxOut 1; JoinOut (1, 0); JoinIn (1, 0) ] do
-                Expect.isFalse (List.contains (colourOf ct) ordinary)
-                    $"%A{ct} must not be the colour of an ordinary IO component"
-                Expect.equal (colourOf ct) (colourOf (BusOut 1))
-                    $"%A{ct} is one of a family and is coloured as one"
+            for ct in [ BusOut 1; MuxOut 1 ] do
+                Expect.equal (colourOf ct) (colourOf (Output 1)) $"%A{ct} is an output of the array component"
+            for ct in [ JoinOut (1, 0); JoinIn (1, 0) ] do
+                Expect.notEqual (colourOf ct) (colourOf (Output 1)) $"%A{ct} is a wire between copies"
         }
 
         test "a select is as many bits as it takes to index the copies, and never none" {

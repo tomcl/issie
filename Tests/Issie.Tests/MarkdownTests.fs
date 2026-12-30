@@ -36,6 +36,7 @@ let private allMessages: (string * string) list = [
     "Memories.help", AppMessages.Memories.help
     "Expressions.syntax", AppMessages.Expressions.syntax
     "Confirm.usingParameters", AppMessages.Confirm.usingParameters
+    "Confirm.arrayDemo", AppMessages.Confirm.arrayDemo
     "Confirm.duplicateSheet", AppMessages.Confirm.duplicateSheet
     "Confirm.missingProjectFile", AppMessages.Confirm.missingProjectFile "SomeFolder"
     "TruthTable.notCombinational", AppMessages.TruthTable.notCombinational

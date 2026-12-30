@@ -51,6 +51,23 @@ type SnapXY = {SnapX: SnapInfo; SnapY: SnapInfo}
 let snapX_ = Lens.create (fun xy -> xy.SnapX) (fun s xy -> {xy with SnapX = s})
 let snapY_ = Lens.create (fun xy -> xy.SnapY) (fun s xy -> {xy with SnapY = s})
 
+/// How one of the ports drawn on an ARRAY COMPONENT's sheet looks in the copy the canvas is showing.
+///
+/// Derived for the whole sheet at once, by ArrayCopyView.arrayPortsDrawn, never stored, and
+/// passed to the draw block beside Highlighted. Each symbol is given its own as a prop, which is
+/// what React compares: a symbol redraws when what it says changes, and on any sheet that is not an
+/// array component there are none of these and nothing to compare.
+type ArrayPortDisplay = {
+    /// the name drawn beside the symbol, with the number it has in this copy
+    ShownLabel: string
+    /// what is written inside the symbol, for the kinds that have anything there
+    Legend: string option
+    /// a join that no other copy matches, and so is an input or an output of the array component
+    IsLooseJoin: bool
+    /// what the pointer resting on the symbol says
+    Hover: string
+}
+
 /// What the schematic is to draw picked out, for a reason the draw block cannot know itself: at
 /// present the waveform whose name the pointer is resting on, which only the UI layer knows about
 /// because only it knows a simulation is running. Reaches the draw block the same way `overlay`
@@ -228,23 +245,6 @@ module SymbolT =
             /// dynamic info used in port move operation
             MovingPortTarget: (XYPos*XYPos) option
 
-            /// What this symbol draws in place of a number, on an ARRAY COMPONENT's sheet.
-            ///
-            ///   - a Join out or Join in: the channel-number EXPRESSION, so a carry chain reads
-            ///     `Join[i+1]` against `Join[i]` rather than `Join[1]` against `Join[0]`, which is
-            ///     copy 0's answer and says nothing about which copy feeds which.
-            ///   - an Output: the sheet's loop variable, so its label reads `SUM.i` - the sheet
-            ///     gets one SUM port per copy, and this is the one belonging to copy i.
-            ///
-            /// **Display only, and transient.** Nothing may read it for semantics: what a join is
-            /// really on is its parameter slot, which lives on the LoadedComponent. That is what
-            /// makes it safe for a missed update to be a stale legend rather than a wrong circuit.
-            /// Derived by SymbolUpdate.syncArrayText from the sheet's own slots and array settings,
-            /// which is the one place that writes it.
-            ///
-            /// Not saved: SymbolInfo is the part of a Symbol that persists, and this is not in it.
-            /// It is rebuilt whenever the sheet it belongs to is loaded.
-            ArrayText: string option
         }
 
     let appearance_ = Lens.create (fun a -> a.Appearance) (fun s a -> {a with Appearance = s})
@@ -279,6 +279,13 @@ module SymbolT =
         OutputPortsConnected: Map<OutputPortId, int>
 
         Theme: ThemeType
+
+        /// The component types that differ from those in Symbols in the copy of an ARRAY COMPONENT
+        /// the canvas is showing. Symbols are drawn, and wire widths inferred, at these; everything
+        /// else reads Symbols, which always holds copy 0. Empty for copy 0, and on every other sheet.
+        ///
+        /// Written only by BusWireUpdate.withTypesInCopy, with the widths, so that the two agree.
+        TypesInCopy: Map<ComponentId, ComponentType>
 
         HintPane: string list option
         }

@@ -869,9 +869,9 @@ let private describeComponent (comp:Component) model : ReactElement list =
                with copy 0 in the least significant bits. The sheet gets one output of width \
                (number of copies) x (this width)." ]
     | MuxOut _ ->
-        [ str "Takes one value from each copy of this array sheet, to be selected between by the \
-               multiplexers declared in the sheet's array settings. It adds no port of its own: \
-               each multiplexer adds a select input and an output." ]
+        [ str $"Takes one value from each copy of this array sheet and outputs the one chosen by a \
+               select input. The array component gets both: the output {comp.Label}, and the input \
+               {ArrayExpand.muxSelectPortName comp.Label}. Selecting a copy that does not exist gives 0." ]
     | JoinOut _ ->
         [ str "Sends this copy's value to the copy whose Join in has the same name and the same \
                channel number. Where no copy takes it - at the end of a chain - it becomes an \

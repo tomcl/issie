@@ -358,7 +358,7 @@ there is: draw one bit of an adder and get an adder of any width, or one stage o
 the pipeline.
 
 An array component is made from the Catalogue, like a Verilog component. Choose **Array components >
-New array component**, and ISSIE offers three ways to get one: a new empty sheet, an existing sheet
+New array component sheet**, and ISSIE offers three ways to get one: a new empty sheet, an existing sheet
 made into one, or a copy of an existing sheet. The middle one is the usual way - you generally find
 out that you want an array after drawing one copy of it. The last will copy an array component as
 well, which is how you get a second array of the same shape: the copy keeps the original's copy
@@ -373,20 +373,21 @@ Properties pane holds the number of **Copies**, and its loop variable - `i` by d
 selects bit 3 of a bus where copy 0 selects bit 0.
 
 At the top right of the canvas is how many copies there are, and which one you are looking at. Choose
-another from the list and the sheet shows that copy's values, with its wires in red if their widths do
+another from the list and the sheet shows that copy's port names and values, with its wires in red if their widths do
 not match in that copy. This changes only what is shown: there is one drawing, and an edit changes
 every copy.
 
 The copies have to join up, and while an array component is the sheet you are looking at, the
 **Array components** section of the Catalogue grows four more components for saying how:
 
-- **JoinOut** and **JoinIn** pass a value from one copy to another. Each sits on a numbered channel,
-  and the numbers are normally written in terms of the loop variable: a `JoinOut` numbered `i+1`
-  meets the `JoinIn` numbered `i` in the *next* copy, which is a carry chain. Where the chain runs
+- **Join out** and **Join in** pass a value from one copy to another. Each sits on a numbered channel,
+  and the numbers are normally written in terms of the loop variable: a Join out numbered `i+1`
+  meets the Join in numbered `i` in the *next* copy, which is a carry chain. Where the chain runs
   out - the first copy has nothing to take from, the last has nowhere to send - the loose ends
   become an input and an output of the array itself. Nothing says which copies those are; it falls
-  out of the numbering, so `i+2` gives a chain that skips, and `JoinOut i` against `JoinIn i+1`
-  gives one running backwards.
+  out of the numbering, so `i+2` gives a chain that skips, and Join out `i` against Join in `i+1`
+  gives one running backwards. On the sheet a matched join is purple and says **Internal Join**; one that
+  is an input or output of the array has the colour of an Input or Output. This can differ between copies.
 - **BusOut** takes one value from each copy and joins them into a single bus, copy 0 in the least
   significant bits. Eight copies of a one-bit sum is an eight-bit sum.
 - **MuxOut** takes one value from each copy and reads one of them back. It adds a multiplexer: a

@@ -632,7 +632,12 @@ let renderRadialWire props =
 /// `highlighted` says what to show picked out for a reason the draw block cannot know - see
 /// DrawModelType.Highlighted. It is applied to the render props rather than to the model, so a
 /// wire whose highlight changes redraws and the rest are left to React's memoisation.
-let view (model : Model) (highlighted: Highlighted) (dispatch : Dispatch<Msg>) =
+/// `arrayPorts` is passed on to the symbols: see DrawModelType.ArrayPortDisplay.
+let view
+        (model : Model)
+        (highlighted: Highlighted)
+        (arrayPorts: Map<ComponentId, ArrayPortDisplay>)
+        (dispatch : Dispatch<Msg>) =
     // "WirePropsSort" was instrumented on the line after its start time was taken, so it measured
     // nothing - once per render
     let rStart = TimeHelpers.getTimeMs()
@@ -696,7 +701,7 @@ let view (model : Model) (highlighted: Highlighted) (dispatch : Dispatch<Msg>) =
             , equalsButFunctions
         )
     
-    let symbols = SymbolView.view model.Symbol highlighted.HComps (Symbol >> dispatch)
+    let symbols = SymbolView.view model.Symbol highlighted.HComps arrayPorts (Symbol >> dispatch)
     let wires =
         model.Wires
         |> Map.toList 

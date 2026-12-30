@@ -11,7 +11,7 @@ module ArraySheetView
 
     Two entry points, and nothing else in the UI knows about arrays:
 
-      newArrayComponentPopup   the Catalogue's "New array component", which offers a new sheet, an
+      newArrayComponentPopup   the Catalogue's "New array component sheet": a new sheet, an
                                existing sheet made into one, or a copy of an existing sheet
       viewArraySettings        the block the Properties pane shows for the open sheet when it is
                                an array component: how many copies, and a way to stop being one
@@ -73,10 +73,7 @@ let private setArrayInfo (model: Model) (info: ArrayInfo option) (dispatch: Msg 
                     Some { project with LoadedComponents = List.map update project.LoadedComponents } }
             // the canvas is untouched by a change to what the sheet IS, so say the sheet needs
             // saving rather than leaving it to be inferred from a canvas that is identical
-            |> ParameterView.markSheetParamsChanged
-            // an Output draws the loop variable, and a join its channel, only while the sheet IS an
-            // array component - so both appear and disappear with these settings
-            |> ModelHelpers.syncArrayTextOfOpenSheet)
+            |> ParameterView.markSheetParamsChanged)
 
         // Saved at once, and that is not tidiness. Changing what this sheet IS changes how many
         // ports it has, so every instance of it elsewhere is now out of date - and the dialog that
@@ -373,7 +370,7 @@ let private askForName
             ]
     let body =
         dialogPopupBodyTwoTexts
-            (before1, "Insert array component name")
+            (before1, "Insert sheet name")
             (before2, $"default: {defaultLoop}")
             dispatch
     let buttonAction =
@@ -398,7 +395,7 @@ let private askForLoopVariable title (sheet: LoadedComponent) (make: string -> M
     let before =
         fun (dialogData: PopupDialogData) ->
             div [] [
-                str $"'{sheet.Name}' will become an array component. What should the loop \
+                str $"'{sheet.Name}' will become an array component sheet. What should the loop \
                       variable be called? Use this name in any property box on the sheet to make \
                       copies differ."
                 br []
@@ -414,7 +411,7 @@ let private askForLoopVariable title (sheet: LoadedComponent) (make: string -> M
             dispatch FinishUICmd
     let isDisabled =
         fun (model': Model) -> (loopNameProblem (Some sheet) defaultLoop (getText model'.PopupDialogData)).IsSome
-    dialogPopup title body "Make it an array component" buttonAction isDisabled [] dispatch
+    dialogPopup title body "Make it an array component sheet" buttonAction isDisabled [] dispatch
 
 /// Add a sheet to the project, with array settings, and open it for editing.
 let private addArraySheet (project: Project) (name: string) (loopName: string) (canvasFrom: LoadedComponent option) model dispatch =
@@ -453,7 +450,7 @@ let private addArraySheet (project: Project) (name: string) (loopName: string) (
             { project with LoadedComponents = ldc :: (project.LoadedComponents |> List.filter (fun l -> l.Name <> name)) }
         openFileInProject' true name project' model dispatch
 
-/// The Catalogue's "New array component": what an array component IS, and the three ways to get
+/// The Catalogue's "New array component sheet": what an array component IS, and the three ways to get
 /// one. An existing sheet can become one, because the usual way to find out you want an array is to
 /// have drawn one copy of it already.
 let newArrayComponentPopup (model: Model) (dispatch: Msg -> unit) =
@@ -486,12 +483,12 @@ let newArrayComponentPopup (model: Model) (dispatch: Msg -> unit) =
                 hr []
                 UIPopups.helpText AppMessages.Confirm.usingArraySheets
                 hr []
-                choice "New array component"
+                choice "New array component sheet"
                     "Start with an empty sheet, and draw one copy."
                     (fun () ->
                         // No sheet behind it: an empty component declares no properties, so `i`
                         // is always free and nothing can clash with it.
-                        askForName "New array component" "A new sheet will be created:"
+                        askForName "New array component sheet" "A new sheet will be created:"
                             None (freeLoopName None) project
                             (fun name loop model' -> addArraySheet project name loop None model' dispatch)
                             model dispatch)
@@ -501,10 +498,10 @@ let newArrayComponentPopup (model: Model) (dispatch: Msg -> unit) =
                 // only one answer. It also makes "the current sheet" in these descriptions true.
                 (match openSheet with
                  | Some ({ ArrayInfo = None } as lc) ->
-                    choice "Turn the current design sheet into an array component"
-                        "The current sheet is used as one copy of the array."
+                    choice "Turn the current design sheet into an array component sheet"
+                        "What is drawn on the current sheet becomes one copy of the array."
                         (fun () ->
-                            askForLoopVariable "Make an array component" lc
+                            askForLoopVariable "Make an array component sheet" lc
                                 (fun loop _ ->
                                     // setArrayInfo works on the OPEN sheet and reads its live
                                     // canvas to derive the ports, which is this sheet - so nothing
@@ -518,8 +515,8 @@ let newArrayComponentPopup (model: Model) (dispatch: Msg -> unit) =
                                 dispatch)
                  | Some ({ ArrayInfo = Some info } as lc) ->
                     let (ParamName loop) = info.LoopParam
-                    choice "Copy the current array component design sheet as a new array component"
-                        "A copy of the current sheet is made with properties and content you can modify"
+                    choice "Copy the current array component sheet"
+                        "A new array component sheet is made from the current one, with properties and content you can modify."
                         (fun () ->
                             // Saved first when there is anything to save, exactly as duplicating a
                             // sheet does and for the same reason: the copy is made from the FILE,
@@ -530,14 +527,14 @@ let newArrayComponentPopup (model: Model) (dispatch: Msg -> unit) =
                                 | Some { CurrentProj = Some p } -> dispatch <| SetProject p
                                 | _ -> ()
                             let prompt =
-                                $"A separate array component will be made from '{lc.Name}', which \
-                                  has {copiesOfArray info} copies. The new component can be changed \
+                                $"A separate array component sheet will be made from '{lc.Name}', which \
+                                  defines an array of {copiesOfArray info} copies. The new sheet can be changed \
                                   independently. New name:"
                             // The SOURCE sheet, so that a loop variable clashing with one of the
                             // properties the copy inherits is caught here rather than after it is
                             // made. Its own loop variable is offered, since the copy starts as it
                             // did and that name is free on it by construction.
-                            askForName "Copy as an array component" prompt (Some lc) loop project
+                            askForName "Copy array component sheet" prompt (Some lc) loop project
                                 (fun name loop model' -> addArraySheet project name loop (Some lc) model' dispatch)
                                 model dispatch)
                  | None -> null)
@@ -556,4 +553,4 @@ let newArrayComponentPopup (model: Model) (dispatch: Msg -> unit) =
     // Bounded by the WINDOW as well, and not just given a number: 800 is wider than an Issie window
     // that has been narrowed or is on a small screen, and a modal wider than the window it is in
     // hangs off the side of it with no way to scroll to what it is hiding.
-    dynamicClosablePopup "New array component" body foot [ Width 1200; MaxWidth "90vw" ] dispatch
+    dynamicClosablePopup "New array component sheet" body foot [ Width 1200; MaxWidth "90vw" ] dispatch

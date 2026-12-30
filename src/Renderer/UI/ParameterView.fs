@@ -88,8 +88,8 @@ let componentTypeName (ct: ComponentType) : string =
     match ct with
     | Input1 _ | Input _ -> "Input"
     | Output _ -> "Output"
-    | BusOut _ -> "Bus output"
-    | MuxOut _ -> "Array output"
+    | BusOut _ -> "BusOut"
+    | MuxOut _ -> "MuxOut"
     | JoinOut _ -> "Join out"
     | JoinIn _ -> "Join in"
     // never selected on a canvas: made by expanding an array sheet, and named here because the
@@ -494,7 +494,6 @@ let setSlotValues
                 | false ->
                     sym
                     |> set (SymbolT.component_ >-> type_) compType
-                    |> SymbolReplaceHelpers.resizedForLegend
                     |> Some))
     match changed with
     | [] -> model
@@ -563,8 +562,6 @@ let updateParamSlot
         model
         |> set paramSlotsOfModel_ newParamSlots
         |> markSheetParamsChanged
-        // a join draws the channel EXPRESSION it is on, which is the slot just written
-        |> ModelHelpers.syncArrayTextOfOpenSheet
 
 
 /// SavedSheetIsOutOfDate, worked out again. The draw block's messages do this; a change made to the
@@ -580,7 +577,6 @@ let restoreParamSlots (slots: ComponentSlotExpr) (model: Model) : Model =
         model
         |> set paramSlotsOfModel_ slots
         |> markSheetParamsChanged
-        |> ModelHelpers.syncArrayTextOfOpenSheet
 
 /// The components whose matching slot must be set whenever this one is.
 ///

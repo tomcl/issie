@@ -47,12 +47,24 @@ module Constants =
     /// that would land on one is drawn in it, and for the same reason: it cannot be dropped there.
     let ghostErrorColour = "Red"
 
-let menuItem styles label onClick =
+/// A catalogue item that opens a dialog rather than placing a component. A press released anywhere
+/// is the same as a click, because the items around it are dragged and users will drag this one too.
+///
+/// Capturing the pointer is all that takes: the browser then sends the click to this item wherever
+/// the release happens. The dialog still opens on the click, not on the release, so there is no
+/// later click left over to land on the dialog.
+let private dialogItem styles label onClick =
     Menu.Item.li
-        [ Menu.Item.IsActive false; Menu.Item.Props [ OnClick onClick; Style styles ] ]
+        [ Menu.Item.IsActive false
+          Menu.Item.Props [
+            // best effort, as in placementItem: without the capture a plain click still works
+            OnPointerDown (fun ev ->
+                try ev.currentTarget?setPointerCapture (ev.pointerId) |> ignore with _ -> ())
+            OnClick onClick
+            Style styles ] ]
         [ str label ]
 
-/// As menuItem, carrying an id so that a right-click on the row can be told from a right-click on
+/// An ordinary clickable row, carrying an id so that a right-click on the row can be told from a right-click on
 /// anything else. The id is what UpdateHelpers.getContextMenu matches on - it is handed the element
 /// under the pointer and nothing else, so a row that wants a context menu has to say what it is.
 let menuItemWithId elementId styles label onClick =
@@ -1987,7 +1999,7 @@ let viewDragGhost (model: Model) : ReactElement =
                     match overlapping with
                     | true -> placed |> Optic.set (SymbolT.appearance_ >-> SymbolT.colour_) Constants.ghostErrorColour
                     | false -> placed
-                SymbolView.drawComponent sym theme, sym.Component.W, sym.Component.H
+                SymbolView.drawComponent sym theme None, sym.Component.W, sym.Component.H
             | GhostBox name ->
                 // Only a library component whose sheet would not read gets here: everything else
                 // is carried as the symbol it will become. Drawn as a named box so that the
@@ -2115,11 +2127,15 @@ let viewCatalogue model dispatch =
                 div [Style [Padding "10px"; Color "grey"]]
                     [str $"No component matches '{model.CatalogueSearch.Trim()}'."]
 
+            /// An Input and an Output mean something else on an array component's sheet.
+            let ioTip onArraySheet otherwise =
+                if (openSheetArrayInfo model).IsSome then onArraySheet else otherwise
+
             let sections = [
                     group
                         "Input / Output"
-                        [ catTip1 "Input" (Input1 (1, None))  (fun _ -> dispatchAsFunc (createInputPopup "input" Input1)) "Input connection to current sheet: one or more bits"
-                          catTip1 "Output" (Output 1) (fun  _ -> dispatchAsFunc (createIOPopup true "output" Output)) "Output connection from current sheet: one or more bits"
+                        [ catTip1 "Input" (Input1 (1, None))  (fun _ -> dispatchAsFunc (createInputPopup "input" Input1)) (ioTip "An input shared by every copy." "Input connection to current sheet: one or more bits")
+                          catTip1 "Output" (Output 1) (fun  _ -> dispatchAsFunc (createIOPopup true "output" Output)) (ioTip "One output for each copy." "Output connection from current sheet: one or more bits")
                           catTip1 "Viewer" (Viewer 1) (fun  _ -> dispatchAsFunc (createIOPopup true "viewer" Viewer)) "Viewer to expose value in step simulation: works in subsheets. \
                                                                                                          Can also be used to terminate an unused output."
                           catTip1 "Constant" (Constant1 (1, 0I, "0")) (fun  _ -> dispatchAsFunc (createConstantPopup)) "Define a one or more bit constant value of specified width, \
@@ -2236,10 +2252,10 @@ let viewCatalogue model dispatch =
                              An ordinary Input goes to every copy, and an ordinary Output gives one \
                              port per copy.")
                         (List.concat [
-                            // "New array component" makes one rather than placing one, so it is not
+                            // "New array component sheet" makes one rather than placing one, so it is not
                             // something a search for a component should turn up.
                             (if searching then [] else
-                                [menuItem styles "New array component" (
+                                [dialogItem styles "New array component sheet" (
                                     fun _ -> dispatchAsFunc (fun model _ -> ArraySheetView.newArrayComponentPopup model dispatch)) ])
                             // Only on an array component: these four are legal nowhere else, and
                             // every other sheet would otherwise carry components its user can make
@@ -2250,22 +2266,14 @@ let viewCatalogue model dispatch =
                              | None -> []
                              | Some _ ->
                                 List.concat [
-                                    catTip1 "Bus out" (BusOut 1) (fun _ -> dispatchAsFunc (createIOPopup true "bus output" BusOut))
-                                        "Takes one value from each copy and joins them into a single bus, \
-                                         copy 0 in the least significant bits. The sheet gets one output \
-                                         of width (number of copies) x (this width)."
-                                    catTip1 "Array out" (MuxOut 1) (fun _ -> dispatchAsFunc (createIOPopup true "array output" MuxOut))
-                                        "Takes one value from each copy, to be selected between by the \
-                                         multiplexers declared in this sheet's array settings. It adds no \
-                                         port of its own: each multiplexer adds a select input and an output."
+                                    catTip1 "BusOut" (BusOut 1) (fun _ -> dispatchAsFunc (createIOPopup true "BusOut" BusOut))
+                                        "Joins one value from each copy into a single output bus."
+                                    catTip1 "MuxOut" (MuxOut 1) (fun _ -> dispatchAsFunc (createIOPopup true "MuxOut" MuxOut))
+                                        "Outputs the value from one copy, chosen by a select input."
                                     catTip1 "Join out" (JoinOut (1, 0)) (fun _ -> dispatchAsFunc (createJoinPopup "join out" JoinOut))
-                                        "Sends this copy's value to the copy whose Join in has the same \
-                                         name and the same channel number. Where no copy takes it - at \
-                                         the end of a chain - it becomes an output of this sheet."
+                                        "Sends a value to another copy's Join in. If unmatched, it is an output."
                                     catTip1 "Join in" (JoinIn (1, 0)) (fun _ -> dispatchAsFunc (createJoinPopup "join in" JoinIn))
-                                        "Takes this copy's value from the copy whose Join out has the \
-                                         same name and the same channel number. Where no copy sends it - \
-                                         at the start of a chain - it becomes an input of this sheet." ]) ])
+                                        "Receives a value from another copy's Join out. If unmatched, it is an input." ]) ])
 
                     groupWithTip
                         "Verilog"
@@ -2275,7 +2283,7 @@ let viewCatalogue model dispatch =
                             // "New Verilog Component" makes a component rather than placing one, so
                             // it is not something a search for a component should turn up.
                             (if searching then [] else
-                                [menuItem styles "New Verilog Component" (
+                                [dialogItem styles "New Verilog Component" (
                                     fun _ -> dispatchAsFunc(fun model _ -> createVerilogPopup model true None None NewVerilogFile dispatch)) ])
                             (makeVerilogList keep styles model dispatch))
 

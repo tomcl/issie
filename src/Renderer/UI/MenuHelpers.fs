@@ -946,17 +946,6 @@ let private loadStateIntoModel (finishUI:bool) (sheetLeft: string option) (compT
             //Load components
             Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.LoadComponents (ldcs,components ))))
 
-            // What an array component's symbols DRAW is not on the components just loaded: a join's
-            // channel is a parameter slot of the sheet and the loop variable is in its array
-            // settings. The sheet being opened is named rather than looked up as "the open one",
-            // which is changing around this. See SymbolUpdate.syncArrayText.
-            UpdateModel (fun m ->
-                ldcs
-                |> List.tryFind (fun lc -> lc.Name = name)
-                |> function
-                   | Some ldc -> ModelHelpers.syncArrayTextFor ldc m
-                   | None -> m)
-    
             Sheet (SheetT.Wire (BusWireT.LoadConnections connections))
 
             Sheet SheetT.FlushCommandStack // Discard all undo/redo.

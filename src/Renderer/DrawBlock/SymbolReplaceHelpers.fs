@@ -11,27 +11,6 @@ open Operators
 
 
 
-/// Helper function to change the number of bits expected in a port of each component type.
-/// A symbol whose width is worked out from the text it draws, redone after that text has changed.
-///
-/// Only the IO of an array component needs it: its legend says its own name, its channel and its
-/// width - "Join[3].(7:0)" - so changing any of those changes how wide the symbol has to be, and
-/// nothing else in Issie has a size that depends on a field the Properties pane can edit.
-/// The symbol resized to fit the legend its CURRENT type gives it.
-///
-/// Array IO carries its width in its legend rather than in a separate line of text, so changing a
-/// width changes how much text there is to fit and the symbol has to follow. Public so that a test
-/// can ask whether it does: the resize is invisible from the type alone, and a symbol whose text
-/// has outgrown it is exactly what nobody notices until they see it drawn.
-let resizedForLegend (symbol: Symbol) =
-    match symbol.Component.Type with
-    | BusOut _ | MuxOut _ | JoinOut _ | JoinIn _ ->
-        // the text it actually draws, which for a join is its channel EXPRESSION where it has one:
-        // a symbol sized for `Join[1]` is one that `Join[i+10]` runs straight out of
-        let _, _, h, w = Symbol.arrayIOProperties symbol.ArrayText symbol.Component.Type
-        { symbol with Component = { symbol.Component with H = h; W = w } }
-    | _ -> symbol
-
 /// The component type with a different bus width, for every component that has one.
 ///
 /// Pure, and separate from the symbol it is applied to, so that "does a width change reach this
@@ -77,7 +56,6 @@ let changeNumberOfBitsf (symModel:Model) (compId:ComponentId) (newBits : int) =
     let symbol = Map.find compId symModel.Symbols
     symbol
     |> set (component_ >-> type_) (withNumberOfBits newBits symbol.Component.Type)
-    |> resizedForLegend
 
 
 /// Helper function to change the number of bits expected in the LSB port of BusSelection and BusCompare
@@ -104,8 +82,7 @@ let changeJoinNum (symModel: Model) (compId: ComponentId) (newNum: int) =
         | JoinIn (w, _) -> JoinIn (w, newNum)
         | t -> failwithf $"changeJoinNum should only be called for a join, not {t}"
 
-    // the channel is IN the legend, so the symbol may need a different width for it
-    symbol |> set (component_ >-> type_) newcompotype |> resizedForLegend
+    symbol |> set (component_ >-> type_) newcompotype
 
 /// This function should be called for Input1 components only. Sets the default
 /// value to be used in simulations for an Input1 component if it is not driven.

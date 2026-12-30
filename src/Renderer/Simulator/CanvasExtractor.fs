@@ -246,7 +246,7 @@ let getOrderedCompLabels compType ((comps, _): CanvasState) =
 /// child sheet's canvas RESOLVED at that instance's bindings, and the sheet-description DSL builds
 /// a canvas before there is a sheet to hold it.
 ///
-/// A sheet whose array settings do not work out - a mux over an Array out that is not there, a
+/// A sheet whose array settings do not work out - joins that clash, a
 /// channel number that will not evaluate - still has ports, and still has to be drawn while it is
 /// being fixed. So the problems are dropped here and CanvasStateAnalyser is what reports them and
 /// refuses to simulate: see ArrayExpand's note about nothing there throwing.

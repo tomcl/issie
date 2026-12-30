@@ -261,25 +261,13 @@ let canvasArrayCopyStyle = Style [
     WhiteSpace WhiteSpaceOptions.Nowrap
 ]
 
-/// The control with what is wrong in that copy, if anything, under it. The margin on the right clears
-/// the canvas's scroll bar.
+/// Where the control sits. The margin on the right clears the canvas's scroll bar.
 let canvasArrayCopyColumnStyle = Style [
     Display DisplayOptions.Flex
     FlexDirection "column"
     AlignItems AlignItemsOptions.FlexEnd
     MarginTop "6px"
     MarginRight "26px"
-]
-
-let canvasArrayCopyProblemStyle = Style [
-    MarginTop "4px"
-    MaxWidth "360px"
-    Padding "3px 8px"
-    BorderRadius "4px"
-    FontSize "12px"
-    Color "#a11212"
-    BackgroundColor "rgba(255,236,236,0.94)"
-    Border "1px solid rgba(200,40,40,0.5)"
 ]
 
 let canvasArrayCopySelectStyle = Style [

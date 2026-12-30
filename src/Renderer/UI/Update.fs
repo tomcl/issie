@@ -1315,7 +1315,7 @@ let private scheduleAfterRender (oldModel: Model) (model: Model, cmd: Cmd<Msg>) 
 /// memory refresh that runs on every message. All of those pass through here.
 let update (msg : Msg) oldModel =
     updateUnpinned msg oldModel
-    |> map fst_ (ModelHelpers.pinIfReadOnly msg)
+    |> map fst_ (ModelHelpers.pinIfReadOnly msg >> ArrayCopyView.withCopyShown)
     |> scheduleAfterRender oldModel
     |> WaveSimTop.noteWaveScroll oldModel
     |> WaveSimTop.sidecarChecks

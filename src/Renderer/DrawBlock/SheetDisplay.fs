@@ -244,16 +244,20 @@ let displaySvgWithZoom
 /// out because of something outside the draw block - at present the waveform whose name the
 /// pointer is on. Derived by the caller on every render, never stored here; see
 /// DrawModelType.Highlighted.
+///
+/// `arrayPorts` is how the ports of an array component's sheet look in the copy being shown, and
+/// empty on every other sheet: see DrawModelType.ArrayPortDisplay.
 let view
         (model:Model)
         (headerHeight: float)
         (style: CSSProp list)
         (overlay: ReactElement list)
         (highlighted: Highlighted)
+        (arrayPorts: Map<ComponentId, ArrayPortDisplay>)
         (dispatch : Msg -> unit)
             : ReactElement =
     let wDispatch wMsg = dispatch (Wire wMsg)
-    let wireSvg = BusWire.view model.Wire highlighted wDispatch
+    let wireSvg = BusWire.view model.Wire highlighted arrayPorts wDispatch
 
     let wholeCanvas = $"{max 100.0 (100.0 / model.Zoom)}" + "%"
     let snapIndicatorLineX = snapIndicatorLineX model wholeCanvas

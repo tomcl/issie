@@ -756,6 +756,10 @@ non-negative". It is asked when a slot's box, a property's value or the number o
 
 Only components with a slot that uses the loop variable are checked more than once.
 
+The rule for all design-time errors: they are exact for one copy of each sheet, and for everything else as
+good as is easy without expanding the design. Every copy is checked where that is cheap, as here, and not
+where it is complex, as with wire widths.
+
 **An instance is checked at one value.** What a sheet is given in each place it is used is the
 simulator's to check, and the copies of an array are no different from any other instances in that.
 Where the array component is the open sheet, a value given to an instance on it is checked in the copy
@@ -768,17 +772,27 @@ of one array by those of another.
 
 A sheet's components hold the values of copy 0: that is what is saved, extracted for simulation and
 written back when a box is edited. The control at the top right of the canvas chooses the copy that is
-**drawn**. `Model.ArrayCopyToShow` holds the number, set to 0 whenever a sheet is opened, and
-`ArrayCopyView.sheetAsDrawn` derives the sheet to draw from the real one on every render: components
-whose slots use the loop variable resolved at that copy, instances resized, wire widths inferred again.
-Nothing else reads the result, except the value beside a properties box and an instance's list of ports.
+**drawn**. `Model.ArrayCopyToShow` holds the number, set to 0 whenever a sheet is opened.
+`SymbolT.Model.TypesInCopy` holds the types of the components that differ in that copy, and is empty at
+copy 0 and on every other sheet. Symbols are drawn at those types, passed as an optional prop, and wire
+widths are inferred at them. Nothing else reads them, except an instance's list of ports.
+
+`ArrayCopyView.withCopyShown` writes the types and the widths together, after every message, and does
+nothing when the types are what they were. So the widths are worked out when something changes and not on
+each render, and no edit has to know that it matters to the copy on screen.
+
+The sheet's ports are drawn as they are in that copy too. `ArrayCopyView.arrayPortsDrawn` gives each its
+name there (`SUM_2`; `C_2` for a join matched by another copy; and for a loose join `C_in_0` or
+`C_out_4`, the array component's own port), whether it is a loose join and so has the colour of an input
+or output, and its hover text. The draw block passes each symbol its own part as an optional prop, `None`
+on any other sheet, and React comparing props is what stops an unchanged symbol being drawn again. The
+text inside a symbol holds no number, as it could not say whether it was one copy's or the whole array's.
 
 Keep it that way. `ParameterView.paramBindingsOfModel` feeds what is *written* as well as what is
 shown, so putting the chosen copy into it would store copy 3's values on the sheet.
 
-A wire width that is wrong only in some other copy is not found by the checks above, which look at one
-component at a time. It is found by simulating, and by looking: that copy is drawn with its wires red
-and the reason under the control.
+A wire width that is wrong is reported, and its wires drawn red, for the copy being shown and no other,
+copy 0 included. In the rest it is found by simulating, or by looking at them.
 
 ### Values reach the sheet by recomputation, not by messages
 

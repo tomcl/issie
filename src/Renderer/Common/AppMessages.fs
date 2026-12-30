@@ -217,7 +217,7 @@ This is an advanced feature: you can ignore it in designs that do not need it.
     /// Before making the first array component in a project. As with the first property, this is
     /// the moment to say what the feature is for: until one exists nothing in the editor hints that
     /// array sheets are there, and it is a feature a design can perfectly well never use.
-    /// What the New array component dialog says before anything else: what it is about to make,
+    /// What the New array component sheet dialog says before anything else: what it is about to make,
     /// and the far simpler thing most people wanting "an array" actually want.
     ///
     /// Said FIRST and on its own, because somebody who wanted the simple thing should be able to
@@ -225,35 +225,47 @@ This is an advanced feature: you can ignore it in designs that do not need it.
     /// wires as they are; an array component is a sheet whose hardware is n copies of itself, which
     /// is more to learn and is only worth it when the copies have to join up.
     let arrayComponentIsAdvanced = """
-This dialog makes an **array component**: a component made from an array of copies of all the logic you write on a sheet.
+This dialog makes an **array component sheet**: a design sheet on which you draw one copy of some logic.
+The **array component** it defines is an array of copies of that logic.
 
 It is an advanced feature. The simpler way to make an array is to copy a group of components and
 wires and paste an array of them onto a sheet - **Edit > Paste array...**
 """
 
     let usingArraySheets = """
-An **array component** is a sheet whose hardware is several copies of what is drawn on it - one per
-value of a loop variable that counts from 0. Draw one bit of an adder and get an adder of any width;
+An **array component sheet** defines an **array component** with the same name. You draw one copy on the
+sheet, and the component's hardware is several copies of what is drawn - one per value of a loop variable. Draw one bit of an adder and get an adder of any width;
 draw one register and get an array of registers making a register file.
 
-An array component is defined by one design sheet which is where you draw one copy. The Properties pane says how many
-copies, and its loop variable counts 0 to one less than that. You can use the loop variable in component properties
-to configure behaviour.
+The sheet's Properties pane says how many copies there are, and the loop variable counts from 0 to one less than that.
+You can use the loop variable in the properties of components on the sheet to make copies differ.
 
-While such a sheet is open, four more components appear under **Array components** in the
+While an array component sheet is open, four more components appear under **Array components** in the
 Catalogue. They say how each copy joins with other copies, or with the array component's own
 ports:
 
-- **JoinOut** and **JoinIn** pass a value from one copy to another. Each *Join* has a label, and a channel number. Both must match to connect.
+- **Join out** and **Join in** pass a value from one copy to another. Each *Join* has a label, and a channel number. Both must match to connect.
 For example,
-to make an adder carry chain, where *i* is the loop variable, a *JoinOut* of the i-th copy is labelled "Carry" and numbered i+1,
-and a **JoinIn** of the i-th copy is labelled "Carry" and numbered i.
+to make an adder carry chain, where *i* is the loop variable, a *Join out* of the i-th copy is labelled "Carry" and numbered i+1,
+and a *Join in* of the i-th copy is labelled "Carry" and numbered i.
 - **BusOut** makes an output port from each copy's value joined into a single bus in loop variable order.
 - **MuxOut** takes one value from each copy as inputs to a MUX which selects one. A *MuxOut* will expose the MUX select input and output
 so that the design can choose which copy's value to read. 
 - **Input** port goes to every copy.
 - **Output** generates one port per copy, numbered by the loop variable.
 - To make a **DEMUX** (inverse of MuxOut) use a bus comparator with comparison constant the loop variable.
+"""
+
+    /// Before opening the array multiplier demo, from Open demo project.
+    let arrayDemo = """
+This demo uses the experimental and complex **array component** feature, which allows an array of
+hardware to be written by defining a single copy.
+
+- Array outputs can be parallel, joined into a single bus, or multiplexed.
+- Array copies can be joined to the next copy, as in an adder carry chain.
+
+Report any bugs as an Issie issue at
+[github.com/tomcl/ISSIE/issues](https://github.com/tomcl/ISSIE/issues).
 """
 
     /// Before duplicating a sheet. Duplication is usually the wrong tool: what people want is

@@ -150,13 +150,43 @@ let calculateBusWidths model =
                 Symbol = {model.Symbol with Symbols = symbolsWithWidths}
             }
                     
-        let canvasState = (SymbolUpdate.extractComponents model.Symbol, extractConnections model)
+        // the widths are those of the copy of an array component being shown
+        let comps =
+            SymbolUpdate.extractComponents model.Symbol
+            |> List.map (fun comp ->
+                match Map.tryFind comp.Id model.Symbol.TypesInCopy with
+                | Some compType -> {comp with Type = compType}
+                | None -> comp)
+        let canvasState = (comps, extractConnections model)
 
         match BusWidthInferer.inferConnectionsWidth canvasState with
         | Ok connWidths ->
             processConWidths connWidths, None
         | Error e ->
             { model with Notifications = Some e.Msg }, Some (ErrorWires e.ConnectionsAffected)
+
+/// Record these wires as in error and colour them red, putting back those that no longer are.
+let paintErrorWires (connectionIds: ConnectionId list) (model: Model) : Model =
+    // (what if they are supposed to be something else?? Colors carry too much state!)
+    let newWires =
+        model.Wires
+        |> Map.map (fun id wire ->
+            if List.contains id connectionIds then
+                {wire with Color = HighLightColor.Red}
+            elif List.contains id model.ErrorWires then
+                {wire with Color = HighLightColor.DarkSlateGrey}
+            else wire)
+    { model with Wires = newWires ; ErrorWires = connectionIds }
+
+/// The sheet with these as the types its components have in the copy being shown, and its widths, and
+/// what is wrong with them, worked out for that copy. The same object where they are already.
+let withTypesInCopy (types: Map<ComponentId, ComponentType>) (model: Model) : Model =
+    match types = model.Symbol.TypesInCopy with
+    | true -> model
+    | false ->
+        match calculateBusWidths {model with Symbol = {model.Symbol with TypesInCopy = types}} with
+        | model', Some (ErrorWires bad) -> paintErrorWires bad model'
+        | model', _ -> model'
 
 
 /// Handles messages
@@ -225,21 +255,7 @@ let update (msg : Msg) (issieModel : ModelType.Model) : ModelType.Model*Cmd<Mode
         {issieModel with Sheet={issieModel.Sheet with Wire={ model with CopiedWires = copiedWires }}} |> withNoMsg
 
     | ErrorWires (connectionIds : list<ConnectionId>) ->
-        // record these wires in model.ErrorWires and highlight them as red.
-        // reset the wires that were remobed from model.ErrorWires dark grey 
-        // (what if they are supposed to be something else?? Colors carry too muhc state!)
-        let newWires =
-            model.Wires
-            |> Map.map
-                (fun id wire ->
-                    if List.contains id connectionIds then
-                        {wire with Color = HighLightColor.Red}
-                    else if List.contains id model.ErrorWires then
-                        {wire with Color = HighLightColor.DarkSlateGrey}
-                    else wire
-                )
-
-        {issieModel with Sheet={ issieModel.Sheet with Wire={ model with Wires = newWires ; ErrorWires = connectionIds }}} |> withNoMsg
+        toIssieModel (paintErrorWires connectionIds model) |> withNoMsg
 
     | SelectWires (connectionIds : list<ConnectionId>) -> 
         // selects all wires in connectionIds, and also deselects all other wires

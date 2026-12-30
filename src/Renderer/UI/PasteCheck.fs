@@ -308,5 +308,3 @@ let copyParamSlotsToPastedComponents (pairs: (ComponentId * ComponentId) list) (
         | _ -> symbols
     withSlots
     |> map modelToSymbols (fun symbols -> List.fold fixBindings symbols pairs)
-    // a join draws the channel expression it is on, which is one of the slots just copied
-    |> ModelHelpers.syncArrayTextOfOpenSheet

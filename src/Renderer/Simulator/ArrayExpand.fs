@@ -107,11 +107,13 @@ let private joinWidthAndNum (comp: Component) =
 /// slot, evaluated with the loop variable set to this copy - not the integer on the component,
 /// which is only what the sheet is drawn at. The loop variable is the only name in scope, which is
 /// what makes the answer a fact about the sheet rather than about whoever instantiated it.
-let private channelOf (info: ArrayInfo) (slots: ComponentSlotExpr) (comp: Component) (copy: int) =
+///
+/// Given the join it answers for any copy, having found the expression once: it is asked of every one.
+let private channelOf (info: ArrayInfo) (slots: ComponentSlotExpr) (comp: Component) : int -> Result<int, string> =
     let _, stored = joinWidthAndNum comp
     match tryFindSlot {CompId = comp.Id; CompSlot = JoinNum} slots with
-    | None -> Ok stored
-    | Some exprSpec ->
+    | None -> fun _ -> Ok stored
+    | Some exprSpec -> fun copy ->
         let bindings = Map [info.LoopParam, PInt (bigint copy)]
         match evaluateParamExpression bindings exprSpec.Expression with
         | Ok value ->
@@ -137,15 +139,40 @@ let private channelOf (info: ArrayInfo) (slots: ComponentSlotExpr) (comp: Compon
                 let named = String.concat ", " names
                 Error $"names {named}; only the loop variable '{loop}' may be used"
 
+/// The channel one join is on in one copy, and the copies in which a join facing the other way, with
+/// the same label, is on it too: none, where the join is loose in this copy.
+///
+/// The rule joinsOf applies to the whole array, asked of one end of it. It is what drawing one copy
+/// of the sheet needs, and is asked on every render, so it does not work out the wiring of the rest.
+let joinInCopy (info: ArrayInfo) (slots: ComponentSlotExpr) (joins: Component list) (copy: int) (comp: Component) =
+    let channelIn (comp: Component) : int -> int =
+        let channel = channelOf info slots comp
+        fun copy -> channel copy |> Result.defaultValue (snd (joinWidthAndNum comp))
+    let faces (other: Component) =
+        match comp.Type, other.Type with
+        | JoinIn _, JoinOut _ | JoinOut _, JoinIn _ -> other.Label = comp.Label
+        | _ -> false
+    let num = channelIn comp copy
+    let meeting =
+        joins
+        |> List.filter faces
+        |> List.collect (fun other ->
+            let channel = channelIn other
+            [ 0 .. copiesOfArray info - 1 ] |> List.filter (fun otherCopy -> channel otherCopy = num))
+        |> List.distinct
+        |> List.sort
+    num, meeting
+
 /// Every end of every join, copy by copy, with whatever could not be worked out reported and the
 /// number the sheet is drawn at used in its place.
 let private endsOf (info: ArrayInfo) (slots: ComponentSlotExpr) (canvas: CanvasState) (isOut: bool) =
     let side = if isOut then "Join out" else "Join in"
     ((([]: JoinEnd list), ([]: ArrayProblem list)), joinComps isOut canvas)
     ||> List.fold (fun (ends, problems) comp ->
+        let channel = channelOf info slots comp
         (((ends, problems)), [0 .. copiesOfArray info - 1])
         ||> List.fold (fun (ends, problems) copy ->
-            match channelOf info slots comp copy with
+            match channel copy with
             | Ok num ->
                 {Comp = comp; Copy = copy; Num = num} :: ends, problems
             | Error msg ->

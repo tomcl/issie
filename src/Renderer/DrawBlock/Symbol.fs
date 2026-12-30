@@ -41,9 +41,8 @@ module Constants =
 
     /// Font size for the legend of an array component's IO.
     ///
-    /// Smaller and lighter than any other legend, and on one line: these say a name, a channel and
-    /// a bit range - "Join[3] (15:0)" - where an ordinary legend is a word. Set here rather than at
-    /// either use because getComponentProperties sizes the symbol with this style and SymbolView
+    /// Smaller and lighter than any other legend, to go on one line of a low symbol. Set here rather
+    /// than at either use because getComponentProperties sizes the symbol with this style and SymbolView
     /// draws with it, and a symbol sized against a different font is one the text runs out of.
     let arrayLegendFontSizeInPixels: float = 11
 
@@ -191,14 +190,15 @@ let getSymbolColour compType clocked (theme:ThemeType) =
             -> "lightblue"  //for clocked components
         |Input _ |Input1 (_,_) |Output _ |Viewer _ |Constant _ |Constant1 _
             -> "#E8D0A9"  //dark orange: for IO
-        // The IO of an array component gets a colour of its own rather than the IO orange. It is
-        // IO, but it is IO that only works on one kind of sheet and means something different from
-        // the port beside it - a BusOut is n ports wide where the Output next to it is n ports -
-        // so the eye should not be told they are the same thing. Violet is the one pastel not
+        // each is an output of the array component, like the Output beside it
+        |BusOut _ |MuxOut _
+            -> "#E8D0A9"
+        // A join is a wire between two copies, so it is not the colour of IO. One that no copy
+        // matches IS an input or output, and SymbolView draws it as one. Violet is the one pastel not
         // already spoken for: orange is IO, blue is clocked, yellow is combinational, grey is a
         // wire shape, and green is what a symbol turns while its ports are being dragged.
-        |BusOut _ |MuxOut _ |JoinOut _ |JoinIn _
-            -> "#DCCAE8"  //violet: for the IO of an array component
+        |JoinOut _ |JoinIn _
+            -> "#DCCAE8"  //violet: for the joins of an array component
         | SplitWire _ | MergeWires | NotConnected ->
             "rgb(120,120,120)"
         | MergeN _| SplitN _ ->
@@ -291,29 +291,22 @@ let busTitleAndBits (t:string) (n:int) : string =
         $"{t}.(width {n})"
 
 
-/// The legend of an array component's IO: what the copies do with the value, and its width.
-///
-/// One line, unlike busTitleAndBits, which puts the width on a second line by way of a "." that
-/// addLegendText splits on. Two lines were what stopped these resizing with their width - the
-/// symbol is sized by its widest LINE, which was always the first, so the bit range never reached
-/// it - and there is room for one line because the symbol is as long as it needs to be.
-let arrayLegend (t: string) (n: int) : string =
-    if n <= 1 then t else $"{t} ({n-1}:0)"
-
 /// The style an array component's legend is drawn in. Lighter and smaller than every other
-/// legend, because these say a name, a channel and a bit range where an ordinary legend says one
-/// word. Written down once because getComponentProperties SIZES the symbol with it and SymbolView
+/// legend, because these are words on a symbol one grid square high. Written down once because
+/// getComponentProperties SIZES the symbol with it and SymbolView
 /// DRAWS with it: a symbol sized against a different font is one the text runs out of.
 let arrayLegendStyle =
     {Constants.componentLabelStyle with
         FontSize = $"%%.0f{Constants.arrayLegendFontSizeInPixels}px"
         FontWeight = "normal"}
 
-/// The widest legend a join is expected to have. Joins are sized to fit at least this, so that
-/// changing a width moves the symbol only where the text really is longer than a common case -
-/// a symbol that resizes under every keystroke in the properties box is a symbol that jumps
-/// about while being read.
-let widestExpectedJoinLegend = arrayLegend "Join[3]" 16
+/// What the symbols of an array component's IO are sized to hold: longer than any of their legends.
+/// They were sized for this text when a join's legend held its channel and width, and keeping it
+/// keeps the ports of every sheet already drawn where its wires expect them.
+let arrayIOSizingText = "Join[3] (15:0)"
+
+/// What a join says when another copy is at its other end, so that it is a port of nothing.
+let internalJoinLegend = "Internal Join"
 
 let nBitsGateTitle (gateType:string) (n:int) : string =
     match n with
@@ -394,11 +387,7 @@ let getGateNComponentLegend numInputs gType =
 
 
 // Text to be put inside different Symbols depending on their ComponentType
-/// `arrayText` is what an ARRAY COMPONENT's symbol draws in place of a number - see
-/// SymbolT.Symbol.ArrayText. A join uses it for its channel, so a carry chain reads `Join[i+1]`
-/// against `Join[i]` rather than showing what those expressions come to in copy 0. None everywhere
-/// else, and on a join whose channel is a plain number, which draws that number as it always did.
-let getComponentLegend (arrayText: string option) (componentType:ComponentType) (rotation:Rotation) =
+let getComponentLegend (componentType:ComponentType) (rotation:Rotation) =
     match componentType with
     | GateN (gateType, numInputs) -> getGateComponentLegend gateType
     | Not -> "1"
@@ -434,15 +423,14 @@ let getComponentLegend (arrayText: string option) (componentType:ComponentType) 
     // beside it at one of four hand-placed offsets.
     | NbitSpreader 1 -> "Spread"
     | NbitSpreader n -> $"Spread.1→{n}"
-    // The IO of an array component. The label already names it, so the legend says what the copies
-    // do with the value - the whole of what distinguishes these from an Output - and the width,
-    // which is drawn separately for an Input or an Output but sat on top of the name here.
-    | BusOut w -> arrayLegend "BusOut" w
-    | MuxOut w -> arrayLegend "MuxOut" w
-    // A join says its CHANNEL, which is what decides where it goes; the direction is already in
-    // which side the port is on, so saying it as well made the legend longer for nothing.
-    | JoinOut (w, n) | JoinIn (w, n) ->
-        arrayLegend $"Join[{arrayText |> Option.defaultValue (string n)}]" w
+    // The IO of an array component says what it is and nothing else. A number here would have to be
+    // either this copy's or the whole array's - a BusOut is one width in each and another in all -
+    // and nothing on the symbol could say which. A join drawn on its sheet says Internal Join
+    // instead where another copy matches it: see ArrayPortDisplay.
+    | BusOut _ -> "BusOut"
+    | MuxOut _ -> "MuxOut"
+    | JoinOut _ -> "Join out"
+    | JoinIn _ -> "Join in"
     | _ -> ""
 
 
@@ -642,30 +630,12 @@ let autoScaleHAndW (sym:Symbol) : Symbol =
         |> calcLabelBoundingBox
 
 /// return (num inputs, num outputs, height, width)
-/// The port counts and size of one of an ARRAY COMPONENT's IO symbols, sized to the legend it will
-/// actually draw.
-///
-/// Its own function because the legend can hold a channel EXPRESSION - `Join[i+10]` where the
-/// component type alone says `Join[1]` - and only a symbol knows that text. getComponentProperties
-/// sizes from the type and so passes None; SymbolReplaceHelpers.resizedForLegend has the symbol and
-/// passes what it draws, which is what keeps the text inside the shape.
-let arrayIOProperties (arrayText: string option) (compType: ComponentType) =
+/// The port counts and size of one of an ARRAY COMPONENT's IO symbols: one size for all of them,
+/// whatever they carry, since nothing they say varies with it.
+let arrayIOProperties (compType: ComponentType) =
     let gS = Constants.gridSize |> float
-    // Sized to the text it will hold, measured in the style SymbolView actually draws it in
-    // (arrayLegendStyle) - measuring some other style is how the text came to run past the symbol.
-    // The legend is one line by construction, so the whole string is what must fit.
-    //
-    // The floor is the width of the widest legend a join is EXPECTED to have, so that the common
-    // widths all give one size and only an unusually long one moves the symbol. A symbol that
-    // changed size under every keystroke in the properties box would jump about while being read.
-    let textWidth (str: string) = DrawHelpers.getTextWidthInPixels arrayLegendStyle str
     // the chevron is the last fifth of the width and carries no text
-    let widthFor (str: string) = (textWidth str + 14.) / 0.8
-    let w =
-        List.max
-            [ 3. * gS
-              widthFor widestExpectedJoinLegend
-              widthFor (getComponentLegend arrayText compType Degree0) ]
+    let w = max (3. * gS) ((DrawHelpers.getTextWidthInPixels arrayLegendStyle arrayIOSizingText + 14.) / 0.8)
     match compType with
     | JoinIn _ -> ( 0 , 1, gS , w)
     | _ -> ( 1 , 0, gS , w)
@@ -697,11 +667,10 @@ let getComponentProperties (compType:ComponentType) (label: string)=
     // and so are shaped like an Output; a JoinIn supplies one and is shaped like an Input.
     //
     // Wide enough for the legend to sit on ONE line, measured rather than guessed: these say what
-    // they are - "BusOut", "JoinOut[12]" - where an Input's legend is its width alone, and a join's
-    // channel number has to be readable to see which end joins which. The chevron on the pointed
+    // they are, where an Input's legend is its width alone. The chevron on the pointed
     // end is a fifth of the width and carries no text, so the measured width is divided by 0.8 to
     // leave the text the part of the symbol it can actually use.
-    | BusOut _ | MuxOut _ | JoinOut _ | JoinIn _ -> arrayIOProperties None compType
+    | BusOut _ | MuxOut _ | JoinOut _ | JoinIn _ -> arrayIOProperties compType
     // Never drawn: these are made by expanding an array design sheet and exist only inside a
     // simulation. Sized as a MergeN and a Mux would be, so that anything which does reach for a
     // size gets a sane one rather than a raise.
@@ -817,9 +786,6 @@ let createNewSymbol (ldcs: LoadedComponent list) (pos: XYPos) (comptype: Compone
       Id = id
       Component = comp
       Moving = false
-      // filled in by SymbolUpdate.syncArrayText once the sheet's slots are known: a component is
-      // created before the parameter slot that gives its channel number exists
-      ArrayText = None
       PortMaps = initPortOrientation comp
       STransform = transform
       ReversedInputPorts = Some false

@@ -237,12 +237,12 @@ let private sheetKindLegend (model: Model) =
 /// A drop-down rather than a number box: it can only hold a copy there is, a long list scrolls, and
 /// typing a number while it has the focus goes to that copy. Its entries are bare numbers for that
 /// reason - the browser matches what is typed against the start of an entry.
-let private arrayCopyControl (model: Model) (problem: string option) (dispatch: Msg -> unit) =
+let private arrayCopyControl (model: Model) (dispatch: Msg -> unit) =
     match ModelHelpers.arrayCopyShown model with
     | None -> null
     | Some (info, copy) ->
         let (ParameterTypes.ParamName loop) = info.LoopParam
-        let control =
+        div [ canvasArrayCopyColumnStyle ] [
             div [
                 HTMLAttr.Id "ArrayCopyControl"
                 canvasArrayCopyStyle
@@ -259,18 +259,13 @@ let private arrayCopyControl (model: Model) (problem: string option) (dispatch: 
                         | _ -> ())
                 ] (List.init (copiesOfArray info) (fun n -> option [ Key (string n); Value (string n) ] [ str (string n) ]))
             ]
-        div [ canvasArrayCopyColumnStyle ] [
-            control
-            match problem with
-            | None -> ()
-            | Some message -> div [ canvasArrayCopyProblemStyle ] [ str $"In copy {copy}: {message}" ]
         ]
 
 /// Everything laid over the top of the canvas that describes the sheet below it, stacked in the
 /// one container so that the legend does not have to know how tall the banner is - or whether
 /// there is one.
-let viewCanvasTopOverlay (model: Model) (copyProblem: string option) (dispatch: Msg -> unit) =
-    let corners = div [ canvasTopCornersStyle ] [ sheetKindLegend model; arrayCopyControl model copyProblem dispatch ]
+let viewCanvasTopOverlay (model: Model) (dispatch: Msg -> unit) =
+    let corners = div [ canvasTopCornersStyle ] [ sheetKindLegend model; arrayCopyControl model dispatch ]
     div [ canvasTopOverlayStyle model ] (readOnlyBanner model @ [ corners ])
 
 //------------------Buttons overlaid on Draw2D Diagram----------------------------------//
@@ -779,8 +774,6 @@ let displayView model dispatch =
             // them: the drag starts over the catalogue and ends over the canvas.
             CatalogueView.viewDragGhost model
 
-            let sheetDrawn, copyProblem = ArrayCopyView.sheetAsDrawn model
-
             /// Which pane the keyboard follows, changed only by clicking in one.
             let claimKeyFocus pane =
                 if model.KeyFocusPane <> pane then
@@ -790,8 +783,9 @@ let displayView model dispatch =
                 div [
                     OnMouseDown (fun _ -> claimKeyFocus LeftPane)
                 ] [
-                    SheetDisplay.view sheetDrawn headerHeight (canvasVisibleStyleList model)
-                        (Probe.view model) (WaveSimWaveforms.hoveredHighlight model) sheetDispatch
+                    SheetDisplay.view model.Sheet headerHeight (canvasVisibleStyleList model)
+                        (Probe.view model) (WaveSimWaveforms.hoveredHighlight model)
+                        (ArrayCopyView.arrayPortsDrawn model) sheetDispatch
                 ]
 
             Notifications.viewNotifications model dispatch
@@ -807,7 +801,7 @@ let displayView model dispatch =
                 TopMenuView.viewTopMenu model dispatch
 
                 // says what kind of sheet is below, and whether it can be changed
-                viewCanvasTopOverlay model copyProblem dispatch
+                viewCanvasTopOverlay model dispatch
 
                 // editing buttons overlaid bottom-left on canvas
                 viewOnDiagramButtons model dispatch

@@ -223,9 +223,17 @@ let rotatePoints (points) (centre:XYPos) (transform:STransform) =
 
 /// Draw symbol (and its label) using theme for colors, returning a list of React components 
 /// implementing all of the text and shapes needed.
-let drawComponent (symbol:Symbol) (theme:ThemeType) =
+/// `arrayPort` is what a port on an array component's sheet looks like in the copy being shown, and
+/// None for everything else: see DrawModelType.ArrayPortDisplay.
+let drawComponent (symbol:Symbol) (theme:ThemeType) (arrayPort: ArrayPortDisplay option) =
     let appear = symbol.Appearance
-    let colour = appear.Colour
+    // A join that is an input or an output of the array component has the colour of one - unless it
+    // is drawn in some other colour than its own, because it is selected or in error, say.
+    let colour =
+        match arrayPort with
+        | Some {IsLooseJoin = true} when appear.Colour = getSymbolColour symbol.Component.Type false theme ->
+            getSymbolColour (Output 1) false theme
+        | _ -> appear.Colour
     let showPorts = appear.ShowPorts
     // let showOutputPorts = appear.ShowOutputPorts
     let showCorners = appear.ShowCorners /// HLP23 AUTHOR: BRYAN TAN
@@ -463,8 +471,7 @@ let drawComponent (symbol:Symbol) (theme:ThemeType) =
         | Input x
         | Input1 (x, _) | Output x ->
             (addText {X = w/2.; Y = h/2.7} (busTitleAndBits "" x) "middle" "normal" "12px")
-        // The IO of an array component says its width in its LEGEND, because it has a name to show
-        // as well. Drawn here too, the two texts sat one on top of the other.
+        // The IO of an array component draws no width: see getComponentLegend.
         | BusOut _ | MuxOut _ | JoinOut _ | JoinIn _ -> []
         | Viewer (x) -> 
             (addText {X = w/2.; Y = h/2.7 - 1.25} (busTitleAndBits "" x) "middle" "normal" "9px")
@@ -483,22 +490,17 @@ let drawComponent (symbol:Symbol) (theme:ThemeType) =
     /// to deal with the label
     let addComponentLabel (comp: Component) transform colour = 
         let style = Constants.componentLabelStyle 
-        let box = symbol.LabelBoundingBox
+        let shownLabel = arrayPort |> Option.map (fun port -> port.ShownLabel) |> Option.defaultValue comp.Label
+        // the box places the text, so a name longer than the component's own needs its own box
+        let box =
+            if shownLabel = comp.Label then symbol.LabelBoundingBox
+            else (calcLabelBoundingBox {symbol with Component = {comp with Label = shownLabel}}).LabelBoundingBox
         let margin = 
             match comp.Type with
             | BusSelection _ | IOLabel -> Constants.thinComponentLabelOffsetDistance
             | _ -> Constants.componentLabelOffsetDistance
 
         let pos = box.TopLeft - symbol.Pos + {X=margin;Y=margin} + Constants.labelCorrection
-        // On an ARRAY COMPONENT an Output is one port PER COPY - a sheet with an Output SUM gets
-        // ports SUM_0 .. SUM_n - so the one drawn is copy i's, and its label says so. Drawn only:
-        // the component's label is still SUM, which is what the ports are named from and what the
-        // properties pane edits. Every other component draws its label as it is, an Input included
-        // - one Input goes to every copy, so there is no copy for it to belong to.
-        let shownLabel =
-            match comp.Type, symbol.ArrayText with
-            | Output _, Some loop -> $"{comp.Label}.{loop}"
-            | _ -> comp.Label
         let text = addStyledText pos {style with DominantBaseline="hanging"}  shownLabel
         match Constants.testShowLabelBoundingBoxes, colour with
         | false, "lightgreen" when comp.Label <> "" ->
@@ -599,7 +601,9 @@ let drawComponent (symbol:Symbol) (theme:ThemeType) =
     |> List.append (drawCorners showCorners symbol) // HLP23 AUTHOR: BRYAN TAN
     |> List.append (addLegendText 
                         (legendOffset w h symbol) 
-                        (getComponentLegend symbol.ArrayText comp.Type transform.Rotation) 
+                        (arrayPort
+                         |> Option.bind (fun port -> port.Legend)
+                         |> Option.defaultValue (getComponentLegend comp.Type transform.Rotation))
                         "middle" 
                         (legendFontWeight comp.Type) 
                         ($"{legendFontSize comp.Type}px"))
@@ -615,6 +619,9 @@ let drawComponent (symbol:Symbol) (theme:ThemeType) =
 type private RenderSymbolProps =
     {
         Symbol : Symbol 
+        ArrayPort : ArrayPortDisplay option
+        /// the component's type in the copy of an array component being shown, where it is not Symbol's
+        TypeInCopy : ComponentType option
         Dispatch : Dispatch<Msg>
         key: string
         Theme: ThemeType
@@ -626,11 +633,20 @@ let private renderSymbol =
     
     FunctionComponent.Of(
         fun (props : RenderSymbolProps) ->
-            let symbol = props.Symbol
+            let symbol =
+                match props.TypeInCopy with
+                | Some compType -> Optic.set (component_ >-> type_) compType props.Symbol
+                | None -> props.Symbol
             let ({X=fX; Y=fY}:XYPos) = symbol.Pos
             let appear = symbol.Appearance
             g ([ Style [ Transform(sprintf $"translate({fX}px, {fY}px)") ] ]) 
-                (drawComponent props.Symbol props.Theme)
+                [
+                    // an SVG title is what the browser shows when the pointer rests on the group
+                    match props.ArrayPort with
+                    | Some port -> Fable.React.Standard.title [] [ str port.Hover ]
+                    | None -> ()
+                    yield! drawComponent symbol props.Theme props.ArrayPort
+                ]
             
         , "Symbol"
         , equalsButFunctions
@@ -641,7 +657,13 @@ let private renderSymbol =
 /// DrawModelType.Highlighted. The colour is applied to the symbol VALUE the renderer is given, not
 /// to the model: the props are what React memoises on, so a symbol whose highlight changes redraws
 /// and one whose does not is left alone, exactly as for any other change to it.
-let view (model : Model) (highlighted: Set<ComponentId>) (dispatch : Msg -> unit) =
+///
+/// `arrayPorts` is a prop for the same reason, and is empty except on an array component's sheet.
+let view
+        (model : Model)
+        (highlighted: Set<ComponentId>)
+        (arrayPorts: Map<ComponentId, ArrayPortDisplay>)
+        (dispatch : Msg -> unit) =
     /// View function for symbol layer of SVG
     let toListOfNotMovingAndMoving map =
         let listNotMoving = 
@@ -663,6 +685,8 @@ let view (model : Model) (highlighted: Set<ComponentId>) (dispatch : Msg -> unit
                     if Set.contains symbol.Id highlighted then
                         Optic.set (appearance_ >-> colour_) Highlighted.compColour symbol
                     else symbol
+                ArrayPort = Map.tryFind symbol.Id arrayPorts
+                TypeInCopy = Map.tryFind symbol.Id model.TypesInCopy
                 Dispatch = dispatch
                 key = string id
                 Theme = model.Theme
@@ -677,5 +701,6 @@ let init () =
         Symbols = Map.empty; CopiedSymbols = Map.empty
         Ports = Map.empty ; InputPortsConnected= Set.empty
         OutputPortsConnected = Map.empty; Theme = Colourful
+        TypesInCopy = Map.empty
         HintPane = None
     }, Cmd.none

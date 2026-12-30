@@ -1742,7 +1742,7 @@
                 <p>
                   <a id="drawComponent">
                     <a href="#drawComponent">
-                      <code><span>drawComponent&#32;<span>symbol&#32;theme</span></span></code>
+                      <code><span>drawComponent&#32;<span>symbol&#32;theme&#32;arrayPort</span></span></code>
                     </a>
                   </a>
                 </p>
@@ -1750,7 +1750,7 @@
               <div class="fsdocs-tip" id="2857">
                 <div class="member-tooltip">
                   Full Usage: 
-                  <code><span>drawComponent&#32;<span>symbol&#32;theme</span></span></code>
+                  <code><span>drawComponent&#32;<span>symbol&#32;theme&#32;arrayPort</span></span></code>
                   <br/>
                   <br/>
                   Parameters: 
@@ -1769,6 +1769,14 @@
                       </b>
                       :
                       <code><a href="/issie/reference/drawmodeltype-symbolt-themetype.html">ThemeType</a></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        arrayPort
+                      </b>
+                      :
+                      <code><span><a href="/issie/reference/drawmodeltype-arrayportdisplay.html">ArrayPortDisplay</a>&#32;option</span></code>
                     </span>
                     <br/>
                   </ul>
@@ -1792,12 +1800,14 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:SymbolView.drawComponent\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/SymbolView.fs#L226-226" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/SymbolView.fs#L228-228" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
                      Draw symbol (and its label) using theme for colors, returning a list of React components 
  implementing all of the text and shapes needed.
+ `arrayPort` is what a port on an array component's sheet looks like in the copy being shown, and
+ None for everything else: see DrawModelType.ArrayPortDisplay.
                   </p>
                 </div>
               </summary>
@@ -1816,6 +1826,14 @@
                   </span>
                   :
                   <code><a href="/issie/reference/drawmodeltype-symbolt-themetype.html">ThemeType</a></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    arrayPort
+                  </span>
+                  :
+                  <code><span><a href="/issie/reference/drawmodeltype-arrayportdisplay.html">ArrayPortDisplay</a>&#32;option</span></code>
                 </dt>
                 <dd class="fsdocs-param-docs"></dd>
               </dl>
@@ -2325,7 +2343,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:SymbolView.init``1\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/SymbolView.fs#L675-675" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/SymbolView.fs#L699-699" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -2536,7 +2554,7 @@
                 <p>
                   <a id="view">
                     <a href="#view">
-                      <code><span>view&#32;<span>model&#32;highlighted&#32;dispatch</span></span></code>
+                      <code><span>view&#32;<span>model&#32;highlighted&#32;arrayPorts&#32;dispatch</span></span></code>
                     </a>
                   </a>
                 </p>
@@ -2544,7 +2562,7 @@
               <div class="fsdocs-tip" id="2865">
                 <div class="member-tooltip">
                   Full Usage: 
-                  <code><span>view&#32;<span>model&#32;highlighted&#32;dispatch</span></span></code>
+                  <code><span>view&#32;<span>model&#32;highlighted&#32;arrayPorts&#32;dispatch</span></span></code>
                   <br/>
                   <br/>
                   Parameters: 
@@ -2563,6 +2581,14 @@
                       </b>
                       :
                       <code><span><a href="https://fsharp.github.io/fsharp-core-docs/reference/fsharp-collections-fsharpset-1">Set</a>&lt;<a href="/issie/reference/ids-componentid.html">ComponentId</a>&gt;</span></code>
+                    </span>
+                    <br/>
+                    <span>
+                      <b>
+                        arrayPorts
+                      </b>
+                      :
+                      <code><span><a href="https://fsharp.github.io/fsharp-core-docs/reference/fsharp-collections-fsharpmap-2">Map</a>&lt;<span><a href="/issie/reference/ids-componentid.html">ComponentId</a>,&#32;<a href="/issie/reference/drawmodeltype-arrayportdisplay.html">ArrayPortDisplay</a></span>&gt;</span></code>
                     </span>
                     <br/>
                     <span>
@@ -2594,7 +2620,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:SymbolView.view\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/SymbolView.fs#L644-644" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/SymbolView.fs#L662-662" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -2602,6 +2628,8 @@
  DrawModelType.Highlighted. The colour is applied to the symbol VALUE the renderer is given, not
  to the model: the props are what React memoises on, so a symbol whose highlight changes redraws
  and one whose does not is left alone, exactly as for any other change to it.
+
+ `arrayPorts` is a prop for the same reason, and is empty except on an array component's sheet.
                   </p>
                 </div>
               </summary>
@@ -2620,6 +2648,14 @@
                   </span>
                   :
                   <code><span><a href="https://fsharp.github.io/fsharp-core-docs/reference/fsharp-collections-fsharpset-1">Set</a>&lt;<a href="/issie/reference/ids-componentid.html">ComponentId</a>&gt;</span></code>
+                </dt>
+                <dd class="fsdocs-param-docs"></dd>
+                <dt class="fsdocs-param">
+                  <span class="fsdocs-param-name">
+                    arrayPorts
+                  </span>
+                  :
+                  <code><span><a href="https://fsharp.github.io/fsharp-core-docs/reference/fsharp-collections-fsharpmap-2">Map</a>&lt;<span><a href="/issie/reference/ids-componentid.html">ComponentId</a>,&#32;<a href="/issie/reference/drawmodeltype-arrayportdisplay.html">ArrayPortDisplay</a></span>&gt;</span></code>
                 </dt>
                 <dd class="fsdocs-param-docs"></dd>
                 <dt class="fsdocs-param">

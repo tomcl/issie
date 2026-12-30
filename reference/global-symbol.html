@@ -592,7 +592,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2661', 2661)" onmouseover="showTip(event, '2661', 2661)">
+              <code onmouseout="hideTip(event, '2663', 2663)" onmouseover="showTip(event, '2663', 2663)">
                 <p>
                   <a id="addPortToMaps">
                     <a href="#addPortToMaps">
@@ -601,7 +601,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2661">
+              <div class="fsdocs-tip" id="2663">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>addPortToMaps&#32;<span>edge&#32;portMaps&#32;portId</span></span></code>
@@ -685,7 +685,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2662', 2662)" onmouseover="showTip(event, '2662', 2662)">
+              <code onmouseout="hideTip(event, '2664', 2664)" onmouseover="showTip(event, '2664', 2664)">
                 <p>
                   <a id="addToPortModel">
                     <a href="#addToPortModel">
@@ -694,7 +694,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2662">
+              <div class="fsdocs-tip" id="2664">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>addToPortModel&#32;<span>model&#32;sym</span></span></code>
@@ -762,31 +762,23 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2663', 2663)" onmouseover="showTip(event, '2663', 2663)">
+              <code onmouseout="hideTip(event, '2665', 2665)" onmouseover="showTip(event, '2665', 2665)">
                 <p>
                   <a id="arrayIOProperties">
                     <a href="#arrayIOProperties">
-                      <code><span>arrayIOProperties&#32;<span>arrayText&#32;compType</span></span></code>
+                      <code><span>arrayIOProperties&#32;<span>compType</span></span></code>
                     </a>
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2663">
+              <div class="fsdocs-tip" id="2665">
                 <div class="member-tooltip">
                   Full Usage: 
-                  <code><span>arrayIOProperties&#32;<span>arrayText&#32;compType</span></span></code>
+                  <code><span>arrayIOProperties&#32;<span>compType</span></span></code>
                   <br/>
                   <br/>
                   Parameters: 
                   <ul>
-                    <span>
-                      <b>
-                        arrayText
-                      </b>
-                      :
-                      <code><span>string&#32;option</span></code>
-                    </span>
-                    <br/>
                     <span>
                       <b>
                         compType
@@ -816,30 +808,17 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.arrayIOProperties\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L652-652" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L636-636" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
                      return (num inputs, num outputs, height, width)
- The port counts and size of one of an ARRAY COMPONENT's IO symbols, sized to the legend it will
- actually draw.
-
- Its own function because the legend can hold a channel EXPRESSION - `Join[i+10]` where the
- component type alone says `Join[1]` - and only a symbol knows that text. getComponentProperties
- sizes from the type and so passes None; SymbolReplaceHelpers.resizedForLegend has the symbol and
- passes what it draws, which is what keeps the text inside the shape.
+ The port counts and size of one of an ARRAY COMPONENT's IO symbols: one size for all of them,
+ whatever they carry, since nothing they say varies with it.
                   </p>
                 </div>
               </summary>
               <dl class="fsdocs-params">
-                <dt class="fsdocs-param">
-                  <span class="fsdocs-param-name">
-                    arrayText
-                  </span>
-                  :
-                  <code><span>string&#32;option</span></code>
-                </dt>
-                <dd class="fsdocs-param-docs"></dd>
                 <dt class="fsdocs-param">
                   <span class="fsdocs-param-name">
                     compType
@@ -864,40 +843,20 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2664', 2664)" onmouseover="showTip(event, '2664', 2664)">
+              <code onmouseout="hideTip(event, '2666', 2666)" onmouseover="showTip(event, '2666', 2666)">
                 <p>
-                  <a id="arrayLegend">
-                    <a href="#arrayLegend">
-                      <code><span>arrayLegend&#32;<span>t&#32;n</span></span></code>
+                  <a id="arrayIOSizingText">
+                    <a href="#arrayIOSizingText">
+                      <code><span>arrayIOSizingText&#32;<span></span></span></code>
                     </a>
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2664">
+              <div class="fsdocs-tip" id="2666">
                 <div class="member-tooltip">
                   Full Usage: 
-                  <code><span>arrayLegend&#32;<span>t&#32;n</span></span></code>
+                  <code><span>arrayIOSizingText&#32;<span></span></span></code>
                   <br/>
-                  <br/>
-                  Parameters: 
-                  <ul>
-                    <span>
-                      <b>
-                        t
-                      </b>
-                      :
-                      <code>string</code>
-                    </span>
-                    <br/>
-                    <span>
-                      <b>
-                        n
-                      </b>
-                      :
-                      <code>int</code>
-                    </span>
-                    <br/>
-                  </ul>
                   <br/>
                   <span>
                     Returns: 
@@ -912,43 +871,23 @@
             <details>
               <summary>
                 <div class="fsdocs-summary">
-                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:Symbol.arrayLegend`')">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:P:Symbol.arrayIOSizingText`')">
                     <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
                   </div>
-                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.arrayLegend\'/>')">
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'P:Symbol.arrayIOSizingText\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L300-300" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L307-307" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
-                     The legend of an array component's IO: what the copies do with the value, and its width.
-
- One line, unlike busTitleAndBits, which puts the width on a second line by way of a "." that
- addLegendText splits on. Two lines were what stopped these resizing with their width - the
- symbol is sized by its widest LINE, which was always the first, so the bit range never reached
- it - and there is room for one line because the symbol is as long as it needs to be.
+                     What the symbols of an array component's IO are sized to hold: longer than any of their legends.
+ This was the least they were sized for when a legend held a channel and a width, so on sheets drawn
+ then most of them keep their size. One whose legend was longer, "Join[i+1] (15:0)", is now narrower:
+ a port on its right moves in by a few pixels, and its wire may be routed again on opening the sheet.
                   </p>
                 </div>
               </summary>
-              <dl class="fsdocs-params">
-                <dt class="fsdocs-param">
-                  <span class="fsdocs-param-name">
-                    t
-                  </span>
-                  :
-                  <code>string</code>
-                </dt>
-                <dd class="fsdocs-param-docs"></dd>
-                <dt class="fsdocs-param">
-                  <span class="fsdocs-param-name">
-                    n
-                  </span>
-                  :
-                  <code>int</code>
-                </dt>
-                <dd class="fsdocs-param-docs"></dd>
-              </dl>
               <dl class="fsdocs-returns">
                 <dt>
                   <span class="fsdocs-return-name">
@@ -964,7 +903,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2665', 2665)" onmouseover="showTip(event, '2665', 2665)">
+              <code onmouseout="hideTip(event, '2667', 2667)" onmouseover="showTip(event, '2667', 2667)">
                 <p>
                   <a id="arrayLegendStyle">
                     <a href="#arrayLegendStyle">
@@ -973,7 +912,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2665">
+              <div class="fsdocs-tip" id="2667">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>arrayLegendStyle&#32;<span></span></span></code>
@@ -998,13 +937,13 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'P:Symbol.arrayLegendStyle\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L307-307" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L298-298" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
                      The style an array component's legend is drawn in. Lighter and smaller than every other
- legend, because these say a name, a channel and a bit range where an ordinary legend says one
- word. Written down once because getComponentProperties SIZES the symbol with it and SymbolView
+ legend, because these are words on a symbol one grid square high. Written down once because
+ getComponentProperties SIZES the symbol with it and SymbolView
  DRAWS with it: a symbol sized against a different font is one the text runs out of.
                   </p>
                 </div>
@@ -1024,7 +963,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2666', 2666)" onmouseover="showTip(event, '2666', 2666)">
+              <code onmouseout="hideTip(event, '2668', 2668)" onmouseover="showTip(event, '2668', 2668)">
                 <p>
                   <a id="autoScaleHAndW">
                     <a href="#autoScaleHAndW">
@@ -1033,7 +972,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2666">
+              <div class="fsdocs-tip" id="2668">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>autoScaleHAndW&#32;<span>sym</span></span></code>
@@ -1070,7 +1009,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.autoScaleHAndW\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L598-598" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L587-587" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -1104,7 +1043,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2667', 2667)" onmouseover="showTip(event, '2667', 2667)">
+              <code onmouseout="hideTip(event, '2669', 2669)" onmouseover="showTip(event, '2669', 2669)">
                 <p>
                   <a id="busSelectTitle">
                     <a href="#busSelectTitle">
@@ -1113,7 +1052,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2667">
+              <div class="fsdocs-tip" id="2669">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>busSelectTitle&#32;<span>wob&#32;lsb</span></span></code>
@@ -1158,7 +1097,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.busSelectTitle\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L324-324" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L318-318" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -1199,7 +1138,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2668', 2668)" onmouseover="showTip(event, '2668', 2668)">
+              <code onmouseout="hideTip(event, '2670', 2670)" onmouseover="showTip(event, '2670', 2670)">
                 <p>
                   <a id="busTitleAndBits">
                     <a href="#busTitleAndBits">
@@ -1208,7 +1147,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2668">
+              <div class="fsdocs-tip" id="2670">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>busTitleAndBits&#32;<span>t&#32;n</span></span></code>
@@ -1294,7 +1233,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2669', 2669)" onmouseover="showTip(event, '2669', 2669)">
+              <code onmouseout="hideTip(event, '2671', 2671)" onmouseover="showTip(event, '2671', 2671)">
                 <p>
                   <a id="calcLabelBoundingBox">
                     <a href="#calcLabelBoundingBox">
@@ -1303,7 +1242,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2669">
+              <div class="fsdocs-tip" id="2671">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>calcLabelBoundingBox&#32;<span>sym</span></span></code>
@@ -1376,7 +1315,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2670', 2670)" onmouseover="showTip(event, '2670', 2670)">
+              <code onmouseout="hideTip(event, '2672', 2672)" onmouseover="showTip(event, '2672', 2672)">
                 <p>
                   <a id="clockedSheetsOf">
                     <a href="#clockedSheetsOf">
@@ -1385,7 +1324,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2670">
+              <div class="fsdocs-tip" id="2672">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>clockedSheetsOf&#32;<span></span></span></code>
@@ -1410,7 +1349,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'P:Symbol.clockedSheetsOf\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L788-788" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L758-758" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -1436,7 +1375,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2671', 2671)" onmouseover="showTip(event, '2671', 2671)">
+              <code onmouseout="hideTip(event, '2673', 2673)" onmouseover="showTip(event, '2673', 2673)">
                 <p>
                   <a id="combineRotation">
                     <a href="#combineRotation">
@@ -1445,7 +1384,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2671">
+              <div class="fsdocs-tip" id="2673">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>combineRotation&#32;<span>r1&#32;r2</span></span></code>
@@ -1493,7 +1432,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.combineRotation\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L160-160" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L159-159" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -1534,7 +1473,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2672', 2672)" onmouseover="showTip(event, '2672', 2672)">
+              <code onmouseout="hideTip(event, '2674', 2674)" onmouseover="showTip(event, '2674', 2674)">
                 <p>
                   <a id="createNewSymbol">
                     <a href="#createNewSymbol">
@@ -1543,7 +1482,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2672">
+              <div class="fsdocs-tip" id="2674">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>createNewSymbol&#32;<span>ldcs&#32;pos&#32;comptype&#32;label&#32;theme</span></span></code>
@@ -1659,7 +1598,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2673', 2673)" onmouseover="showTip(event, '2673', 2673)">
+              <code onmouseout="hideTip(event, '2675', 2675)" onmouseover="showTip(event, '2675', 2675)">
                 <p>
                   <a id="customStringToLength">
                     <a href="#customStringToLength">
@@ -1668,7 +1607,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2673">
+              <div class="fsdocs-tip" id="2675">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>customStringToLength&#32;<span>lst</span></span></code>
@@ -1705,7 +1644,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.customStringToLength\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L501-501" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L490-490" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -1739,7 +1678,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2674', 2674)" onmouseover="showTip(event, '2674', 2674)">
+              <code onmouseout="hideTip(event, '2676', 2676)" onmouseover="showTip(event, '2676', 2676)">
                 <p>
                   <a id="customToLength">
                     <a href="#customToLength">
@@ -1748,7 +1687,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2674">
+              <div class="fsdocs-tip" id="2676">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>customToLength&#32;<span>lst</span></span></code>
@@ -1800,7 +1739,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2675', 2675)" onmouseover="showTip(event, '2675', 2675)">
+              <code onmouseout="hideTip(event, '2677', 2677)" onmouseover="showTip(event, '2677', 2677)">
                 <p>
                   <a id="deletePortFromMaps">
                     <a href="#deletePortFromMaps">
@@ -1809,7 +1748,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2675">
+              <div class="fsdocs-tip" id="2677">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>deletePortFromMaps&#32;<span>port&#32;portMaps</span></span></code>
@@ -1877,7 +1816,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2676', 2676)" onmouseover="showTip(event, '2676', 2676)">
+              <code onmouseout="hideTip(event, '2678', 2678)" onmouseover="showTip(event, '2678', 2678)">
                 <p>
                   <a id="getBoundingBox">
                     <a href="#getBoundingBox">
@@ -1886,7 +1825,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2676">
+              <div class="fsdocs-tip" id="2678">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getBoundingBox&#32;<span>symModel&#32;compid</span></span></code>
@@ -1934,7 +1873,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getBoundingBox\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L137-137" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L136-136" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -1975,7 +1914,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2677', 2677)" onmouseover="showTip(event, '2677', 2677)">
+              <code onmouseout="hideTip(event, '2679', 2679)" onmouseover="showTip(event, '2679', 2679)">
                 <p>
                   <a id="getBoundingBoxes">
                     <a href="#getBoundingBoxes">
@@ -1984,7 +1923,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2677">
+              <div class="fsdocs-tip" id="2679">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getBoundingBoxes&#32;<span>symModel</span></span></code>
@@ -2021,7 +1960,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getBoundingBoxes\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L133-133" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L132-132" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -2054,7 +1993,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2678', 2678)" onmouseover="showTip(event, '2678', 2678)">
+              <code onmouseout="hideTip(event, '2680', 2680)" onmouseover="showTip(event, '2680', 2680)">
                 <p>
                   <a id="getCompRotatedHAndW">
                     <a href="#getCompRotatedHAndW">
@@ -2063,7 +2002,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2678">
+              <div class="fsdocs-tip" id="2680">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getCompRotatedHAndW&#32;<span>comp&#32;transform&#32;hScale&#32;vScale</span></span></code>
@@ -2127,7 +2066,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getCompRotatedHAndW\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L96-96" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L95-95" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -2187,31 +2126,23 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2679', 2679)" onmouseover="showTip(event, '2679', 2679)">
+              <code onmouseout="hideTip(event, '2681', 2681)" onmouseover="showTip(event, '2681', 2681)">
                 <p>
                   <a id="getComponentLegend">
                     <a href="#getComponentLegend">
-                      <code><span>getComponentLegend&#32;<span>arrayText&#32;componentType&#32;rotation</span></span></code>
+                      <code><span>getComponentLegend&#32;<span>componentType&#32;rotation</span></span></code>
                     </a>
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2679">
+              <div class="fsdocs-tip" id="2681">
                 <div class="member-tooltip">
                   Full Usage: 
-                  <code><span>getComponentLegend&#32;<span>arrayText&#32;componentType&#32;rotation</span></span></code>
+                  <code><span>getComponentLegend&#32;<span>componentType&#32;rotation</span></span></code>
                   <br/>
                   <br/>
                   Parameters: 
                   <ul>
-                    <span>
-                      <b>
-                        arrayText
-                      </b>
-                      :
-                      <code><span>string&#32;option</span></code>
-                    </span>
-                    <br/>
                     <span>
                       <b>
                         componentType
@@ -2240,68 +2171,39 @@
             </div>
           </td>
           <td class="fsdocs-member-xmldoc">
-            <details>
-              <summary>
-                <div class="fsdocs-summary">
-                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:M:Symbol.getComponentLegend`')">
-                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
-                  </div>
-                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getComponentLegend\'/>')">
-                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
-                  </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L401-401" class="fsdocs-source-link" title="Source on GitHub">
-                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
-                  </a>
-                  <p class="fsdocs-summary">
-                     `arrayText` is what an ARRAY COMPONENT's symbol draws in place of a number - see
- SymbolT.Symbol.ArrayText. A join uses it for its channel, so a carry chain reads `Join[i+1]`
- against `Join[i]` rather than showing what those expressions come to in copy 0. None everywhere
- else, and on a join whose channel is a plain number, which draws that number as it always did.
-                  </p>
-                </div>
-              </summary>
-              <dl class="fsdocs-params">
-                <dt class="fsdocs-param">
-                  <span class="fsdocs-param-name">
-                    arrayText
-                  </span>
-                  :
-                  <code><span>string&#32;option</span></code>
-                </dt>
-                <dd class="fsdocs-param-docs"></dd>
-                <dt class="fsdocs-param">
-                  <span class="fsdocs-param-name">
-                    componentType
-                  </span>
-                  :
-                  <code><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a></code>
-                </dt>
-                <dd class="fsdocs-param-docs"></dd>
-                <dt class="fsdocs-param">
-                  <span class="fsdocs-param-name">
-                    rotation
-                  </span>
-                  :
-                  <code><a href="/issie/reference/commontypes-rotation.html">Rotation</a></code>
-                </dt>
-                <dd class="fsdocs-param-docs"></dd>
-              </dl>
-              <dl class="fsdocs-returns">
-                <dt>
-                  <span class="fsdocs-return-name">
-                    Returns: 
-                  </span>
-                  <code>string</code>
-                </dt>
-                <dd class="fsdocs-return-docs"></dd>
-              </dl>
-            </details>
+            <dl class="fsdocs-params">
+              <dt class="fsdocs-param">
+                <span class="fsdocs-param-name">
+                  componentType
+                </span>
+                :
+                <code><a href="/issie/reference/commontypes-componenttype.html">ComponentType</a></code>
+              </dt>
+              <dd class="fsdocs-param-docs"></dd>
+              <dt class="fsdocs-param">
+                <span class="fsdocs-param-name">
+                  rotation
+                </span>
+                :
+                <code><a href="/issie/reference/commontypes-rotation.html">Rotation</a></code>
+              </dt>
+              <dd class="fsdocs-param-docs"></dd>
+            </dl>
+            <dl class="fsdocs-returns">
+              <dt>
+                <span class="fsdocs-return-name">
+                  Returns: 
+                </span>
+                <code>string</code>
+              </dt>
+              <dd class="fsdocs-return-docs"></dd>
+            </dl>
           </td>
         </tr>
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2680', 2680)" onmouseover="showTip(event, '2680', 2680)">
+              <code onmouseout="hideTip(event, '2682', 2682)" onmouseover="showTip(event, '2682', 2682)">
                 <p>
                   <a id="getComponentProperties">
                     <a href="#getComponentProperties">
@@ -2310,7 +2212,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2680">
+              <div class="fsdocs-tip" id="2682">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getComponentProperties&#32;<span>compType&#32;label</span></span></code>
@@ -2378,7 +2280,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2681', 2681)" onmouseover="showTip(event, '2681', 2681)">
+              <code onmouseout="hideTip(event, '2683', 2683)" onmouseover="showTip(event, '2683', 2683)">
                 <p>
                   <a id="getCustomPortIdMap">
                     <a href="#getCustomPortIdMap">
@@ -2387,7 +2289,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2681">
+              <div class="fsdocs-tip" id="2683">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getCustomPortIdMap&#32;<span>comp</span></span></code>
@@ -2424,7 +2326,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getCustomPortIdMap\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L558-558" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L547-547" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -2458,7 +2360,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2682', 2682)" onmouseover="showTip(event, '2682', 2682)">
+              <code onmouseout="hideTip(event, '2684', 2684)" onmouseover="showTip(event, '2684', 2684)">
                 <p>
                   <a id="getGateComponentLegend">
                     <a href="#getGateComponentLegend">
@@ -2467,7 +2369,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2682">
+              <div class="fsdocs-tip" id="2684">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getGateComponentLegend&#32;<span>gType</span></span></code>
@@ -2519,7 +2421,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2683', 2683)" onmouseover="showTip(event, '2683', 2683)">
+              <code onmouseout="hideTip(event, '2685', 2685)" onmouseover="showTip(event, '2685', 2685)">
                 <p>
                   <a id="getGateNComponentLegend">
                     <a href="#getGateNComponentLegend">
@@ -2528,7 +2430,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2683">
+              <div class="fsdocs-tip" id="2685">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getGateNComponentLegend&#32;<span>numInputs&#32;gType</span></span></code>
@@ -2596,7 +2498,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2684', 2684)" onmouseover="showTip(event, '2684', 2684)">
+              <code onmouseout="hideTip(event, '2686', 2686)" onmouseover="showTip(event, '2686', 2686)">
                 <p>
                   <a id="getInputPortLocation">
                     <a href="#getInputPortLocation">
@@ -2605,7 +2507,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2684">
+              <div class="fsdocs-tip" id="2686">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getInputPortLocation&#32;<span>defPos&#32;model&#32;portId</span></span></code>
@@ -2661,7 +2563,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getInputPortLocation\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L968-968" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L935-935" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -2710,7 +2612,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2685', 2685)" onmouseover="showTip(event, '2685', 2685)">
+              <code onmouseout="hideTip(event, '2687', 2687)" onmouseover="showTip(event, '2687', 2687)">
                 <p>
                   <a id="getInputPortsLocationMap">
                     <a href="#getInputPortsLocationMap">
@@ -2719,7 +2621,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2685">
+              <div class="fsdocs-tip" id="2687">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getInputPortsLocationMap&#32;<span>model&#32;symbols</span></span></code>
@@ -2764,7 +2666,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getInputPortsLocationMap\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L982-982" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L949-949" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -2805,7 +2707,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2686', 2686)" onmouseover="showTip(event, '2686', 2686)">
+              <code onmouseout="hideTip(event, '2688', 2688)" onmouseover="showTip(event, '2688', 2688)">
                 <p>
                   <a id="getLabelBoundingBox">
                     <a href="#getLabelBoundingBox">
@@ -2814,7 +2716,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2686">
+              <div class="fsdocs-tip" id="2688">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getLabelBoundingBox&#32;<span>model&#32;compId</span></span></code>
@@ -2859,7 +2761,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getLabelBoundingBox\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L147-147" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L146-146" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -2900,7 +2802,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2687', 2687)" onmouseover="showTip(event, '2687', 2687)">
+              <code onmouseout="hideTip(event, '2689', 2689)" onmouseover="showTip(event, '2689', 2689)">
                 <p>
                   <a id="getLabelBoundingBoxes">
                     <a href="#getLabelBoundingBoxes">
@@ -2909,7 +2811,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2687">
+              <div class="fsdocs-tip" id="2689">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getLabelBoundingBoxes&#32;<span>model</span></span></code>
@@ -2946,7 +2848,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getLabelBoundingBoxes\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L142-142" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L141-141" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -2979,7 +2881,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2688', 2688)" onmouseover="showTip(event, '2688', 2688)">
+              <code onmouseout="hideTip(event, '2690', 2690)" onmouseover="showTip(event, '2690', 2690)">
                 <p>
                   <a id="getMuxSelOffset">
                     <a href="#getMuxSelOffset">
@@ -2988,7 +2890,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2688">
+              <div class="fsdocs-tip" id="2690">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getMuxSelOffset&#32;<span>sym&#32;side</span></span></code>
@@ -3033,7 +2935,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getMuxSelOffset\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L893-893" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L860-860" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -3074,7 +2976,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2689', 2689)" onmouseover="showTip(event, '2689', 2689)">
+              <code onmouseout="hideTip(event, '2691', 2691)" onmouseover="showTip(event, '2691', 2691)">
                 <p>
                   <a id="getOutputPortLocation">
                     <a href="#getOutputPortLocation">
@@ -3083,7 +2985,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2689">
+              <div class="fsdocs-tip" id="2691">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getOutputPortLocation&#32;<span>defPos&#32;model&#32;portId</span></span></code>
@@ -3139,7 +3041,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getOutputPortLocation\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L973-973" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L940-940" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -3188,7 +3090,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2690', 2690)" onmouseover="showTip(event, '2690', 2690)">
+              <code onmouseout="hideTip(event, '2692', 2692)" onmouseover="showTip(event, '2692', 2692)">
                 <p>
                   <a id="getOutputPortsLocationMap">
                     <a href="#getOutputPortsLocationMap">
@@ -3197,7 +3099,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2690">
+              <div class="fsdocs-tip" id="2692">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getOutputPortsLocationMap&#32;<span>model&#32;symbols</span></span></code>
@@ -3242,7 +3144,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getOutputPortsLocationMap\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L992-992" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L959-959" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -3283,7 +3185,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2691', 2691)" onmouseover="showTip(event, '2691', 2691)">
+              <code onmouseout="hideTip(event, '2693', 2693)" onmouseover="showTip(event, '2693', 2693)">
                 <p>
                   <a id="getPortBaseOffset">
                     <a href="#getPortBaseOffset">
@@ -3292,7 +3194,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2691">
+              <div class="fsdocs-tip" id="2693">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getPortBaseOffset&#32;<span>sym&#32;side</span></span></code>
@@ -3340,7 +3242,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getPortBaseOffset\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L870-870" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L837-837" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -3381,7 +3283,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2692', 2692)" onmouseover="showTip(event, '2692', 2692)">
+              <code onmouseout="hideTip(event, '2694', 2694)" onmouseover="showTip(event, '2694', 2694)">
                 <p>
                   <a id="getPortLocation">
                     <a href="#getPortLocation">
@@ -3390,7 +3292,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2692">
+              <div class="fsdocs-tip" id="2694">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getPortLocation&#32;<span>defPos&#32;model&#32;portId</span></span></code>
@@ -3443,7 +3345,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getPortLocation\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L952-952" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L919-919" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -3492,7 +3394,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2693', 2693)" onmouseover="showTip(event, '2693', 2693)">
+              <code onmouseout="hideTip(event, '2695', 2695)" onmouseover="showTip(event, '2695', 2695)">
                 <p>
                   <a id="getPortLocations">
                     <a href="#getPortLocations">
@@ -3501,7 +3403,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2693">
+              <div class="fsdocs-tip" id="2695">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getPortLocations&#32;<span>model&#32;symbolIds</span></span></code>
@@ -3546,7 +3448,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getPortLocations\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L1003-1003" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L970-970" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -3587,7 +3489,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2694', 2694)" onmouseover="showTip(event, '2694', 2694)">
+              <code onmouseout="hideTip(event, '2696', 2696)" onmouseover="showTip(event, '2696', 2696)">
                 <p>
                   <a id="getPortPos">
                     <a href="#getPortPos">
@@ -3596,7 +3498,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2694">
+              <div class="fsdocs-tip" id="2696">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getPortPos&#32;<span>sym&#32;port</span></span></code>
@@ -3641,7 +3543,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getPortPos\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L914-914" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L881-881" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -3682,7 +3584,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2695', 2695)" onmouseover="showTip(event, '2695', 2695)">
+              <code onmouseout="hideTip(event, '2697', 2697)" onmouseover="showTip(event, '2697', 2697)">
                 <p>
                   <a id="getPortPosEdgeGap">
                     <a href="#getPortPosEdgeGap">
@@ -3691,7 +3593,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2695">
+              <div class="fsdocs-tip" id="2697">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getPortPosEdgeGap&#32;<span>ct</span></span></code>
@@ -3731,7 +3633,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getPortPosEdgeGap\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L857-857" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L824-824" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -3764,7 +3666,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2696', 2696)" onmouseover="showTip(event, '2696', 2696)">
+              <code onmouseout="hideTip(event, '2698', 2698)" onmouseover="showTip(event, '2698', 2698)">
                 <p>
                   <a id="getPortPosModel">
                     <a href="#getPortPosModel">
@@ -3773,7 +3675,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2696">
+              <div class="fsdocs-tip" id="2698">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getPortPosModel&#32;<span>model&#32;port</span></span></code>
@@ -3844,7 +3746,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2697', 2697)" onmouseover="showTip(event, '2697', 2697)">
+              <code onmouseout="hideTip(event, '2699', 2699)" onmouseover="showTip(event, '2699', 2699)">
                 <p>
                   <a id="getPortPosToRender">
                     <a href="#getPortPosToRender">
@@ -3853,7 +3755,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2697">
+              <div class="fsdocs-tip" id="2699">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getPortPosToRender&#32;<span>sym&#32;port</span></span></code>
@@ -3901,7 +3803,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getPortPosToRender\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L942-942" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L909-909" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -3942,7 +3844,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2698', 2698)" onmouseover="showTip(event, '2698', 2698)">
+              <code onmouseout="hideTip(event, '2700', 2700)" onmouseover="showTip(event, '2700', 2700)">
                 <p>
                   <a id="getPrefix">
                     <a href="#getPrefix">
@@ -3951,7 +3853,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2698">
+              <div class="fsdocs-tip" id="2700">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getPrefix&#32;<span>compType</span></span></code>
@@ -3988,7 +3890,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getPrefix\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L332-332" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L326-326" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -4021,7 +3923,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2699', 2699)" onmouseover="showTip(event, '2699', 2699)">
+              <code onmouseout="hideTip(event, '2701', 2701)" onmouseover="showTip(event, '2701', 2701)">
                 <p>
                   <a id="getRotatedCompCentre">
                     <a href="#getRotatedCompCentre">
@@ -4030,7 +3932,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2699">
+              <div class="fsdocs-tip" id="2701">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getRotatedCompCentre&#32;<span>comp&#32;transform&#32;hScale&#32;vScale</span></span></code>
@@ -4094,7 +3996,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getRotatedCompCentre\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L109-109" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L108-108" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -4151,7 +4053,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2700', 2700)" onmouseover="showTip(event, '2700', 2700)">
+              <code onmouseout="hideTip(event, '2702', 2702)" onmouseover="showTip(event, '2702', 2702)">
                 <p>
                   <a id="getRotatedHAndW">
                     <a href="#getRotatedHAndW">
@@ -4160,7 +4062,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2700">
+              <div class="fsdocs-tip" id="2702">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getRotatedHAndW&#32;<span>sym</span></span></code>
@@ -4200,7 +4102,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getRotatedHAndW\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L106-106" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L105-105" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -4236,7 +4138,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2701', 2701)" onmouseover="showTip(event, '2701', 2701)">
+              <code onmouseout="hideTip(event, '2703', 2703)" onmouseover="showTip(event, '2703', 2703)">
                 <p>
                   <a id="getRotatedSymbolCentre">
                     <a href="#getRotatedSymbolCentre">
@@ -4245,7 +4147,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2701">
+              <div class="fsdocs-tip" id="2703">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getRotatedSymbolCentre&#32;<span>symbol</span></span></code>
@@ -4285,7 +4187,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getRotatedSymbolCentre\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L118-118" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L117-117" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -4319,7 +4221,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2702', 2702)" onmouseover="showTip(event, '2702', 2702)">
+              <code onmouseout="hideTip(event, '2704', 2704)" onmouseover="showTip(event, '2704', 2704)">
                 <p>
                   <a id="getSymbolBoundingBox">
                     <a href="#getSymbolBoundingBox">
@@ -4328,7 +4230,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2702">
+              <div class="fsdocs-tip" id="2704">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getSymbolBoundingBox&#32;<span>sym</span></span></code>
@@ -4368,7 +4270,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getSymbolBoundingBox\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L122-122" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L121-121" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -4402,7 +4304,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2703', 2703)" onmouseover="showTip(event, '2703', 2703)">
+              <code onmouseout="hideTip(event, '2705', 2705)" onmouseover="showTip(event, '2705', 2705)">
                 <p>
                   <a id="getSymbolColour">
                     <a href="#getSymbolColour">
@@ -4411,7 +4313,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2703">
+              <div class="fsdocs-tip" id="2705">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getSymbolColour&#32;<span>compType&#32;clocked&#32;theme</span></span></code>
@@ -4464,7 +4366,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getSymbolColour\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L182-182" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L181-181" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -4514,7 +4416,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2704', 2704)" onmouseover="showTip(event, '2704', 2704)">
+              <code onmouseout="hideTip(event, '2706', 2706)" onmouseover="showTip(event, '2706', 2706)">
                 <p>
                   <a id="getSymbolPortOrientation">
                     <a href="#getSymbolPortOrientation">
@@ -4523,7 +4425,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2704">
+              <div class="fsdocs-tip" id="2706">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getSymbolPortOrientation&#32;<span>sym&#32;port</span></span></code>
@@ -4571,7 +4473,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getSymbolPortOrientation\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L864-864" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L831-831" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -4612,7 +4514,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2705', 2705)" onmouseover="showTip(event, '2705', 2705)">
+              <code onmouseout="hideTip(event, '2707', 2707)" onmouseover="showTip(event, '2707', 2707)">
                 <p>
                   <a id="getTextGateComponentLegend">
                     <a href="#getTextGateComponentLegend">
@@ -4621,7 +4523,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2705">
+              <div class="fsdocs-tip" id="2707">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getTextGateComponentLegend&#32;<span>gType</span></span></code>
@@ -4673,7 +4575,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2706', 2706)" onmouseover="showTip(event, '2706', 2706)">
+              <code onmouseout="hideTip(event, '2708', 2708)" onmouseover="showTip(event, '2708', 2708)">
                 <p>
                   <a id="getTwoPortLocations">
                     <a href="#getTwoPortLocations">
@@ -4682,7 +4584,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2706">
+              <div class="fsdocs-tip" id="2708">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>getTwoPortLocations&#32;<span>model&#32;inputPortId&#32;outputPortId</span></span></code>
@@ -4738,7 +4640,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.getTwoPortLocations\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L978-978" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L945-945" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -4787,7 +4689,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2707', 2707)" onmouseover="showTip(event, '2707', 2707)">
+              <code onmouseout="hideTip(event, '2709', 2709)" onmouseover="showTip(event, '2709', 2709)">
                 <p>
                   <a id="initPortOrientation">
                     <a href="#initPortOrientation">
@@ -4796,7 +4698,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2707">
+              <div class="fsdocs-tip" id="2709">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>initPortOrientation&#32;<span>comp</span></span></code>
@@ -4833,7 +4735,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.initPortOrientation\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L527-527" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L516-516" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -4867,7 +4769,64 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2708', 2708)" onmouseover="showTip(event, '2708', 2708)">
+              <code onmouseout="hideTip(event, '2710', 2710)" onmouseover="showTip(event, '2710', 2710)">
+                <p>
+                  <a id="internalJoinLegend">
+                    <a href="#internalJoinLegend">
+                      <code><span>internalJoinLegend&#32;<span></span></span></code>
+                    </a>
+                  </a>
+                </p>
+              </code>
+              <div class="fsdocs-tip" id="2710">
+                <div class="member-tooltip">
+                  Full Usage: 
+                  <code><span>internalJoinLegend&#32;<span></span></span></code>
+                  <br/>
+                  <br/>
+                  <span>
+                    Returns: 
+                    <code>string</code>
+                  </span>
+                  <br/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="fsdocs-member-xmldoc">
+            <details>
+              <summary>
+                <div class="fsdocs-summary">
+                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:P:Symbol.internalJoinLegend`')">
+                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
+                  </div>
+                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'P:Symbol.internalJoinLegend\'/>')">
+                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
+                  </div>
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L310-310" class="fsdocs-source-link" title="Source on GitHub">
+                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
+                  </a>
+                  <p class="fsdocs-summary">
+                     What a join says when another copy is at its other end, so that it is a port of nothing.
+                  </p>
+                </div>
+              </summary>
+              <dl class="fsdocs-returns">
+                <dt>
+                  <span class="fsdocs-return-name">
+                    Returns: 
+                  </span>
+                  <code>string</code>
+                </dt>
+                <dd class="fsdocs-return-docs"></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <td class="fsdocs-member-usage">
+            <div>
+              <code onmouseout="hideTip(event, '2711', 2711)" onmouseover="showTip(event, '2711', 2711)">
                 <p>
                   <a id="invertRotation">
                     <a href="#invertRotation">
@@ -4876,7 +4835,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2708">
+              <div class="fsdocs-tip" id="2711">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>invertRotation&#32;<span>rot</span></span></code>
@@ -4931,7 +4890,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2709', 2709)" onmouseover="showTip(event, '2709', 2709)">
+              <code onmouseout="hideTip(event, '2712', 2712)" onmouseover="showTip(event, '2712', 2712)">
                 <p>
                   <a id="isMuxSel">
                     <a href="#isMuxSel">
@@ -4940,7 +4899,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2709">
+              <div class="fsdocs-tip" id="2712">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>isMuxSel&#32;<span>sym&#32;side</span></span></code>
@@ -4985,7 +4944,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.isMuxSel\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L879-879" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L846-846" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -5026,7 +4985,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2710', 2710)" onmouseover="showTip(event, '2710', 2710)">
+              <code onmouseout="hideTip(event, '2713', 2713)" onmouseover="showTip(event, '2713', 2713)">
                 <p>
                   <a id="makeComponent">
                     <a href="#makeComponent">
@@ -5035,7 +4994,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2710">
+              <div class="fsdocs-tip" id="2713">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>makeComponent&#32;<span>pos&#32;compType&#32;id&#32;label</span></span></code>
@@ -5096,7 +5055,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.makeComponent\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L752-752" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L722-722" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -5153,7 +5112,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2711', 2711)" onmouseover="showTip(event, '2711', 2711)">
+              <code onmouseout="hideTip(event, '2714', 2714)" onmouseover="showTip(event, '2714', 2714)">
                 <p>
                   <a id="makeMapsConsistent">
                     <a href="#makeMapsConsistent">
@@ -5162,7 +5121,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2711">
+              <div class="fsdocs-tip" id="2714">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>makeMapsConsistent&#32;<span>portIdMap&#32;sym</span></span></code>
@@ -5207,7 +5166,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.makeMapsConsistent\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L580-580" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L569-569" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -5250,7 +5209,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2712', 2712)" onmouseover="showTip(event, '2712', 2712)">
+              <code onmouseout="hideTip(event, '2715', 2715)" onmouseover="showTip(event, '2715', 2715)">
                 <p>
                   <a id="movePortToBottom">
                     <a href="#movePortToBottom">
@@ -5259,7 +5218,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2712">
+              <div class="fsdocs-tip" id="2715">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>movePortToBottom&#32;<span>portMaps&#32;index</span></span></code>
@@ -5345,7 +5304,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2713', 2713)" onmouseover="showTip(event, '2713', 2713)">
+              <code onmouseout="hideTip(event, '2716', 2716)" onmouseover="showTip(event, '2716', 2716)">
                 <p>
                   <a id="movePortsToCorrectEdgeForComponentType">
                     <a href="#movePortsToCorrectEdgeForComponentType">
@@ -5354,7 +5313,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2713">
+              <div class="fsdocs-tip" id="2716">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>movePortsToCorrectEdgeForComponentType&#32;<span>ct&#32;portMaps</span></span></code>
@@ -5399,7 +5358,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.movePortsToCorrectEdgeForComponentType\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L452-452" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L441-441" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -5442,7 +5401,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2714', 2714)" onmouseover="showTip(event, '2714', 2714)">
+              <code onmouseout="hideTip(event, '2717', 2717)" onmouseover="showTip(event, '2717', 2717)">
                 <p>
                   <a id="nBitsGateTitle">
                     <a href="#nBitsGateTitle">
@@ -5451,7 +5410,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2714">
+              <div class="fsdocs-tip" id="2717">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>nBitsGateTitle&#32;<span>gateType&#32;n</span></span></code>
@@ -5519,7 +5478,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2715', 2715)" onmouseover="showTip(event, '2715', 2715)">
+              <code onmouseout="hideTip(event, '2718', 2718)" onmouseover="showTip(event, '2718', 2718)">
                 <p>
                   <a id="portLists">
                     <a href="#portLists">
@@ -5528,7 +5487,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2715">
+              <div class="fsdocs-tip" id="2718">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>portLists&#32;<span>numOfPorts&#32;hostID&#32;portType</span></span></code>
@@ -5581,7 +5540,7 @@
                   <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'M:Symbol.portLists\'/>')">
                     <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
                   </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L476-476" class="fsdocs-source-link" title="Source on GitHub">
+                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L465-465" class="fsdocs-source-link" title="Source on GitHub">
                     <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
                   </a>
                   <p class="fsdocs-summary">
@@ -5627,66 +5586,6 @@
             </details>
           </td>
         </tr>
-        <tr>
-          <td class="fsdocs-member-usage">
-            <div>
-              <code onmouseout="hideTip(event, '2716', 2716)" onmouseover="showTip(event, '2716', 2716)">
-                <p>
-                  <a id="widestExpectedJoinLegend">
-                    <a href="#widestExpectedJoinLegend">
-                      <code><span>widestExpectedJoinLegend&#32;<span></span></span></code>
-                    </a>
-                  </a>
-                </p>
-              </code>
-              <div class="fsdocs-tip" id="2716">
-                <div class="member-tooltip">
-                  Full Usage: 
-                  <code><span>widestExpectedJoinLegend&#32;<span></span></span></code>
-                  <br/>
-                  <br/>
-                  <span>
-                    Returns: 
-                    <code>string</code>
-                  </span>
-                  <br/>
-                </div>
-              </div>
-            </div>
-          </td>
-          <td class="fsdocs-member-xmldoc">
-            <details>
-              <summary>
-                <div class="fsdocs-summary">
-                  <div class="fsdocs-source-link" title="Copy signature (Markdown)" onclick="Clipboard_CopyTo('`cref:P:Symbol.widestExpectedJoinLegend`')">
-                    <iconify-icon icon="bi:filetype-md" height="24" width="24"></iconify-icon>
-                  </div>
-                  <div class="fsdocs-source-link" title="Copy signature (XML)" onclick="Clipboard_CopyTo('<see cref=\'P:Symbol.widestExpectedJoinLegend\'/>')">
-                    <iconify-icon icon="bi:filetype-xml" height="24" width="24"></iconify-icon>
-                  </div>
-                  <a href="https://github.com/tomcl/issie/tree/master/src/Renderer/DrawBlock/Symbol.fs#L316-316" class="fsdocs-source-link" title="Source on GitHub">
-                    <iconify-icon icon="ri:github-fill" height="24" width="24"></iconify-icon>
-                  </a>
-                  <p class="fsdocs-summary">
-                     The widest legend a join is expected to have. Joins are sized to fit at least this, so that
- changing a width moves the symbol only where the text really is longer than a common case -
- a symbol that resizes under every keystroke in the properties box is a symbol that jumps
- about while being read.
-                  </p>
-                </div>
-              </summary>
-              <dl class="fsdocs-returns">
-                <dt>
-                  <span class="fsdocs-return-name">
-                    Returns: 
-                  </span>
-                  <code>string</code>
-                </dt>
-                <dd class="fsdocs-return-docs"></dd>
-              </dl>
-            </details>
-          </td>
-        </tr>
       </tbody>
     </table>
   </div>
@@ -5709,7 +5608,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2717', 2717)" onmouseover="showTip(event, '2717', 2717)">
+              <code onmouseout="hideTip(event, '2719', 2719)" onmouseover="showTip(event, '2719', 2719)">
                 <p>
                   <a id="SymbolBoundingBox">
                     <a href="#SymbolBoundingBox">
@@ -5718,7 +5617,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2717">
+              <div class="fsdocs-tip" id="2719">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>this.SymbolBoundingBox</span></code>
@@ -5774,7 +5673,7 @@
         <tr>
           <td class="fsdocs-member-usage">
             <div>
-              <code onmouseout="hideTip(event, '2718', 2718)" onmouseover="showTip(event, '2718', 2718)">
+              <code onmouseout="hideTip(event, '2720', 2720)" onmouseover="showTip(event, '2720', 2720)">
                 <p>
                   <a id="SymbolBoundingBox">
                     <a href="#SymbolBoundingBox">
@@ -5783,7 +5682,7 @@
                   </a>
                 </p>
               </code>
-              <div class="fsdocs-tip" id="2718">
+              <div class="fsdocs-tip" id="2720">
                 <div class="member-tooltip">
                   Full Usage: 
                   <code><span>this.SymbolBoundingBox</span></code>

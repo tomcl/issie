@@ -275,7 +275,7 @@ let getWaveSimButtonOptions (canv: CanvasState) (model:Model) (ws:WaveSimModel) 
         match running, errored with
         | false, true -> "View Problems", IsWarning
         | false, false -> "Start Simulation" + ModelHelpers.simulatorLabel model, IsSuccess
-        | true, _ -> "EndSimulation" + ModelHelpers.simulatorLabel model, IsDanger
+        | true, _ -> "End Simulation" + ModelHelpers.simulatorLabel model, IsDanger
 
 
     

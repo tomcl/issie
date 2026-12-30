@@ -755,25 +755,18 @@ let sidecarFetchInFlight (model: Model) =
 /// synchronous operations cannot overlap, since one runs to completion before anything else runs.
 let sidecarIsBusy (model: Model) = not (Map.isEmpty model.SidecarInFlight)
 
-/// Which simulator a button is about to start, or is running, for its label - development builds
-/// only, where it is the empty string.
+/// What a button that starts or ends a simulation adds to its label: nothing for the .NET simulator,
+/// which is the one always meant to be used, and which one it is when it is the other.
 ///
-/// The two backends are meant to be indistinguishable, and are checked against each other for
-/// exactly that. The cost is that when they are NOT - a difference in a waveform, a simulation that
-/// is slow, a fetch that fails - nothing on screen says which one is being looked at, and the
-/// Development menu that switches them does not say either. The button that starts a simulation is
-/// where the question is asked, so it is where the answer goes.
-///
-/// In a release build only the built-in simulator is named: it is the fallback a student chose when
-/// the .NET simulator could not run (UseBuiltInSimulator), it is slower, and they should be able to
-/// see that it is still the one in use. The normal case says nothing.
+/// The two are meant to be indistinguishable, so nothing else on screen says that the renderer's own
+/// simulator is running. In a development build it was chosen from the Development menu. In a release
+/// build it is the fallback a user chose when the .NET simulator could not run (UseBuiltInSimulator),
+/// and is called what that choice called it.
 let simulatorLabel (model: Model) =
-    if JSHelpers.debugLevel > 0 then
-        (if model.SimulateInRenderer then " (renderer)" else " (.NET)")
-    elif model.SimulateInRenderer then
-        " (built-in)"
-    else
-        ""
+    match model.SimulateInRenderer with
+    | false -> ""
+    | true when JSHelpers.debugLevel > 0 -> " (JVM)"
+    | true -> " (built-in)"
 
 /// True if a step simulation, truth table or waveform simulation is currently open.
 /// Parameters create dependencies across a whole design, so they cannot be changed while one is open.

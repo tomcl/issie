@@ -362,6 +362,38 @@ let tests =
             Expect.isEmpty plain "a design of nothing but custom components is not clocked"
         }
 
+        // The symbols of a sheet are coloured as they are loaded, which when a project is opened is
+        // before the model holds it. Taken from the model, the sheets were the previous project's or
+        // none at all, and every clocked custom component was drawn as a combinational one.
+        test "opening a project colours its first sheet from the sheets being opened" {
+            let ldcs = (nested 3 2 |> withComponentOn "s2" (makeComp 99 1 1 memory "M1")).LoadedComponents
+
+            // Issie as it starts, with no project open. The real initial model measures the window,
+            // so this is a blank one: every option in it is None, which is all that opening reads.
+            let nothingOpen =
+                System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject typeof<ModelType.Model>
+                :?> ModelType.Model
+
+            let mutable sent: ModelType.Msg list = []
+            setupProjectFromComponents false None "s0" ldcs nothingOpen (fun msg -> sent <- msg :: sent)
+
+            let coloured =
+                sent
+                |> List.collect (function
+                    | ModelType.SendSeqMsgAsynch msgs -> List.ofSeq msgs
+                    | _ -> [])
+                |> List.collect (function
+                    | ModelType.Sheet(DrawModelType.SheetT.Wire(DrawModelType.BusWireT.Symbol(DrawModelType.SymbolT.LoadComponents(given, comps)))) ->
+                        comps
+                        |> List.map (fun comp ->
+                            (SymbolUpdate.createSymbolRecord given DrawModelType.SymbolT.ThemeType.Colourful comp)
+                                .Appearance.Colour)
+                    | _ -> [])
+
+            Expect.isNonEmpty coloured "the sheet's instances are loaded"
+            Expect.allEqual coloured "lightblue" "every instance holds a memory two sheets down, so is clocked"
+        }
+
         //--------------------------------------------------------------------------------------//
         // Which sheet a project opens at.
         //

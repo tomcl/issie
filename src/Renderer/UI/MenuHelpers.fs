@@ -921,7 +921,6 @@ let isFileInProject name project =
 let private loadStateIntoModel (finishUI:bool) (sheetLeft: string option) (compToSetup:LoadedComponent) waveSim ldComps (model:Model) dispatch =
     // it seems still need this, however code has been deleted!
     //Sheet.checkForTopMenu () // A bit hacky, but need to call this once after everything has loaded to compensate mouse coordinates.
-    let ldcs = tryGetLoadedComponents model
     let name = compToSetup.Name
     let components, connections = compToSetup.CanvasState
     let msgs =
@@ -943,8 +942,10 @@ let private loadStateIntoModel (finishUI:bool) (sheetLeft: string option) (compT
             // Finally load the new state in the canvas.
             SetIsLoading true
     
-            //Load components
-            Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.LoadComponents (ldcs,components ))))
+            // Load components. With the sheets being loaded, not the model's: SetProject is further
+            // down this list, so when a project is opened the model still holds the one before it,
+            // or none - and every clocked custom component would be coloured as combinational.
+            Sheet (SheetT.Wire (BusWireT.Symbol (SymbolT.LoadComponents (ldComps, components))))
 
             Sheet (SheetT.Wire (BusWireT.LoadConnections connections))
 

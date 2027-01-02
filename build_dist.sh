@@ -100,9 +100,7 @@ for target in $build_targets; do
 
   # npm ci installs native USB bindings for the build host, which may not match this target.
   # (set -e stops the build here if a binding cannot be staged.)
-  if [[ "$os" == linux || "$os" == win ]]; then
-    node scripts/prepare-usb-binding.js "$os" "$arch"
-  fi
+  node scripts/prepare-usb-binding.js "$os" "$arch"
 
   # TODO: This is a hack, this relies on `electron-builder` being the last
   # command in the package.json `dist` script

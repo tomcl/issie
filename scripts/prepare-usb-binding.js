@@ -3,8 +3,10 @@
 //
 // Without this, the ARM64 Linux and Windows releases shipped the x64 binding - and main loads `usb`
 // as it starts (IS-uart.js, imported by Bridge.fs), so those builds died before opening a window
-// (issue #708; confirmed in the v6.3.14 zips). The binding is taken from the lockfile and its
-// sha512 checked against it, so this stages exactly what `npm ci` would have on the target machine.
+// (issue #708; confirmed in the v6.3.14 zips). Releases for Intel Macs had the same fault the other
+// way round, being built on an ARM host (confirmed in the v6.3.22 dmg). The binding is taken from
+// the lockfile and its sha512 checked against it, so this stages exactly what `npm ci` would have on
+// the target machine.
 //
 // From PR #710 by cody-deli.
 'use strict';
@@ -19,6 +21,7 @@ const [targetOs, targetArch] = process.argv.slice(2);
 const binding = {
   linux: { x64: 'usb-linux-x64-gnu', arm64: 'usb-linux-arm64-gnu' },
   win: { x64: 'usb-win32-x64-msvc', arm64: 'usb-win32-arm64-msvc' },
+  mac: { x64: 'usb-darwin-x64', arm64: 'usb-darwin-arm64' },
 }[targetOs]?.[targetArch];
 
 if (!binding) {
